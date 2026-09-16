@@ -46,10 +46,13 @@ const ElectricalDeviceCard = forwardRef<HTMLDivElement, Props>(
             setEditingName(false);
         };
 
+        const circuit = device.circuitId ? circuits.find(c => c.id === device.circuitId) : null;
+
         return (
             <div
                 ref={ref}
                 className={`zone-card ${isSelected ? 'selected' : ''}`}
+                style={circuit ? { borderLeftColor: circuit.color } : undefined}
                 onClick={() => selectElectricalDevice(device.id)}
             >
                 <div className="zone-card-header">
