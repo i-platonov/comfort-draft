@@ -119,6 +119,7 @@ export default function Canvas() {
     placeElectricalDeviceAt,
     addElectricalRoutePoint,
     finishElectricalRouting,
+    startElectricalRouting,
     assignDeviceToCircuit,
     addCalibrationPoint,
     addMeasurePoint,
@@ -277,24 +278,33 @@ export default function Canvas() {
 
     if (toolMode === 'routeCircuitWire') {
       if (electricalRouting) {
-        // Check if clicking near a device — if so, finish the wire there.
-        // Auto-assign the device to the circuit if needed.
+        // Check if clicking near a device
         const SNAP_RADIUS_MM = 150;
         const clickedDevice = electricalDevices.find((d) => {
-          if (d.id === electricalRouting.fromDeviceId) return false;
           const dx = position.x - d.position.x;
           const dy = position.y - d.position.y;
           return Math.sqrt(dx * dx + dy * dy) < SNAP_RADIUS_MM;
         });
+        
         if (clickedDevice) {
+          // If clicking on the starting device (distribution board), finish the routing
+          if (clickedDevice.id === electricalRouting.fromDeviceId) {
+            // Add the device position as the final point, then finish.
+            addElectricalRoutePoint(clickedDevice.position, !isShiftHeld);
+            finishElectricalRouting(clickedDevice.id);
+            return;
+          }
+          
+          // Otherwise, add the device to the circuit and finish the current wire segment
           // Auto-assign to the routing circuit if not already assigned.
           if (clickedDevice.circuitId !== electricalRouting.circuitId) {
             assignDeviceToCircuit(clickedDevice.id, electricalRouting.circuitId);
           }
-          // Add the device position as the final point, then finish.
-          // Use 90-degree snapping unless Shift is held.
+          // Add the device position as the final point and finish the current wire segment
           addElectricalRoutePoint(clickedDevice.position, !isShiftHeld);
           finishElectricalRouting(clickedDevice.id);
+          // Start a new routing session from this device
+          startElectricalRouting(electricalRouting.circuitId, clickedDevice.id);
           return;
         }
         // Clicking empty space adds a waypoint with 90-degree snapping unless Shift is held.
