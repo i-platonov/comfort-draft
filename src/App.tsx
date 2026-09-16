@@ -10,7 +10,6 @@ export default function App() {
   const routing = useStore((state) => state.routing);
   const ductRouting = useStore((state) => state.ductRouting);
   const plumbingRouting = useStore((state) => state.plumbingRouting);
-  const electricalRouting = useStore((state) => state.electricalRouting);
   const closeZone = useStore((state) => state.closeZone);
   const closeVentZone = useStore((state) => state.closeVentZone);
   const cancelDrawing = useStore((state) => state.cancelDrawing);
@@ -20,7 +19,6 @@ export default function App() {
   const finishDuctRoutingAtPoint = useStore((state) => state.finishDuctRoutingAtPoint);
   const cancelPlumbingRouting = useStore((state) => state.cancelPlumbingRouting);
   const finishPlumbingRoutingAtPoint = useStore((state) => state.finishPlumbingRoutingAtPoint);
-  const finishElectricalRouting = useStore((state) => state.finishElectricalRouting);
   const cancelElectricalRouting = useStore((state) => state.cancelElectricalRouting);
   const clearMeasurement = useStore((state) => state.clearMeasurement);
 
@@ -58,9 +56,8 @@ export default function App() {
         finishPlumbingRoutingAtPoint();
       }
 
-      if (event.key === 'Enter' && toolMode === 'routeCircuitWire' && electricalRouting) {
-        finishElectricalRouting();
-      }
+      // Electrical wires must connect device-to-device, so Enter doesn't finish them.
+      // The user must click another device to complete the connection.
 
       if (event.key === 'Escape') {
         // A tape can be left on screen as a reference while working in another tool, so
@@ -89,9 +86,7 @@ export default function App() {
       closeZone,
       closeVentZone,
       ductRouting,
-      electricalRouting,
       finishDuctRoutingAtPoint,
-      finishElectricalRouting,
       finishPlumbingRoutingAtPoint,
       finishRoutingAtPoint,
       isRoutePlumbingPipeMode,
