@@ -38,7 +38,7 @@
     "addLight": "Leuchte hinzufügen",
     "addSwitch": "Schalter hinzufügen",
     "addSocket": "Steckdose hinzufügen",
-    "addMainUnit": "Hauptgerät hinzufügen",
+    "addMainUnit": "Verteilungstafel hinzufügen",
     "routeCircuitWire": "Leitung verlegen"
   },
   "toolHints": {
@@ -317,7 +317,7 @@
     "kindLight": "Leuchte",
     "kindSwitch": "Schalter",
     "kindSocket": "Steckdose",
-    "kindMainUnit": "Hauptgerät",
+    "kindMainUnit": "Verteilungstafel",
     "rotation": "Drehung:",
     "circuit": "Stromkreis:",
     "noCircuit": "Kein Stromkreis",

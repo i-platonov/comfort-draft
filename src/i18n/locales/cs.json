@@ -38,7 +38,7 @@
     "addLight": "Přidat svítidlo",
     "addSwitch": "Přidat vypínač",
     "addSocket": "Přidat zásuvku",
-    "addMainUnit": "Přidat hlavní přístroj",
+    "addMainUnit": "Přidat rozváděč",
     "routeCircuitWire": "Vést vodič"
   },
   "toolHints": {
@@ -334,7 +334,7 @@
     "kindLight": "Svítidlo",
     "kindSwitch": "Vypínač",
     "kindSocket": "Zásuvka",
-    "kindMainUnit": "Hlavní přístroj",
+    "kindMainUnit": "Rozváděč",
     "rotation": "Otočení:",
     "circuit": "Okruh:",
     "noCircuit": "Žádný okruh",

@@ -113,20 +113,22 @@ const ElectricalDeviceCard = forwardRef<HTMLDivElement, Props>(
                         <span>deg</span>
                     </div>
                 )}
-                <div className="setting-row">
-                    <label>{t('electricalDeviceCard.circuit')}</label>
-                    <select
-                        className="zone-select"
-                        value={device.circuitId ?? ''}
-                        onChange={(e) => assignDeviceToCircuit(device.id, e.target.value || null)}
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <option value="">{t('electricalDeviceCard.noCircuit')}</option>
-                        {circuits.map((c) => (
-                            <option key={c.id} value={c.id}>{c.name}</option>
-                        ))}
-                    </select>
-                </div>
+                {device.kind !== 'mainUnit' && (
+                    <div className="setting-row">
+                        <label>{t('electricalDeviceCard.circuit')}</label>
+                        <select
+                            className="zone-select"
+                            value={device.circuitId ?? ''}
+                            onChange={(e) => assignDeviceToCircuit(device.id, e.target.value || null)}
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <option value="">{t('electricalDeviceCard.noCircuit')}</option>
+                            {circuits.map((c) => (
+                                <option key={c.id} value={c.id}>{c.name}</option>
+                            ))}
+                        </select>
+                    </div>
+                )}
                 {device.kind === 'switch' && (
                     <>
                         <div className="setting-row">
