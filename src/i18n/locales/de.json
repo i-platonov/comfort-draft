@@ -8,14 +8,16 @@
   "designMode": {
     "heating": "Heizung",
     "ventilation": "Lüftung",
-    "plumbing": "Sanitär"
+    "plumbing": "Sanitär",
+    "electrical": "Elektro"
   },
   "tabs": {
     "setup": "Einrichtung",
     "zones": "Zonen",
     "heat": "Wärme",
     "vent": "Lüftung",
-    "plumbing": "Sanitär"
+    "plumbing": "Sanitär",
+    "electrical": "Elektro"
   },
   "toolbar": {
     "select": "Auswählen",
@@ -32,7 +34,12 @@
     "routeColdPipe": "Kaltwasserleitung verlegen",
     "routeHotPipe": "Warmwasserleitung verlegen",
     "routeHotReturnPipe": "Zirkulationsleitung verlegen",
-    "routeDrainPipe": "Abwasserleitung verlegen"
+    "routeDrainPipe": "Abwasserleitung verlegen",
+    "addLight": "Leuchte hinzufügen",
+    "addSwitch": "Schalter hinzufügen",
+    "addSocket": "Steckdose hinzufügen",
+    "addMainUnit": "Hauptgerät hinzufügen",
+    "routeCircuitWire": "Leitung verlegen"
   },
   "toolHints": {
     "drawZone": "Klicken, um Punkte hinzuzufügen. Doppelklick oder Enter zum Schließen.",
@@ -53,7 +60,13 @@
     "routePlumbingPipeIdle": "Auf ein Sanitärobjekt klicken, um diese Leitung zu verlegen.",
     "placeDistributionBox": "Auf die Zeichenfläche klicken, um die Verteilerbox zu platzieren.",
     "placeWaterSource": "Auf die Zeichenfläche klicken, um den Wasseranschluss zu platzieren.",
-    "placeSewerConnection": "Auf die Zeichenfläche klicken, um den Abwasseranschluss zu platzieren."
+    "placeSewerConnection": "Auf die Zeichenfläche klicken, um den Abwasseranschluss zu platzieren.",
+    "placeLight": "Klicken, um eine Leuchte zu platzieren. Bleibt aktiv, sodass mehrere hintereinander platziert werden können.",
+    "placeSwitch": "Klicken, um einen Schalter zu platzieren. Bleibt aktiv, sodass mehrere hintereinander platziert werden können.",
+    "placeSocket": "Klicken, um eine Steckdose zu platzieren. Bleibt aktiv, sodass mehrere hintereinander platziert werden können.",
+    "placeMainUnit": "Klicken, um das elektrische Hauptgerät (Sicherungskasten) zu platzieren.",
+    "routeCircuitWireIdle": "Auf ein Gerät klicken, um die Leitung dieses Stromkreises zu verlegen.",
+    "routeCircuitWireActive": "Leitung wird gezeichnet — klicken, um Punkte hinzuzufügen, auf ein anderes Gerät klicken, um es zu verbinden, oder Enter drücken, um zu beenden. Esc zum Abbrechen."
   },
   "topToolbar": {
     "manifoldsPlaced_one": "{{count}} Verteiler platziert",
@@ -63,7 +76,11 @@
     "waterSourcesPlaced_one": "{{count}} Wasseranschluss platziert",
     "waterSourcesPlaced_other": "{{count}} Wasseranschlüsse platziert",
     "sewerConnectionsPlaced_one": "{{count}} Abwasseranschluss platziert",
-    "sewerConnectionsPlaced_other": "{{count}} Abwasseranschlüsse platziert"
+    "sewerConnectionsPlaced_other": "{{count}} Abwasseranschlüsse platziert",
+    "electricalCircuitsPlaced_one": "{{count}} Stromkreis",
+    "electricalCircuitsPlaced_other": "{{count}} Stromkreise",
+    "electricalDevicesPlaced_one": "{{count}} Gerät platziert",
+    "electricalDevicesPlaced_other": "{{count}} Geräte platziert"
   },
   "sidePanel": {
     "appTitle": "Comfort Draft",
@@ -270,5 +287,36 @@
     "totalHot": "Warmwasser gesamt: {{value}} m",
     "totalHotReturn": "Zirkulation gesamt: {{value}} m",
     "totalDrain": "Abwasser gesamt: {{value}} m"
+  },
+  "electricalTab": {
+    "circuits": "Stromkreise",
+    "noCircuits": "Noch keine Stromkreise. Fügen Sie einen hinzu, um Geräte zu gruppieren.",
+    "addCircuit": "Stromkreis hinzufügen",
+    "devices": "Geräte",
+    "noDevices": "Noch keine Geräte. Verwenden Sie die Schaltflächen unten, um Leuchten, Schalter, Steckdosen oder das Hauptgerät zu platzieren.",
+    "addLight": "Leuchte hinzufügen",
+    "addSwitch": "Schalter hinzufügen",
+    "addSocket": "Steckdose hinzufügen",
+    "addMainUnit": "Hauptgerät hinzufügen"
+  },
+  "electricalCircuitCard": {
+    "color": "Farbe:",
+    "routeWire": "Leitung für diesen Stromkreis verlegen",
+    "deleteCircuit": "Stromkreis löschen",
+    "noDevices": "Keine Geräte verbunden",
+    "devicesConnected_one": "{{count}} Gerät",
+    "devicesConnected_other": "{{count}} Geräte",
+    "wires_one": "{{count}} Leitung",
+    "wires_other": "{{count}} Leitungen"
+  },
+  "electricalDeviceCard": {
+    "kindLight": "Leuchte",
+    "kindSwitch": "Schalter",
+    "kindSocket": "Steckdose",
+    "kindMainUnit": "Hauptgerät",
+    "rotation": "Drehung:",
+    "circuit": "Stromkreis:",
+    "noCircuit": "Kein Stromkreis",
+    "deleteDevice": "Gerät löschen"
   }
 }

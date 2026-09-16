@@ -8,14 +8,16 @@
   "designMode": {
     "heating": "Heating",
     "ventilation": "Ventilation",
-    "plumbing": "Plumbing"
+    "plumbing": "Plumbing",
+    "electrical": "Electrical"
   },
   "tabs": {
     "setup": "Setup",
     "zones": "Zones",
     "heat": "Heat",
     "vent": "Vent",
-    "plumbing": "Plumbing"
+    "plumbing": "Plumbing",
+    "electrical": "Electrical"
   },
   "toolbar": {
     "select": "Select",
@@ -32,7 +34,12 @@
     "routeColdPipe": "Route Cold Pipe",
     "routeHotPipe": "Route Hot Pipe",
     "routeHotReturnPipe": "Route Hot Return Pipe",
-    "routeDrainPipe": "Route Drain Pipe"
+    "routeDrainPipe": "Route Drain Pipe",
+    "addLight": "Add Light",
+    "addSwitch": "Add Switch",
+    "addSocket": "Add Socket",
+    "addMainUnit": "Add Main Unit",
+    "routeCircuitWire": "Route Wire"
   },
   "toolHints": {
     "drawZone": "Click to add points. Double-click or Enter to close.",
@@ -53,7 +60,13 @@
     "routePlumbingPipeIdle": "Click a fixture to start routing this line.",
     "placeDistributionBox": "Click the canvas to place the distribution box.",
     "placeWaterSource": "Click the canvas to place the water source.",
-    "placeSewerConnection": "Click the canvas to place the sewer connection."
+    "placeSewerConnection": "Click the canvas to place the sewer connection.",
+    "placeLight": "Click to place a light fixture. Stays active, so you can place several in a row.",
+    "placeSwitch": "Click to place a switch. Stays active, so you can place several in a row.",
+    "placeSocket": "Click to place a socket. Stays active, so you can place several in a row.",
+    "placeMainUnit": "Click to place the main electrical unit (breaker box).",
+    "routeCircuitWireIdle": "Click a device to start routing this circuit's wire.",
+    "routeCircuitWireActive": "Drawing wire — click to add points, click another device to connect, or press Enter to end. Esc to cancel."
   },
   "topToolbar": {
     "manifoldsPlaced_one": "{{count}} manifold placed",
@@ -63,7 +76,11 @@
     "waterSourcesPlaced_one": "{{count}} water source placed",
     "waterSourcesPlaced_other": "{{count}} water sources placed",
     "sewerConnectionsPlaced_one": "{{count}} sewer connection placed",
-    "sewerConnectionsPlaced_other": "{{count}} sewer connections placed"
+    "sewerConnectionsPlaced_other": "{{count}} sewer connections placed",
+    "electricalCircuitsPlaced_one": "{{count}} circuit",
+    "electricalCircuitsPlaced_other": "{{count}} circuits",
+    "electricalDevicesPlaced_one": "{{count}} device placed",
+    "electricalDevicesPlaced_other": "{{count}} devices placed"
   },
   "sidePanel": {
     "appTitle": "Comfort Draft",
@@ -270,5 +287,36 @@
     "totalHot": "Total Hot: {{value}} m",
     "totalHotReturn": "Total Hot Return: {{value}} m",
     "totalDrain": "Total Drain: {{value}} m"
+  },
+  "electricalTab": {
+    "circuits": "Circuits",
+    "noCircuits": "No circuits yet. Add one to group devices.",
+    "addCircuit": "Add circuit",
+    "devices": "Devices",
+    "noDevices": "No devices yet. Use the buttons below to place lights, switches, sockets, or the main unit.",
+    "addLight": "Add Light",
+    "addSwitch": "Add Switch",
+    "addSocket": "Add Socket",
+    "addMainUnit": "Add Main Unit"
+  },
+  "electricalCircuitCard": {
+    "color": "Color:",
+    "routeWire": "Route wire for this circuit",
+    "deleteCircuit": "Delete circuit",
+    "noDevices": "No devices connected",
+    "devicesConnected_one": "{{count}} device",
+    "devicesConnected_other": "{{count}} devices",
+    "wires_one": "{{count}} wire",
+    "wires_other": "{{count}} wires"
+  },
+  "electricalDeviceCard": {
+    "kindLight": "Light",
+    "kindSwitch": "Switch",
+    "kindSocket": "Socket",
+    "kindMainUnit": "Main Unit",
+    "rotation": "Rotation:",
+    "circuit": "Circuit:",
+    "noCircuit": "No circuit",
+    "deleteDevice": "Delete device"
   }
 }

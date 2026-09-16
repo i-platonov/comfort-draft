@@ -8,14 +8,16 @@
   "designMode": {
     "heating": "Vytápění",
     "ventilation": "Větrání",
-    "plumbing": "Sanitární"
+    "plumbing": "Sanitární",
+    "electrical": "Elektro"
   },
   "tabs": {
     "setup": "Nastavení",
     "zones": "Zóny",
     "heat": "Teplo",
     "vent": "Větrání",
-    "plumbing": "Sanitární"
+    "plumbing": "Sanitární",
+    "electrical": "Elektro"
   },
   "toolbar": {
     "select": "Vybrat",
@@ -32,7 +34,12 @@
     "routeColdPipe": "Vést studenou vodu",
     "routeHotPipe": "Vést teplou vodu",
     "routeHotReturnPipe": "Vést cirkulaci",
-    "routeDrainPipe": "Vést odpad"
+    "routeDrainPipe": "Vést odpad",
+    "addLight": "Přidat svítidlo",
+    "addSwitch": "Přidat vypínač",
+    "addSocket": "Přidat zásuvku",
+    "addMainUnit": "Přidat hlavní přístroj",
+    "routeCircuitWire": "Vést vodič"
   },
   "toolHints": {
     "drawZone": "Klikáním přidávejte body. Dvojklikem nebo klávesou Enter zónu uzavřete.",
@@ -53,7 +60,13 @@
     "routePlumbingPipeIdle": "Klikněte na zařizovací předmět a začněte vést toto potrubí.",
     "placeDistributionBox": "Klikněte na plátno pro umístění distribučního boxu.",
     "placeWaterSource": "Klikněte na plátno pro umístění vodovodní přípojky.",
-    "placeSewerConnection": "Klikněte na plátno pro umístění kanalizační přípojky."
+    "placeSewerConnection": "Klikněte na plátno pro umístění kanalizační přípojky.",
+    "placeLight": "Klikněte pro umístění svítidla. Nástroj zůstává aktivní, takže lze umístit několik za sebou.",
+    "placeSwitch": "Klikněte pro umístění vypínače. Nástroj zůstává aktivní, takže lze umístit několik za sebou.",
+    "placeSocket": "Klikněte pro umístění zásuvky. Nástroj zůstává aktivní, takže lze umístit několik za sebou.",
+    "placeMainUnit": "Klikněte pro umístění hlavního elektrického přístroje (rozváděč).",
+    "routeCircuitWireIdle": "Klikněte na zařízení a začněte vést vodič tohoto okruhu.",
+    "routeCircuitWireActive": "Kreslení vodiče — klikáním přidávejte body, kliknutím na jiné zařízení jej připojíte, nebo stiskněte Enter a ukončete. Esc pro zrušení."
   },
   "topToolbar": {
     "manifoldsPlaced_one": "{{count}} rozdělovač umístěn",
@@ -67,7 +80,13 @@
     "waterSourcesPlaced_other": "{{count}} vodovodních přípojek umístěno",
     "sewerConnectionsPlaced_one": "{{count}} kanalizační přípojka umístěna",
     "sewerConnectionsPlaced_few": "{{count}} kanalizační přípojky umístěny",
-    "sewerConnectionsPlaced_other": "{{count}} kanalizačních přípojek umístěno"
+    "sewerConnectionsPlaced_other": "{{count}} kanalizačních přípojek umístěno",
+    "electricalCircuitsPlaced_one": "{{count}} okruh",
+    "electricalCircuitsPlaced_few": "{{count}} okruhy",
+    "electricalCircuitsPlaced_other": "{{count}} okruhů",
+    "electricalDevicesPlaced_one": "{{count}} zařízení umístěno",
+    "electricalDevicesPlaced_few": "{{count}} zařízení umístěna",
+    "electricalDevicesPlaced_other": "{{count}} zařízení umístěno"
   },
   "sidePanel": {
     "appTitle": "Comfort Draft",
@@ -279,5 +298,38 @@
     "totalHot": "Teplá voda celkem: {{value}} m",
     "totalHotReturn": "Cirkulace celkem: {{value}} m",
     "totalDrain": "Odpad celkem: {{value}} m"
+  },
+  "electricalTab": {
+    "circuits": "Okruhy",
+    "noCircuits": "Zatím žádné okruhy. Přidejte jeden pro seskupení zařízení.",
+    "addCircuit": "Přidat okruh",
+    "devices": "Zařízení",
+    "noDevices": "Zatím žádná zařízení. Pomocí tlačítek níže umístěte svítidla, vypínače, zásuvky nebo hlavní přístroj.",
+    "addLight": "Přidat svítidlo",
+    "addSwitch": "Přidat vypínač",
+    "addSocket": "Přidat zásuvku",
+    "addMainUnit": "Přidat hlavní přístroj"
+  },
+  "electricalCircuitCard": {
+    "color": "Barva:",
+    "routeWire": "Vést vodič pro tento okruh",
+    "deleteCircuit": "Odstranit okruh",
+    "noDevices": "Žádná připojená zařízení",
+    "devicesConnected_one": "{{count}} zařízení",
+    "devicesConnected_few": "{{count}} zařízení",
+    "devicesConnected_other": "{{count}} zařízení",
+    "wires_one": "{{count}} vodič",
+    "wires_few": "{{count}} vodiče",
+    "wires_other": "{{count}} vodičů"
+  },
+  "electricalDeviceCard": {
+    "kindLight": "Svítidlo",
+    "kindSwitch": "Vypínač",
+    "kindSocket": "Zásuvka",
+    "kindMainUnit": "Hlavní přístroj",
+    "rotation": "Otočení:",
+    "circuit": "Okruh:",
+    "noCircuit": "Žádný okruh",
+    "deleteDevice": "Odstranit zařízení"
   }
 }

@@ -9,6 +9,7 @@ function useToolHint(): string | null {
   const routing = useStore((state) => state.routing);
   const ductRouting = useStore((state) => state.ductRouting);
   const plumbingRouting = useStore((state) => state.plumbingRouting);
+  const electricalRouting = useStore((state) => state.electricalRouting);
 
   switch (toolMode) {
     case 'drawZone':
@@ -50,6 +51,16 @@ function useToolHint(): string | null {
     case 'routeHotReturnPipe':
     case 'routeDrainPipe':
       return plumbingRouting ? t('toolHints.routePlumbingPipeActive') : t('toolHints.routePlumbingPipeIdle');
+    case 'placeLight':
+      return t('toolHints.placeLight');
+    case 'placeSwitch':
+      return t('toolHints.placeSwitch');
+    case 'placeSocket':
+      return t('toolHints.placeSocket');
+    case 'placeMainUnit':
+      return t('toolHints.placeMainUnit');
+    case 'routeCircuitWire':
+      return electricalRouting ? t('toolHints.routeCircuitWireActive') : t('toolHints.routeCircuitWireIdle');
     default:
       return null;
   }
@@ -61,6 +72,8 @@ export default function TopToolbar() {
   const distributionBoxCount = useStore((state) => state.distributionBoxes.length);
   const waterSourceCount = useStore((state) => state.waterSources.length);
   const sewerConnectionCount = useStore((state) => state.sewerConnections.length);
+  const electricalCircuitCount = useStore((state) => state.electricalCircuits.length);
+  const electricalDeviceCount = useStore((state) => state.electricalDevices.length);
   const designMode = useStore((state) => state.designMode);
   const hint = useToolHint();
 
@@ -87,6 +100,16 @@ export default function TopToolbar() {
         {designMode === 'plumbing' && sewerConnectionCount > 0 && (
           <span className="toolbar-hint success">
             <Check /> {t('topToolbar.sewerConnectionsPlaced', { count: sewerConnectionCount })}
+          </span>
+        )}
+        {designMode === 'electrical' && electricalCircuitCount > 0 && (
+          <span className="toolbar-hint success">
+            <Check /> {t('topToolbar.electricalCircuitsPlaced', { count: electricalCircuitCount })}
+          </span>
+        )}
+        {designMode === 'electrical' && electricalDeviceCount > 0 && (
+          <span className="toolbar-hint success">
+            <Check /> {t('topToolbar.electricalDevicesPlaced', { count: electricalDeviceCount })}
           </span>
         )}
       </div>

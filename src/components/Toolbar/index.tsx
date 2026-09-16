@@ -1,13 +1,18 @@
 import {
+    Box,
+    Cable,
     Droplet,
     Flame,
+    Lightbulb,
     Link2,
     Maximize2,
     MousePointer2,
+    Plug,
     RectangleHorizontal,
     Repeat,
     RulerDimensionLine,
     Snowflake,
+    ToggleLeft,
     Waves,
     Wind,
     Waypoints,
@@ -46,6 +51,16 @@ const PLUMBING_TOOL_OPTIONS: ToolOption[] = [
   { mode: 'measure', labelKey: 'toolbar.measure', Icon: RulerDimensionLine },
 ];
 
+const ELECTRICAL_TOOL_OPTIONS: ToolOption[] = [
+  { mode: 'select', labelKey: 'toolbar.select', Icon: MousePointer2 },
+  { mode: 'placeLight', labelKey: 'toolbar.addLight', Icon: Lightbulb },
+  { mode: 'placeSwitch', labelKey: 'toolbar.addSwitch', Icon: ToggleLeft },
+  { mode: 'placeSocket', labelKey: 'toolbar.addSocket', Icon: Plug },
+  { mode: 'placeMainUnit', labelKey: 'toolbar.addMainUnit', Icon: Box },
+  { mode: 'routeCircuitWire', labelKey: 'toolbar.routeCircuitWire', Icon: Cable },
+  { mode: 'measure', labelKey: 'toolbar.measure', Icon: RulerDimensionLine },
+];
+
 export default function Toolbar() {
   const { t } = useTranslation();
   const toolMode = useStore((state) => state.toolMode);
@@ -57,7 +72,9 @@ export default function Toolbar() {
       ? HEATING_TOOL_OPTIONS
       : designMode === 'ventilation'
         ? VENTILATION_TOOL_OPTIONS
-        : PLUMBING_TOOL_OPTIONS;
+        : designMode === 'plumbing'
+          ? PLUMBING_TOOL_OPTIONS
+          : ELECTRICAL_TOOL_OPTIONS;
 
   return (
     <div className="top-toolbar-tools">
