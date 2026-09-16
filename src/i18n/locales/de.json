@@ -293,11 +293,15 @@
     "noCircuits": "Noch keine Stromkreise. Fügen Sie einen hinzu, um Geräte zu gruppieren.",
     "addCircuit": "Stromkreis hinzufügen",
     "devices": "Geräte",
-    "noDevices": "Noch keine Geräte. Verwenden Sie die Schaltflächen unten, um Leuchten, Schalter, Steckdosen oder das Hauptgerät zu platzieren.",
-    "addLight": "Leuchte hinzufügen",
-    "addSwitch": "Schalter hinzufügen",
-    "addSocket": "Steckdose hinzufügen",
-    "addMainUnit": "Hauptgerät hinzufügen"
+    "noDevices": "Noch keine Geräte. Verwenden Sie die Werkzeugleiste, um Leuchten, Schalter, Steckdosen oder das Hauptgerät zu platzieren.",
+    "lightsCount_one": "{{count}} Leuchte",
+    "lightsCount_other": "{{count}} Leuchten",
+    "switchesCount_one": "{{count}} Schalter",
+    "switchesCount_other": "{{count}} Schalter",
+    "socketsCount_one": "{{count}} Steckdose",
+    "socketsCount_other": "{{count}} Steckdosen",
+    "mainUnitsCount_one": "{{count}} Hauptgerät",
+    "mainUnitsCount_other": "{{count}} Hauptgeräte"
   },
   "electricalCircuitCard": {
     "color": "Farbe:",

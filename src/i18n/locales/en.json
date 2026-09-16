@@ -293,11 +293,15 @@
     "noCircuits": "No circuits yet. Add one to group devices.",
     "addCircuit": "Add circuit",
     "devices": "Devices",
-    "noDevices": "No devices yet. Use the buttons below to place lights, switches, sockets, or the main unit.",
-    "addLight": "Add Light",
-    "addSwitch": "Add Switch",
-    "addSocket": "Add Socket",
-    "addMainUnit": "Add Main Unit"
+    "noDevices": "No devices yet. Use the toolbar to place lights, switches, sockets, or the main unit.",
+    "lightsCount_one": "{{count}} light",
+    "lightsCount_other": "{{count}} lights",
+    "switchesCount_one": "{{count}} switch",
+    "switchesCount_other": "{{count}} switches",
+    "socketsCount_one": "{{count}} socket",
+    "socketsCount_other": "{{count}} sockets",
+    "mainUnitsCount_one": "{{count}} main unit",
+    "mainUnitsCount_other": "{{count}} main units"
   },
   "electricalCircuitCard": {
     "color": "Color:",

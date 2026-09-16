@@ -14,8 +14,6 @@ export default function ElectricalTab() {
         electricalDeviceFocusNonce,
         selectedElectricalCircuitId,
         addElectricalCircuit,
-        toolMode,
-        setToolMode,
     } = useStore();
 
     const deviceCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -63,34 +61,18 @@ export default function ElectricalTab() {
                         />
                     ))}
                 </div>
-                <button
-                    className={`btn ${toolMode === 'placeLight' ? 'active' : ''}`}
-                    style={{ marginTop: '4px' }}
-                    onClick={() => setToolMode(toolMode === 'placeLight' ? 'select' : 'placeLight')}
-                >
-                    <Lightbulb /> {t('electricalTab.addLight')}
-                </button>
-                <button
-                    className={`btn ${toolMode === 'placeSwitch' ? 'active' : ''}`}
-                    style={{ marginTop: '4px' }}
-                    onClick={() => setToolMode(toolMode === 'placeSwitch' ? 'select' : 'placeSwitch')}
-                >
-                    <ToggleLeft /> {t('electricalTab.addSwitch')}
-                </button>
-                <button
-                    className={`btn ${toolMode === 'placeSocket' ? 'active' : ''}`}
-                    style={{ marginTop: '4px' }}
-                    onClick={() => setToolMode(toolMode === 'placeSocket' ? 'select' : 'placeSocket')}
-                >
-                    <Plug /> {t('electricalTab.addSocket')}
-                </button>
-                <button
-                    className={`btn ${toolMode === 'placeMainUnit' ? 'active' : ''}`}
-                    style={{ marginTop: '4px' }}
-                    onClick={() => setToolMode(toolMode === 'placeMainUnit' ? 'select' : 'placeMainUnit')}
-                >
-                    <Box /> {t('electricalTab.addMainUnit')}
-                </button>
+                {electricalDevices.length > 0 && (
+                    <div className="device-summary" style={{ marginTop: '8px', padding: '8px', background: 'var(--bg-secondary)', borderRadius: '4px', fontSize: '13px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                            <span><Lightbulb size={14} style={{ marginRight: '4px', verticalAlign: 'middle' }} />{t('electricalTab.lightsCount', { count: electricalDevices.filter(d => d.kind === 'light').length })}</span>
+                            <span><ToggleLeft size={14} style={{ marginRight: '4px', verticalAlign: 'middle' }} />{t('electricalTab.switchesCount', { count: electricalDevices.filter(d => d.kind === 'switch').length })}</span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span><Plug size={14} style={{ marginRight: '4px', verticalAlign: 'middle' }} />{t('electricalTab.socketsCount', { count: electricalDevices.filter(d => d.kind === 'socket').length })}</span>
+                            <span><Box size={14} style={{ marginRight: '4px', verticalAlign: 'middle' }} />{t('electricalTab.mainUnitsCount', { count: electricalDevices.filter(d => d.kind === 'mainUnit').length })}</span>
+                        </div>
+                    </div>
+                )}
             </section>
         </div>
     );
