@@ -50,6 +50,7 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
   const electricalRouting = useStore((state) => state.electricalRouting);
   const startElectricalRouting = useStore((state) => state.startElectricalRouting);
   const selectedCircuitId = useStore((state) => state.selectedElectricalCircuitId);
+  const assignDeviceToCircuit = useStore((state) => state.assignDeviceToCircuit);
 
   const draggable = toolMode === 'select';
   const handleRadiusMm = HANDLE_RADIUS_PX / pxPerMm;
@@ -65,6 +66,7 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
 
   const mainUnits = devices.filter((d) => d.kind === 'mainUnit');
   const otherDevices = devices.filter((d) => d.kind !== 'mainUnit');
+  const isRoutingArmed = toolMode === 'routeCircuitWire';
 
   return (
     <Layer>
@@ -100,6 +102,19 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
             rotation={rotationDeg}
             draggable={draggable}
             onClick={(event) => {
+              if (isRoutingArmed) {
+                // If no routing in progress yet, start from this main unit.
+                if (!electricalRouting && selectedCircuitId) {
+                  // Auto-assign to the circuit if not already assigned.
+                  if (unit.circuitId !== selectedCircuitId) {
+                    assignDeviceToCircuit(unit.id, selectedCircuitId);
+                  }
+                  startElectricalRouting(selectedCircuitId, unit.id);
+                  event.cancelBubble = true;
+                }
+                // If routing already in progress, let the click bubble to Stage for waypoint/finish.
+                return;
+              }
               if (toolMode !== 'select') return;
               event.cancelBubble = true;
               selectElectricalDevice(unit.id);
@@ -159,7 +174,6 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
       {otherDevices.map((device) => {
         const isSelected = device.id === selectedDeviceId;
         const circuitColor = deviceCircuitColor(device);
-        const isRoutingArmed = toolMode === 'routeCircuitWire';
 
         return (
           <Circle
@@ -174,8 +188,12 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
             draggable={draggable}
             onClick={(event) => {
               if (isRoutingArmed) {
-                // If no routing in progress yet, start from this device (if it belongs to the selected circuit).
-                if (!electricalRouting && selectedCircuitId && device.circuitId === selectedCircuitId) {
+                // If no routing in progress yet, start from this device.
+                if (!electricalRouting && selectedCircuitId) {
+                  // Auto-assign to the circuit if not already assigned.
+                  if (device.circuitId !== selectedCircuitId) {
+                    assignDeviceToCircuit(device.id, selectedCircuitId);
+                  }
                   startElectricalRouting(selectedCircuitId, device.id);
                   event.cancelBubble = true;
                 }
