@@ -324,7 +324,7 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
                 <Circle radius={deviceRadiusMm * 1.0} fill={canvas.selectionDash} stroke={canvas.selectionDash} strokeWidth={1} strokeScaleEnabled={false} />
                 <Text
                   text={String(socketCount)}
-                  fontSize={deviceRadiusMm * 1.2}
+                  fontSize={deviceRadiusMm * 1.5}
                   fontStyle="bold"
                   fill={canvas.electricalMainUnitLabel}
                   align="center"
