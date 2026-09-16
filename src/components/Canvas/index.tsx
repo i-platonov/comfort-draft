@@ -285,7 +285,7 @@ export default function Canvas() {
           const dy = position.y - d.position.y;
           return Math.sqrt(dx * dx + dy * dy) < SNAP_RADIUS_MM;
         });
-        
+
         if (clickedDevice) {
           // If clicking on the starting device (distribution board), finish the routing
           if (clickedDevice.id === electricalRouting.fromDeviceId) {
@@ -294,12 +294,22 @@ export default function Canvas() {
             finishElectricalRouting(clickedDevice.id);
             return;
           }
-          
+
           // Otherwise, add the device to the circuit and finish the current wire segment
           // Auto-assign to the routing circuit if not already assigned.
           if (clickedDevice.circuitId !== electricalRouting.circuitId) {
             assignDeviceToCircuit(clickedDevice.id, electricalRouting.circuitId);
           }
+          
+          // Ensure we have at least one point before adding the destination
+          // If no waypoints were added, add the starting device position as the first point
+          if (electricalRouting.points.length === 0 && electricalRouting.fromDeviceId) {
+            const fromDevice = electricalDevices.find((d) => d.id === electricalRouting.fromDeviceId);
+            if (fromDevice) {
+              addElectricalRoutePoint(fromDevice.position, false);
+            }
+          }
+          
           // Add the device position as the final point and finish the current wire segment
           addElectricalRoutePoint(clickedDevice.position, !isShiftHeld);
           finishElectricalRouting(clickedDevice.id);
