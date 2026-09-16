@@ -304,12 +304,14 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
         const startX = -totalWidth / 2 + singleSocketRadius;
         const holeRadius = singleSocketRadius * 0.25;
         const holeOffset = singleSocketRadius * 0.4;
+        const rotationDeg = device.rotationDeg ?? 0;
 
         return (
           <Group
             key={device.id}
             x={device.position.x}
             y={device.position.y}
+            rotation={rotationDeg}
             draggable={draggable}
             onClick={handleClick}
             onDragMove={handleDrag}

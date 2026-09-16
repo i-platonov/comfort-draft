@@ -329,6 +329,7 @@
     "controllingSwitch": "Schalter:",
     "noSwitch": "Kein Schalter",
     "socketCount": "Steckdosen:",
+    "rotate": "90° drehen",
     "deleteDevice": "Gerät löschen"
   }
 }

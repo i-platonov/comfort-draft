@@ -346,6 +346,7 @@
     "controllingSwitch": "Vypínač:",
     "noSwitch": "Žádný vypínač",
     "socketCount": "Zásuvky:",
+    "rotate": "Otočit o 90°",
     "deleteDevice": "Odstranit zařízení"
   }
 }

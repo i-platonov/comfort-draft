@@ -329,6 +329,7 @@
     "controllingSwitch": "Switch:",
     "noSwitch": "No switch",
     "socketCount": "Sockets:",
+    "rotate": "Rotate 90°",
     "deleteDevice": "Delete device"
   }
 }

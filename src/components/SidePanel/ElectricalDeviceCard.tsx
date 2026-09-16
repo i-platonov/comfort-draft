@@ -1,6 +1,6 @@
 import { forwardRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Trash2 } from 'lucide-react';
+import { Trash2, RotateCw } from 'lucide-react';
 import { useStore } from '../../state/store';
 import type { ElectricalCircuit, ElectricalDevice } from '../../types';
 
@@ -75,6 +75,19 @@ const ElectricalDeviceCard = forwardRef<HTMLDivElement, Props>(
                         </span>
                     )}
                     <div className="zone-actions">
+                        {device.kind === 'socket' && (
+                            <button
+                                className="btn-icon"
+                                title={t('electricalDeviceCard.rotate')}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    const currentRotation = device.rotationDeg ?? 0;
+                                    updateElectricalDeviceRotation(device.id, (currentRotation + 90) % 360);
+                                }}
+                            >
+                                <RotateCw />
+                            </button>
+                        )}
                         <button
                             className="btn-icon btn-danger"
                             title={t('electricalDeviceCard.deleteDevice')}
@@ -87,7 +100,7 @@ const ElectricalDeviceCard = forwardRef<HTMLDivElement, Props>(
                 <p className="info" style={{ marginBottom: '4px' }}>
                     {t(DEVICE_KIND_KEYS[device.kind] ?? 'electricalDeviceCard.kindSocket')}
                 </p>
-                {device.kind === 'mainUnit' && (
+                {(device.kind === 'mainUnit' || device.kind === 'socket') && (
                     <div className="setting-row">
                         <label>{t('electricalDeviceCard.rotation')}</label>
                         <input
