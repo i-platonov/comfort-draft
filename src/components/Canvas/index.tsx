@@ -30,6 +30,7 @@ import { canvas } from '../../theme';
 import { getDuctIncomingDirection, snapFirstDuctPoint } from '../../geometry/ductRouting';
 import { DUCT_CORNER_RADIUS_MM, generateZigzagPath } from '../../geometry/zigzag';
 import { findPlumbingConnectionHit } from '../../geometry/plumbingRouting';
+import type { Point } from '../../types';
 
 const PANEL_WIDTH = 320;
 const TOP_TOOLBAR_HEIGHT = 44;
@@ -648,27 +649,32 @@ export default function Canvas() {
     return hit ? hit.point : null;
   })();
 
-  // Live preview of an electrical wire run while routing — a simple line from the last
-  // placed point (or the starting device) through the mouse position.
+  // Live preview of an electrical wire run while routing — shows all waypoints and the current segment
   const electricalRoutePreview = (() => {
     if (!electricalRouting || !mousePos) return null;
     const circuit = electricalCircuits.find((c) => c.id === electricalRouting.circuitId);
     if (!circuit) return null;
 
-    // Anchor: the last placed waypoint, or the starting device's position.
-    let anchor = null;
-    if (electricalRouting.points.length > 0) {
-      anchor = electricalRouting.points[electricalRouting.points.length - 1];
-    } else if (electricalRouting.fromDeviceId) {
+    // Build the full path: starting device position (if any) + all waypoints + current mouse position
+    const path: Point[] = [];
+    
+    // Add starting device position if we have one
+    if (electricalRouting.fromDeviceId) {
       const fromDevice = electricalDevices.find((d) => d.id === electricalRouting.fromDeviceId);
-      if (fromDevice) anchor = fromDevice.position;
+      if (fromDevice) {
+        path.push(fromDevice.position);
+      }
     }
-    if (!anchor) return null;
-
-    // Snapping: if the mouse is near another device in the same circuit, snap to it.
-    const SNAP_RADIUS_MM = 150;
+    
+    // Add all stored waypoints
+    path.push(...electricalRouting.points);
+    
+    // Add current mouse position (with snapping if applicable)
     let endPoint = mousePos;
     let snappedDeviceId: string | null = null;
+    
+    // Snapping: if the mouse is near another device in the same circuit, snap to it
+    const SNAP_RADIUS_MM = 150;
     const circuitDevices = electricalDevices.filter((d) => d.circuitId === circuit.id);
     for (const device of circuitDevices) {
       const dx = mousePos.x - device.position.x;
@@ -681,10 +687,11 @@ export default function Canvas() {
     }
 
     // Apply 90-degree snapping unless Shift is held
-    if (!isShiftHeld && !snappedDeviceId) {
+    if (!isShiftHeld && !snappedDeviceId && path.length > 0) {
+      const anchor = path[path.length - 1];
       const dx = Math.abs(mousePos.x - anchor.x);
       const dy = Math.abs(mousePos.y - anchor.y);
-      
+
       if (dx > dy) {
         // Horizontal segment - keep X, snap Y to anchor
         endPoint = { x: mousePos.x, y: anchor.y };
@@ -693,8 +700,10 @@ export default function Canvas() {
         endPoint = { x: anchor.x, y: mousePos.y };
       }
     }
+    
+    path.push(endPoint);
 
-    return { path: [anchor, endPoint], color: circuit.color, snappedDeviceId };
+    return { path, color: circuit.color, snappedDeviceId };
   })();
 
   // Rectangle preview while in drawRect (or its ventilation counterpart) mode
