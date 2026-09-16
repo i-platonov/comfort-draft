@@ -389,6 +389,8 @@ export interface ElectricalDevice {
   rotationDeg?: number;
   /** Which circuit this device is part of. `null` means it hasn't been assigned yet. */
   circuitId: string | null;
+  /** For lights: which switch controls this light. `null` means no switch assigned. */
+  controlledBySwitchId: string | null;
 }
 
 /**

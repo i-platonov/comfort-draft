@@ -26,7 +26,11 @@ const ElectricalDeviceCard = forwardRef<HTMLDivElement, Props>(
             updateElectricalDeviceName,
             updateElectricalDeviceRotation,
             assignDeviceToCircuit,
+            setLightControllingSwitch,
+            electricalDevices,
         } = useStore();
+
+        const switches = electricalDevices.filter((d) => d.kind === 'switch');
 
         const [editingName, setEditingName] = useState(false);
         const [nameValue, setNameValue] = useState(device.name);
@@ -103,6 +107,22 @@ const ElectricalDeviceCard = forwardRef<HTMLDivElement, Props>(
                         ))}
                     </select>
                 </div>
+                {device.kind === 'light' && switches.length > 0 && (
+                    <div className="setting-row">
+                        <label>{t('electricalDeviceCard.controllingSwitch')}</label>
+                        <select
+                            className="zone-select"
+                            value={device.controlledBySwitchId ?? ''}
+                            onChange={(e) => setLightControllingSwitch(device.id, e.target.value || null)}
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <option value="">{t('electricalDeviceCard.noSwitch')}</option>
+                            {switches.map((s) => (
+                                <option key={s.id} value={s.id}>{s.name}</option>
+                            ))}
+                        </select>
+                    </div>
+                )}
             </div>
         );
     },

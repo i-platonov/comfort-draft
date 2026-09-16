@@ -330,6 +330,8 @@
     "rotation": "Otočení:",
     "circuit": "Okruh:",
     "noCircuit": "Žádný okruh",
+    "controllingSwitch": "Vypínač:",
+    "noSwitch": "Žádný vypínač",
     "deleteDevice": "Odstranit zařízení"
   }
 }

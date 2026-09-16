@@ -317,6 +317,8 @@
     "rotation": "Rotation:",
     "circuit": "Circuit:",
     "noCircuit": "No circuit",
+    "controllingSwitch": "Switch:",
+    "noSwitch": "No switch",
     "deleteDevice": "Delete device"
   }
 }

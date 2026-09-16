@@ -317,6 +317,8 @@
     "rotation": "Drehung:",
     "circuit": "Stromkreis:",
     "noCircuit": "Kein Stromkreis",
+    "controllingSwitch": "Schalter:",
+    "noSwitch": "Kein Schalter",
     "deleteDevice": "Gerät löschen"
   }
 }
