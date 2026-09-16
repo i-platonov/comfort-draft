@@ -51,8 +51,47 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
     return circuitById.get(device.circuitId)?.color ?? canvas.electricalUnassigned;
   }
 
-  const mainUnits = devices.filter((d) => d.kind === 'mainUnit');
-  const otherDevices = devices.filter((d) => d.kind !== 'mainUnit');
+  // Find all devices related to the selected device (for highlighting)
+  function getRelatedDeviceIds(selectedDevice: ElectricalDevice | undefined): Set<string> {
+    if (!selectedDevice) return new Set();
+    
+    const relatedIds = new Set<string>();
+    
+    if (selectedDevice.kind === 'light') {
+      // Light: highlight its controlling switch
+      if (selectedDevice.controlledBySwitchId) {
+        relatedIds.add(selectedDevice.controlledBySwitchId);
+      }
+    } else if (selectedDevice.kind === 'switch') {
+      // Switch: highlight all lights it controls
+      devices.forEach(d => {
+        if (d.kind === 'light' && d.controlledBySwitchId === selectedDevice.id) {
+          relatedIds.add(d.id);
+        }
+      });
+      
+      // If master: highlight slave switches
+      if (selectedDevice.switchType === 'master') {
+        devices.forEach(d => {
+          if (d.kind === 'switch' && d.masterSwitchId === selectedDevice.id) {
+            relatedIds.add(d.id);
+          }
+        });
+      }
+      // If slave: highlight master switch
+      else if (selectedDevice.switchType === 'slave' && selectedDevice.masterSwitchId) {
+        relatedIds.add(selectedDevice.masterSwitchId);
+      }
+    }
+    
+    return relatedIds;
+  }
+
+  const selectedDevice = devices.find(d => d.id === selectedDeviceId);
+  const relatedDeviceIds = getRelatedDeviceIds(selectedDevice);
+
+  const mainUnits = devices.filter((d) => d.kind !== 'light' && d.kind !== 'switch' && d.kind !== 'socket');
+  const otherDevices = devices.filter((d) => d.kind === 'light' || d.kind === 'switch' || d.kind === 'socket');
   const isRoutingArmed = toolMode === 'routeCircuitWire';
 
   return (
@@ -164,9 +203,11 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
       {/* Lights, switches, sockets — rendered as distinct icons colored by circuit */}
       {otherDevices.map((device) => {
         const isSelected = device.id === selectedDeviceId;
+        const isRelated = relatedDeviceIds.has(device.id);
         const circuitColor = deviceCircuitColor(device);
         const iconColor = circuitColor;
-        const strokeColor = isSelected ? canvas.selectionDash : circuitColor;
+        const strokeColor = isSelected ? canvas.selectionDash : isRelated ? canvas.selectionDash : circuitColor;
+        const strokeWidth = isSelected || isRelated ? 2.5 : 1.5;
 
         const handleClick = (event: Konva.KonvaEventObject<MouseEvent>) => {
           if (isRoutingArmed) {
@@ -210,7 +251,7 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
               onDragMove={handleDrag}
               onDragEnd={handleDragEnd}
             >
-              <Circle radius={deviceRadiusMm} fill={iconColor} stroke={strokeColor} strokeWidth={isSelected ? 2.5 : 1.5} strokeScaleEnabled={false} />
+              <Circle radius={deviceRadiusMm} fill={iconColor} stroke={strokeColor} strokeWidth={strokeWidth} strokeScaleEnabled={false} />
               {/* Radiating lines */}
               {[0, 90, 180, 270].map((angle) => {
                 const rad = (angle * Math.PI) / 180;
@@ -245,7 +286,7 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
                 height={height}
                 fill={iconColor}
                 stroke={strokeColor}
-                strokeWidth={isSelected ? 2.5 : 1.5}
+                strokeWidth={strokeWidth}
                 strokeScaleEnabled={false}
                 cornerRadius={2}
               />
@@ -278,7 +319,7 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
               const cx = startX + i * socketSpacing;
               return (
                 <Group key={i} x={cx} y={0}>
-                  <Circle radius={singleSocketRadius} fill={iconColor} stroke={strokeColor} strokeWidth={isSelected ? 2.5 : 1.5} strokeScaleEnabled={false} />
+                  <Circle radius={singleSocketRadius} fill={iconColor} stroke={strokeColor} strokeWidth={strokeWidth} strokeScaleEnabled={false} />
                   <Circle x={-holeOffset} y={0} radius={holeRadius} fill={canvas.electricalMainUnitLabel} />
                   <Circle x={holeOffset} y={0} radius={holeRadius} fill={canvas.electricalMainUnitLabel} />
                 </Group>
