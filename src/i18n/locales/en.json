@@ -319,6 +319,7 @@
     "noCircuit": "No circuit",
     "controllingSwitch": "Switch:",
     "noSwitch": "No switch",
+    "socketCount": "Sockets:",
     "deleteDevice": "Delete device"
   }
 }

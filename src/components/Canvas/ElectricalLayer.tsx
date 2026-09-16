@@ -255,9 +255,15 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
           );
         }
 
-        // Socket: circle with two small circles inside (socket holes)
-        const holeRadius = deviceRadiusMm * 0.25;
-        const holeOffset = deviceRadiusMm * 0.4;
+        // Socket: render multiple socket units side by side based on socketCount
+        const socketCount = device.socketCount ?? 1;
+        const singleSocketRadius = deviceRadiusMm * 0.8;
+        const socketSpacing = singleSocketRadius * 2.2;
+        const totalWidth = socketCount * singleSocketRadius * 2 + (socketCount - 1) * (socketSpacing - singleSocketRadius * 2);
+        const startX = -totalWidth / 2 + singleSocketRadius;
+        const holeRadius = singleSocketRadius * 0.25;
+        const holeOffset = singleSocketRadius * 0.4;
+
         return (
           <Group
             key={device.id}
@@ -268,9 +274,16 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
             onDragMove={handleDrag}
             onDragEnd={handleDragEnd}
           >
-            <Circle radius={deviceRadiusMm} fill={iconColor} stroke={strokeColor} strokeWidth={isSelected ? 2.5 : 1.5} strokeScaleEnabled={false} />
-            <Circle x={-holeOffset} y={0} radius={holeRadius} fill={canvas.electricalMainUnitLabel} />
-            <Circle x={holeOffset} y={0} radius={holeRadius} fill={canvas.electricalMainUnitLabel} />
+            {Array.from({ length: socketCount }).map((_, i) => {
+              const cx = startX + i * socketSpacing;
+              return (
+                <Group key={i} x={cx} y={0}>
+                  <Circle radius={singleSocketRadius} fill={iconColor} stroke={strokeColor} strokeWidth={isSelected ? 2.5 : 1.5} strokeScaleEnabled={false} />
+                  <Circle x={-holeOffset} y={0} radius={holeRadius} fill={canvas.electricalMainUnitLabel} />
+                  <Circle x={holeOffset} y={0} radius={holeRadius} fill={canvas.electricalMainUnitLabel} />
+                </Group>
+              );
+            })}
           </Group>
         );
       })}

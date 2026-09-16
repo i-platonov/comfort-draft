@@ -391,6 +391,8 @@ export interface ElectricalDevice {
   circuitId: string | null;
   /** For lights: which switch controls this light. `null` means no switch assigned. */
   controlledBySwitchId: string | null;
+  /** For sockets: how many socket units this device represents (e.g., double socket = 2). */
+  socketCount?: number;
 }
 
 /**

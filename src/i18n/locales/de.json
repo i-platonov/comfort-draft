@@ -319,6 +319,7 @@
     "noCircuit": "Kein Stromkreis",
     "controllingSwitch": "Schalter:",
     "noSwitch": "Kein Schalter",
+    "socketCount": "Steckdosen:",
     "deleteDevice": "Gerät löschen"
   }
 }

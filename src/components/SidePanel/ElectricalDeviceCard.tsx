@@ -27,6 +27,7 @@ const ElectricalDeviceCard = forwardRef<HTMLDivElement, Props>(
             updateElectricalDeviceRotation,
             assignDeviceToCircuit,
             setLightControllingSwitch,
+            updateSocketCount,
             electricalDevices,
         } = useStore();
 
@@ -121,6 +122,20 @@ const ElectricalDeviceCard = forwardRef<HTMLDivElement, Props>(
                                 <option key={s.id} value={s.id}>{s.name}</option>
                             ))}
                         </select>
+                    </div>
+                )}
+                {device.kind === 'socket' && (
+                    <div className="setting-row">
+                        <label>{t('electricalDeviceCard.socketCount')}</label>
+                        <input
+                            type="number"
+                            min={1}
+                            step={1}
+                            value={device.socketCount ?? 1}
+                            onChange={(e) => updateSocketCount(device.id, Math.max(1, Number(e.target.value)))}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{ width: '60px' }}
+                        />
                     </div>
                 )}
             </div>

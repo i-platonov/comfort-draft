@@ -332,6 +332,7 @@
     "noCircuit": "Žádný okruh",
     "controllingSwitch": "Vypínač:",
     "noSwitch": "Žádný vypínač",
+    "socketCount": "Zásuvky:",
     "deleteDevice": "Odstranit zařízení"
   }
 }

@@ -459,6 +459,8 @@ interface StoreState {
   assignDeviceToCircuit: (deviceId: string, circuitId: string | null) => void;
   /** Set which switch controls a light. */
   setLightControllingSwitch: (lightId: string, switchId: string | null) => void;
+  /** Set the socket count for a socket device. */
+  updateSocketCount: (deviceId: string, count: number) => void;
 
   addElectricalCircuit: () => void;
   deleteElectricalCircuit: (id: string) => void;
@@ -1399,6 +1401,7 @@ function hydrateElectricalDevice(device: Partial<ElectricalDevice> & { position:
     rotationDeg: normalizeRotation(device.rotationDeg ?? 0),
     circuitId: typeof device.circuitId === 'string' ? device.circuitId : null,
     controlledBySwitchId: typeof device.controlledBySwitchId === 'string' ? device.controlledBySwitchId : null,
+    socketCount: kind === 'socket' ? (typeof device.socketCount === 'number' ? device.socketCount : 1) : undefined,
   };
 }
 
@@ -3261,6 +3264,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       rotationDeg: 0,
       circuitId: null,
       controlledBySwitchId: null,
+      socketCount: kind === 'socket' ? 1 : undefined,
     };
     set({ electricalDevices: [...electricalDevices, device], selectedElectricalDeviceId: id });
   },
@@ -3308,6 +3312,15 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
     set({
       electricalDevices: electricalDevices.map((d) =>
         d.id === lightId ? { ...d, controlledBySwitchId: switchId } : d,
+      ),
+    });
+  },
+
+  updateSocketCount: (deviceId, count) => {
+    const { electricalDevices } = get();
+    set({
+      electricalDevices: electricalDevices.map((d) =>
+        d.id === deviceId ? { ...d, socketCount: Math.max(1, count) } : d,
       ),
     });
   },
