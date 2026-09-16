@@ -296,14 +296,11 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
           );
         }
 
-        // Socket: render multiple socket units side by side based on socketCount
+        // Socket: render single socket icon with counter badge
         const socketCount = device.socketCount ?? 1;
-        const singleSocketRadius = deviceRadiusMm * 0.8;
-        const socketSpacing = singleSocketRadius * 2.2;
-        const totalWidth = socketCount * singleSocketRadius * 2 + (socketCount - 1) * (socketSpacing - singleSocketRadius * 2);
-        const startX = -totalWidth / 2 + singleSocketRadius;
-        const holeRadius = singleSocketRadius * 0.25;
-        const holeOffset = singleSocketRadius * 0.4;
+        const socketRadius = deviceRadiusMm;
+        const holeRadius = socketRadius * 0.25;
+        const holeOffset = socketRadius * 0.4;
         const rotationDeg = device.rotationDeg ?? 0;
 
         return (
@@ -317,16 +314,27 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
             onDragMove={handleDrag}
             onDragEnd={handleDragEnd}
           >
-            {Array.from({ length: socketCount }).map((_, i) => {
-              const cx = startX + i * socketSpacing;
-              return (
-                <Group key={i} x={cx} y={0}>
-                  <Circle radius={singleSocketRadius} fill={iconColor} stroke={strokeColor} strokeWidth={strokeWidth} strokeScaleEnabled={false} />
-                  <Circle x={-holeOffset} y={0} radius={holeRadius} fill={canvas.electricalMainUnitLabel} />
-                  <Circle x={holeOffset} y={0} radius={holeRadius} fill={canvas.electricalMainUnitLabel} />
-                </Group>
-              );
-            })}
+            {/* Single socket icon */}
+            <Circle radius={socketRadius} fill={iconColor} stroke={strokeColor} strokeWidth={strokeWidth} strokeScaleEnabled={false} />
+            <Circle x={-holeOffset} y={0} radius={holeRadius} fill={canvas.electricalMainUnitLabel} />
+            <Circle x={holeOffset} y={0} radius={holeRadius} fill={canvas.electricalMainUnitLabel} />
+            {/* Counter badge (only show if count > 1) */}
+            {socketCount > 1 && (
+              <Group x={socketRadius * 0.7} y={-socketRadius * 0.7}>
+                <Circle radius={deviceRadiusMm * 0.5} fill={canvas.selectionDash} stroke={canvas.selectionDash} strokeWidth={1} strokeScaleEnabled={false} />
+                <Text
+                  text={String(socketCount)}
+                  fontSize={deviceRadiusMm * 0.6}
+                  fill={canvas.electricalMainUnitLabel}
+                  align="center"
+                  verticalAlign="middle"
+                  width={deviceRadiusMm}
+                  height={deviceRadiusMm}
+                  offsetX={deviceRadiusMm * 0.5}
+                  offsetY={deviceRadiusMm * 0.5}
+                />
+              </Group>
+            )}
           </Group>
         );
       })}
