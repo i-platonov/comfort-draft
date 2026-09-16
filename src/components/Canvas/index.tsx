@@ -119,6 +119,7 @@ export default function Canvas() {
     placeElectricalDeviceAt,
     addElectricalRoutePoint,
     finishElectricalRouting,
+    assignDeviceToCircuit,
     addCalibrationPoint,
     addMeasurePoint,
     setStageTransform,
@@ -276,25 +277,26 @@ export default function Canvas() {
 
     if (toolMode === 'routeCircuitWire') {
       if (electricalRouting) {
-        // Check if clicking near a device in the same circuit — if so, finish the wire there.
-        const circuit = electricalCircuits.find((c) => c.id === electricalRouting.circuitId);
-        if (circuit) {
-          const SNAP_RADIUS_MM = 150;
-          const clickedDevice = electricalDevices.find((d) => {
-            if (d.circuitId !== circuit.id) return false;
-            if (d.id === electricalRouting.fromDeviceId) return false; // Can't end where we started.
-            const dx = position.x - d.position.x;
-            const dy = position.y - d.position.y;
-            return Math.sqrt(dx * dx + dy * dy) < SNAP_RADIUS_MM;
-          });
-          if (clickedDevice) {
-            // Add the device position as the final point, then finish.
-            addElectricalRoutePoint(clickedDevice.position);
-            finishElectricalRouting(clickedDevice.id);
-            return;
+        // Check if clicking near a device — if so, finish the wire there.
+        // Auto-assign the device to the circuit if needed.
+        const SNAP_RADIUS_MM = 150;
+        const clickedDevice = electricalDevices.find((d) => {
+          if (d.id === electricalRouting.fromDeviceId) return false;
+          const dx = position.x - d.position.x;
+          const dy = position.y - d.position.y;
+          return Math.sqrt(dx * dx + dy * dy) < SNAP_RADIUS_MM;
+        });
+        if (clickedDevice) {
+          // Auto-assign to the routing circuit if not already assigned.
+          if (clickedDevice.circuitId !== electricalRouting.circuitId) {
+            assignDeviceToCircuit(clickedDevice.id, electricalRouting.circuitId);
           }
+          // Add the device position as the final point, then finish.
+          addElectricalRoutePoint(clickedDevice.position);
+          finishElectricalRouting(clickedDevice.id);
+          return;
         }
-        addElectricalRoutePoint(position);
+        // Clicking empty space does nothing — wires must connect device-to-device.
       }
       return;
     }
@@ -336,6 +338,7 @@ export default function Canvas() {
     addPlumbingRoutePoint,
     addElectricalRoutePoint,
     finishElectricalRouting,
+    assignDeviceToCircuit,
     addRoutePoint,
     calibration.active,
     drawRectStart,
