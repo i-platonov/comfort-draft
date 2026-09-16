@@ -66,7 +66,7 @@
     "placeSocket": "Klicken, um eine Steckdose zu platzieren. Bleibt aktiv, sodass mehrere hintereinander platziert werden können.",
     "placeMainUnit": "Klicken, um das elektrische Hauptgerät (Sicherungskasten) zu platzieren.",
     "routeCircuitWireIdle": "Auf ein Gerät klicken, um die Leitung dieses Stromkreises zu verlegen.",
-    "routeCircuitWireActive": "Leitung wird gezeichnet — auf ein anderes Gerät klicken, um es zu verbinden. Esc zum Abbrechen."
+    "routeCircuitWireActive": "Leitung wird gezeichnet — klicken, um Wegpunkte hinzuzufügen (90°-Winkel), Shift für freie Platzierung halten, auf Gerät klicken, um zu verbinden. Esc zum Abbrechen."
   },
   "topToolbar": {
     "manifoldsPlaced_one": "{{count}} Verteiler platziert",

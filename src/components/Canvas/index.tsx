@@ -292,11 +292,13 @@ export default function Canvas() {
             assignDeviceToCircuit(clickedDevice.id, electricalRouting.circuitId);
           }
           // Add the device position as the final point, then finish.
-          addElectricalRoutePoint(clickedDevice.position);
+          // Use 90-degree snapping unless Shift is held.
+          addElectricalRoutePoint(clickedDevice.position, !isShiftHeld);
           finishElectricalRouting(clickedDevice.id);
           return;
         }
-        // Clicking empty space does nothing — wires must connect device-to-device.
+        // Clicking empty space adds a waypoint with 90-degree snapping unless Shift is held.
+        addElectricalRoutePoint(position, !isShiftHeld);
       }
       return;
     }
@@ -655,6 +657,20 @@ export default function Canvas() {
         endPoint = device.position;
         snappedDeviceId = device.id;
         break;
+      }
+    }
+
+    // Apply 90-degree snapping unless Shift is held
+    if (!isShiftHeld && !snappedDeviceId) {
+      const dx = Math.abs(mousePos.x - anchor.x);
+      const dy = Math.abs(mousePos.y - anchor.y);
+      
+      if (dx > dy) {
+        // Horizontal segment - keep X, snap Y to anchor
+        endPoint = { x: mousePos.x, y: anchor.y };
+      } else {
+        // Vertical segment - keep Y, snap X to anchor
+        endPoint = { x: anchor.x, y: mousePos.y };
       }
     }
 

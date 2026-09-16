@@ -66,7 +66,7 @@
     "placeSocket": "Klikněte pro umístění zásuvky. Nástroj zůstává aktivní, takže lze umístit několik za sebou.",
     "placeMainUnit": "Klikněte pro umístění hlavního elektrického přístroje (rozváděč).",
     "routeCircuitWireIdle": "Klikněte na zařízení a začněte vést vodič tohoto okruhu.",
-    "routeCircuitWireActive": "Kreslení vodiče — kliknutím na jiné zařízení jej připojíte. Esc pro zrušení."
+    "routeCircuitWireActive": "Kreslení vodiče — klikáním přidávejte průchozí body (90° úhly), držte Shift pro volné umístění, kliknutím na zařízení jej připojíte. Esc pro zrušení."
   },
   "topToolbar": {
     "manifoldsPlaced_one": "{{count}} rozdělovač umístěn",

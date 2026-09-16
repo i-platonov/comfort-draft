@@ -66,7 +66,7 @@
     "placeSocket": "Click to place a socket. Stays active, so you can place several in a row.",
     "placeMainUnit": "Click to place the main electrical unit (breaker box).",
     "routeCircuitWireIdle": "Click a device to start routing this circuit's wire.",
-    "routeCircuitWireActive": "Drawing wire — click another device to connect. Esc to cancel."
+    "routeCircuitWireActive": "Drawing wire — click to add waypoints (90° angles), hold Shift for free placement, click device to connect. Esc to cancel."
   },
   "topToolbar": {
     "manifoldsPlaced_one": "{{count}} manifold placed",

@@ -475,8 +475,8 @@ interface StoreState {
 
   /** Begin drawing a wire for the given circuit — arms routeCircuitWire mode. `fromDeviceId` records the device the user clicked to start (if any). */
   startElectricalRouting: (circuitId: string, fromDeviceId?: string | null) => void;
-  /** Add the next waypoint to the in-progress wire. */
-  addElectricalRoutePoint: (pt: Point) => void;
+  /** Add the next waypoint to the in-progress wire. `snapTo90` locks to horizontal/vertical segments. */
+  addElectricalRoutePoint: (pt: Point, snapTo90?: boolean) => void;
   /** Commit the in-progress wire to the circuit. `toDeviceId` records the device the user clicked to finish (if any). */
   finishElectricalRouting: (toDeviceId?: string | null) => void;
   /** Cancel the in-progress wire without saving. */
@@ -3410,10 +3410,42 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
     set({ electricalRouting: { circuitId, fromDeviceId, points: [] }, toolMode: 'routeCircuitWire' });
   },
 
-  addElectricalRoutePoint: (pt: Point) => {
-    const { electricalRouting } = get();
+  addElectricalRoutePoint: (pt: Point, snapTo90: boolean = true) => {
+    const { electricalRouting, electricalDevices } = get();
     if (!electricalRouting) return;
-    set({ electricalRouting: { ...electricalRouting, points: [...electricalRouting.points, pt] } });
+    
+    let finalPoint = pt;
+    
+    // If snapTo90 is true, snap to horizontal or vertical based on the previous point
+    if (snapTo90 && electricalRouting.points.length > 0) {
+      const prevPoint = electricalRouting.points[electricalRouting.points.length - 1];
+      const dx = Math.abs(pt.x - prevPoint.x);
+      const dy = Math.abs(pt.y - prevPoint.y);
+      
+      // Snap to the axis with the larger delta
+      if (dx > dy) {
+        // Horizontal segment - keep X, snap Y to previous
+        finalPoint = { x: pt.x, y: prevPoint.y };
+      } else {
+        // Vertical segment - keep Y, snap X to previous
+        finalPoint = { x: prevPoint.x, y: pt.y };
+      }
+    } else if (snapTo90 && electricalRouting.fromDeviceId) {
+      // First point after starting from a device - snap to device position axis
+      const fromDevice = electricalDevices.find((d) => d.id === electricalRouting.fromDeviceId);
+      if (fromDevice) {
+        const dx = Math.abs(pt.x - fromDevice.position.x);
+        const dy = Math.abs(pt.y - fromDevice.position.y);
+        
+        if (dx > dy) {
+          finalPoint = { x: pt.x, y: fromDevice.position.y };
+        } else {
+          finalPoint = { x: fromDevice.position.x, y: pt.y };
+        }
+      }
+    }
+    
+    set({ electricalRouting: { ...electricalRouting, points: [...electricalRouting.points, finalPoint] } });
   },
 
   finishElectricalRouting: (toDeviceId: string | null = null) => {
