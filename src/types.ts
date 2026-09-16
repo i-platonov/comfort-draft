@@ -376,6 +376,9 @@ export interface MeasurementState {
 /** The kind of electrical device placed on the plan. */
 export type ElectricalDeviceKind = 'light' | 'switch' | 'socket' | 'mainUnit';
 
+/** The type of switch: master (controls lights directly) or slave (belongs to a master). */
+export type SwitchType = 'master' | 'slave';
+
 /**
  * A single electrical device placed on the plan — a light, wall switch, socket, or the
  * main breaker box. Analogous to `PlumbingFixture` but simpler: a device belongs to at
@@ -393,6 +396,10 @@ export interface ElectricalDevice {
   controlledBySwitchId: string | null;
   /** For sockets: how many socket units this device represents (e.g., double socket = 2). */
   socketCount?: number;
+  /** For switches: whether this is a master or slave switch. Defaults to 'master'. */
+  switchType?: SwitchType;
+  /** For slave switches: which master switch this belongs to. */
+  masterSwitchId?: string | null;
 }
 
 /**

@@ -13,6 +13,7 @@ import {
   ElectricalWire,
   LeaderRoutingState,
   Manifold,
+  SwitchType,
   MeasurementState,
   PlumbingConnectionTarget,
   PlumbingFixture,
@@ -457,10 +458,14 @@ interface StoreState {
   updateElectricalDevicePosition: (id: string, pos: Point) => void;
   updateElectricalDeviceRotation: (id: string, rotationDeg: number) => void;
   assignDeviceToCircuit: (deviceId: string, circuitId: string | null) => void;
-  /** Set which switch controls a light. */
+  /** Set which switch controls a light. Also sets the light's circuit to match the switch's circuit. */
   setLightControllingSwitch: (lightId: string, switchId: string | null) => void;
   /** Set the socket count for a socket device. */
   updateSocketCount: (deviceId: string, count: number) => void;
+  /** Set the switch type (master/slave) for a switch device. */
+  updateSwitchType: (deviceId: string, switchType: SwitchType) => void;
+  /** Set which master switch a slave switch belongs to. */
+  setMasterSwitch: (slaveSwitchId: string, masterSwitchId: string | null) => void;
 
   addElectricalCircuit: () => void;
   deleteElectricalCircuit: (id: string) => void;
@@ -1402,6 +1407,8 @@ function hydrateElectricalDevice(device: Partial<ElectricalDevice> & { position:
     circuitId: typeof device.circuitId === 'string' ? device.circuitId : null,
     controlledBySwitchId: typeof device.controlledBySwitchId === 'string' ? device.controlledBySwitchId : null,
     socketCount: kind === 'socket' ? (typeof device.socketCount === 'number' ? device.socketCount : 1) : undefined,
+    switchType: kind === 'switch' ? (device.switchType === 'slave' ? 'slave' : 'master') : undefined,
+    masterSwitchId: kind === 'switch' ? (typeof device.masterSwitchId === 'string' ? device.masterSwitchId : null) : undefined,
   };
 }
 
@@ -3265,6 +3272,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       circuitId: null,
       controlledBySwitchId: null,
       socketCount: kind === 'socket' ? 1 : undefined,
+      switchType: kind === 'switch' ? 'master' : undefined,
+      masterSwitchId: kind === 'switch' ? null : undefined,
     };
     set({ electricalDevices: [...electricalDevices, device], selectedElectricalDeviceId: id });
   },
@@ -3309,9 +3318,17 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
 
   setLightControllingSwitch: (lightId, switchId) => {
     const { electricalDevices } = get();
+    const updates: Partial<ElectricalDevice> = { controlledBySwitchId: switchId };
+    // Auto-set the light's circuit to match the switch's circuit.
+    if (switchId) {
+      const switchDevice = electricalDevices.find((d) => d.id === switchId);
+      if (switchDevice?.circuitId) {
+        updates.circuitId = switchDevice.circuitId;
+      }
+    }
     set({
       electricalDevices: electricalDevices.map((d) =>
-        d.id === lightId ? { ...d, controlledBySwitchId: switchId } : d,
+        d.id === lightId ? { ...d, ...updates } : d,
       ),
     });
   },
@@ -3321,6 +3338,32 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
     set({
       electricalDevices: electricalDevices.map((d) =>
         d.id === deviceId ? { ...d, socketCount: Math.max(1, count) } : d,
+      ),
+    });
+  },
+
+  updateSwitchType: (deviceId, switchType) => {
+    const { electricalDevices } = get();
+    set({
+      electricalDevices: electricalDevices.map((d) =>
+        d.id === deviceId ? { ...d, switchType, masterSwitchId: switchType === 'master' ? null : d.masterSwitchId } : d,
+      ),
+    });
+  },
+
+  setMasterSwitch: (slaveSwitchId, masterSwitchId) => {
+    const { electricalDevices } = get();
+    const updates: Partial<ElectricalDevice> = { masterSwitchId };
+    // Auto-set the slave switch's circuit to match the master's circuit.
+    if (masterSwitchId) {
+      const masterDevice = electricalDevices.find((d) => d.id === masterSwitchId);
+      if (masterDevice?.circuitId) {
+        updates.circuitId = masterDevice.circuitId;
+      }
+    }
+    set({
+      electricalDevices: electricalDevices.map((d) =>
+        d.id === slaveSwitchId ? { ...d, ...updates } : d,
       ),
     });
   },

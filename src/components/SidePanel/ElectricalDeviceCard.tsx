@@ -28,10 +28,13 @@ const ElectricalDeviceCard = forwardRef<HTMLDivElement, Props>(
             assignDeviceToCircuit,
             setLightControllingSwitch,
             updateSocketCount,
+            updateSwitchType,
+            setMasterSwitch,
             electricalDevices,
         } = useStore();
 
         const switches = electricalDevices.filter((d) => d.kind === 'switch');
+        const masterSwitches = switches.filter((s) => s.switchType !== 'slave');
 
         const [editingName, setEditingName] = useState(false);
         const [nameValue, setNameValue] = useState(device.name);
@@ -108,6 +111,38 @@ const ElectricalDeviceCard = forwardRef<HTMLDivElement, Props>(
                         ))}
                     </select>
                 </div>
+                {device.kind === 'switch' && (
+                    <>
+                        <div className="setting-row">
+                            <label>{t('electricalDeviceCard.switchType')}</label>
+                            <select
+                                className="zone-select"
+                                value={device.switchType ?? 'master'}
+                                onChange={(e) => updateSwitchType(device.id, e.target.value as 'master' | 'slave')}
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <option value="master">{t('electricalDeviceCard.switchTypeMaster')}</option>
+                                <option value="slave">{t('electricalDeviceCard.switchTypeSlave')}</option>
+                            </select>
+                        </div>
+                        {device.switchType === 'slave' && masterSwitches.length > 0 && (
+                            <div className="setting-row">
+                                <label>{t('electricalDeviceCard.masterSwitch')}</label>
+                                <select
+                                    className="zone-select"
+                                    value={device.masterSwitchId ?? ''}
+                                    onChange={(e) => setMasterSwitch(device.id, e.target.value || null)}
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    <option value="">{t('electricalDeviceCard.noMasterSwitch')}</option>
+                                    {masterSwitches.filter((s) => s.id !== device.id).map((s) => (
+                                        <option key={s.id} value={s.id}>{s.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
+                    </>
+                )}
                 {device.kind === 'light' && switches.length > 0 && (
                     <div className="setting-row">
                         <label>{t('electricalDeviceCard.controllingSwitch')}</label>
