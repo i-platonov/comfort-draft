@@ -328,7 +328,9 @@
     "devicesConnected_other": "{{count}} zařízení",
     "wires_one": "{{count}} vodič",
     "wires_few": "{{count}} vodiče",
-    "wires_other": "{{count}} vodičů"
+    "wires_other": "{{count}} vodičů",
+    "wireLabel": "Vodič {{index}}",
+    "deleteWire": "Smazat vodič"
   },
   "electricalDeviceCard": {
     "kindLight": "Svítidlo",

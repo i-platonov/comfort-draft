@@ -311,7 +311,9 @@
     "devicesConnected_one": "{{count}} device",
     "devicesConnected_other": "{{count}} devices",
     "wires_one": "{{count}} wire",
-    "wires_other": "{{count}} wires"
+    "wires_other": "{{count}} wires",
+    "wireLabel": "Wire {{index}}",
+    "deleteWire": "Delete wire"
   },
   "electricalDeviceCard": {
     "kindLight": "Light",

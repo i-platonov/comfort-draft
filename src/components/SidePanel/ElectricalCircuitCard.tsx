@@ -17,6 +17,7 @@ export default function ElectricalCircuitCard({ circuit, isSelected, deviceCount
         deleteElectricalCircuit,
         updateElectricalCircuitName,
         updateElectricalCircuitColor,
+        deleteElectricalWire,
         toolMode,
         setToolMode,
         electricalRouting,
@@ -103,6 +104,28 @@ export default function ElectricalCircuitCard({ circuit, isSelected, deviceCount
                     : t('electricalCircuitCard.devicesConnected', { count: deviceCount })}
                 {circuit.wires.length > 0 && ` · ${t('electricalCircuitCard.wires', { count: circuit.wires.length })}`}
             </p>
+            {circuit.wires.length > 0 && (
+                <div className="wire-list" style={{ marginTop: '8px' }}>
+                    {circuit.wires.map((wire, index) => (
+                        <div key={wire.id} className="setting-row" style={{ marginBottom: '4px' }}>
+                            <label style={{ flex: 1 }}>
+                                {t('electricalCircuitCard.wireLabel', { index: index + 1 })}
+                            </label>
+                            <button
+                                className="btn-icon btn-danger"
+                                title={t('electricalCircuitCard.deleteWire')}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    deleteElectricalWire(circuit.id, wire.id);
+                                }}
+                                style={{ padding: '2px' }}
+                            >
+                                <Trash2 size={14} />
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }
