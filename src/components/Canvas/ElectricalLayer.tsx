@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import Konva from 'konva';
 import { Circle, Group, Layer, Line, Rect, Text } from 'react-konva';
-import { ElectricalCircuit, ElectricalDevice, ElectricalDeviceKind, Point } from '../../types';
+import { ElectricalCircuit, ElectricalDevice, Point } from '../../types';
 import { useStore } from '../../state/store';
 import { canvas } from '../../theme';
 
@@ -26,19 +26,6 @@ const WIRE_WIDTH_MM = 20;
 function normalizeAngle(degrees: number): number {
   const wrapped = degrees % 360;
   return wrapped < 0 ? wrapped + 360 : wrapped;
-}
-
-function deviceFill(kind: ElectricalDeviceKind): string {
-  switch (kind) {
-    case 'light':
-      return canvas.electricalLightFill;
-    case 'switch':
-      return canvas.electricalSwitchFill;
-    case 'socket':
-      return canvas.electricalSocketFill;
-    case 'mainUnit':
-      return canvas.electricalMainUnitFill;
-  }
 }
 
 function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
@@ -174,51 +161,117 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
         );
       })}
 
-      {/* Lights, switches, sockets — rendered as coloured dots */}
+      {/* Lights, switches, sockets — rendered as distinct icons colored by circuit */}
       {otherDevices.map((device) => {
         const isSelected = device.id === selectedDeviceId;
         const circuitColor = deviceCircuitColor(device);
+        const iconColor = circuitColor;
+        const strokeColor = isSelected ? canvas.selectionDash : circuitColor;
 
+        const handleClick = (event: Konva.KonvaEventObject<MouseEvent>) => {
+          if (isRoutingArmed) {
+            if (!electricalRouting) {
+              const circuitId = selectedCircuitId || device.circuitId;
+              if (circuitId) {
+                if (device.circuitId !== circuitId) {
+                  assignDeviceToCircuit(device.id, circuitId);
+                }
+                startElectricalRouting(circuitId, device.id);
+                event.cancelBubble = true;
+              }
+            }
+            return;
+          }
+          event.cancelBubble = true;
+          selectElectricalDevice(device.id);
+        };
+
+        const handleDrag = (event: Konva.KonvaEventObject<DragEvent>) => {
+          updateElectricalDevicePosition(device.id, { x: event.target.x(), y: event.target.y() });
+        };
+
+        const handleDragEnd = (event: Konva.KonvaEventObject<DragEvent>) => {
+          event.cancelBubble = true;
+          updateElectricalDevicePosition(device.id, { x: event.target.x(), y: event.target.y() });
+        };
+
+        // Render different icons based on device kind
+        if (device.kind === 'light') {
+          // Light: circle with radiating lines (sun/lightbulb style)
+          const rayLength = deviceRadiusMm * 0.6;
+          const rayOffset = deviceRadiusMm * 1.2;
+          return (
+            <Group
+              key={device.id}
+              x={device.position.x}
+              y={device.position.y}
+              draggable={draggable}
+              onClick={handleClick}
+              onDragMove={handleDrag}
+              onDragEnd={handleDragEnd}
+            >
+              <Circle radius={deviceRadiusMm} fill={iconColor} stroke={strokeColor} strokeWidth={isSelected ? 2.5 : 1.5} strokeScaleEnabled={false} />
+              {/* Radiating lines */}
+              {[0, 90, 180, 270].map((angle) => {
+                const rad = (angle * Math.PI) / 180;
+                const x1 = Math.cos(rad) * rayOffset;
+                const y1 = Math.sin(rad) * rayOffset;
+                const x2 = Math.cos(rad) * (rayOffset + rayLength);
+                const y2 = Math.sin(rad) * (rayOffset + rayLength);
+                return <Line key={angle} points={[x1, y1, x2, y2]} stroke={iconColor} strokeWidth={2} strokeScaleEnabled={false} />;
+              })}
+            </Group>
+          );
+        }
+
+        if (device.kind === 'switch') {
+          // Switch: small rectangle (toggle switch representation)
+          const width = deviceRadiusMm * 2;
+          const height = deviceRadiusMm * 1.2;
+          return (
+            <Group
+              key={device.id}
+              x={device.position.x}
+              y={device.position.y}
+              draggable={draggable}
+              onClick={handleClick}
+              onDragMove={handleDrag}
+              onDragEnd={handleDragEnd}
+            >
+              <Rect
+                x={-width / 2}
+                y={-height / 2}
+                width={width}
+                height={height}
+                fill={iconColor}
+                stroke={strokeColor}
+                strokeWidth={isSelected ? 2.5 : 1.5}
+                strokeScaleEnabled={false}
+                cornerRadius={2}
+              />
+              {/* Toggle line */}
+              <Line points={[0, -height / 2, 0, height / 2]} stroke={canvas.electricalMainUnitLabel} strokeWidth={2} strokeScaleEnabled={false} />
+            </Group>
+          );
+        }
+
+        // Socket: circle with two small circles inside (socket holes)
+        const holeRadius = deviceRadiusMm * 0.25;
+        const holeOffset = deviceRadiusMm * 0.4;
         return (
-          <Circle
+          <Group
             key={device.id}
             x={device.position.x}
             y={device.position.y}
-            radius={deviceRadiusMm}
-            fill={deviceFill(device.kind)}
-            stroke={isSelected ? canvas.selectionDash : circuitColor}
-            strokeWidth={isSelected ? 2.5 : 1.5}
-            strokeScaleEnabled={false}
             draggable={draggable}
-            onClick={(event) => {
-              if (isRoutingArmed) {
-                // If no routing in progress yet, start from this device.
-                if (!electricalRouting) {
-                  // Use the selected circuit, or the device's circuit, or create one.
-                  const circuitId = selectedCircuitId || device.circuitId;
-                  if (circuitId) {
-                    // Auto-assign to the circuit if not already assigned.
-                    if (device.circuitId !== circuitId) {
-                      assignDeviceToCircuit(device.id, circuitId);
-                    }
-                    startElectricalRouting(circuitId, device.id);
-                    event.cancelBubble = true;
-                  }
-                }
-                // If routing already in progress, let the click bubble to Stage for waypoint/finish.
-                return;
-              }
-              event.cancelBubble = true;
-              selectElectricalDevice(device.id);
-            }}
-            onDragMove={(event) => {
-              updateElectricalDevicePosition(device.id, { x: event.target.x(), y: event.target.y() });
-            }}
-            onDragEnd={(event) => {
-              event.cancelBubble = true;
-              updateElectricalDevicePosition(device.id, { x: event.target.x(), y: event.target.y() });
-            }}
-          />
+            onClick={handleClick}
+            onDragMove={handleDrag}
+            onDragEnd={handleDragEnd}
+          >
+            <Circle radius={deviceRadiusMm} fill={iconColor} stroke={strokeColor} strokeWidth={isSelected ? 2.5 : 1.5} strokeScaleEnabled={false} />
+            <Circle x={-holeOffset} y={0} radius={holeRadius} fill={canvas.electricalMainUnitLabel} />
+            <Circle x={holeOffset} y={0} radius={holeRadius} fill={canvas.electricalMainUnitLabel} />
+          </Group>
         );
       })}
     </Layer>
