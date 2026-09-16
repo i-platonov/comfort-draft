@@ -320,18 +320,19 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
             <Circle x={holeOffset} y={0} radius={holeRadius} fill={canvas.electricalMainUnitLabel} />
             {/* Counter badge (only show if count > 1) */}
             {socketCount > 1 && (
-              <Group x={socketRadius * 0.7} y={-socketRadius * 0.7}>
-                <Circle radius={deviceRadiusMm * 0.5} fill={canvas.selectionDash} stroke={canvas.selectionDash} strokeWidth={1} strokeScaleEnabled={false} />
+              <Group x={socketRadius * 0.8} y={-socketRadius * 0.8}>
+                <Circle radius={deviceRadiusMm * 0.7} fill={canvas.selectionDash} stroke={canvas.selectionDash} strokeWidth={1} strokeScaleEnabled={false} />
                 <Text
                   text={String(socketCount)}
-                  fontSize={deviceRadiusMm * 0.6}
+                  fontSize={deviceRadiusMm * 0.9}
+                  fontStyle="bold"
                   fill={canvas.electricalMainUnitLabel}
                   align="center"
                   verticalAlign="middle"
-                  width={deviceRadiusMm}
-                  height={deviceRadiusMm}
-                  offsetX={deviceRadiusMm * 0.5}
-                  offsetY={deviceRadiusMm * 0.5}
+                  width={deviceRadiusMm * 1.4}
+                  height={deviceRadiusMm * 1.4}
+                  offsetX={deviceRadiusMm * 0.7}
+                  offsetY={deviceRadiusMm * 0.7}
                 />
               </Group>
             )}
