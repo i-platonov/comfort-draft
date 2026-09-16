@@ -104,13 +104,17 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
             onClick={(event) => {
               if (isRoutingArmed) {
                 // If no routing in progress yet, start from this main unit.
-                if (!electricalRouting && selectedCircuitId) {
-                  // Auto-assign to the circuit if not already assigned.
-                  if (unit.circuitId !== selectedCircuitId) {
-                    assignDeviceToCircuit(unit.id, selectedCircuitId);
+                if (!electricalRouting) {
+                  // Use the selected circuit, or the unit's circuit.
+                  const circuitId = selectedCircuitId || unit.circuitId;
+                  if (circuitId) {
+                    // Auto-assign to the circuit if not already assigned.
+                    if (unit.circuitId !== circuitId) {
+                      assignDeviceToCircuit(unit.id, circuitId);
+                    }
+                    startElectricalRouting(circuitId, unit.id);
+                    event.cancelBubble = true;
                   }
-                  startElectricalRouting(selectedCircuitId, unit.id);
-                  event.cancelBubble = true;
                 }
                 // If routing already in progress, let the click bubble to Stage for waypoint/finish.
                 return;
@@ -189,13 +193,17 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
             onClick={(event) => {
               if (isRoutingArmed) {
                 // If no routing in progress yet, start from this device.
-                if (!electricalRouting && selectedCircuitId) {
-                  // Auto-assign to the circuit if not already assigned.
-                  if (device.circuitId !== selectedCircuitId) {
-                    assignDeviceToCircuit(device.id, selectedCircuitId);
+                if (!electricalRouting) {
+                  // Use the selected circuit, or the device's circuit, or create one.
+                  const circuitId = selectedCircuitId || device.circuitId;
+                  if (circuitId) {
+                    // Auto-assign to the circuit if not already assigned.
+                    if (device.circuitId !== circuitId) {
+                      assignDeviceToCircuit(device.id, circuitId);
+                    }
+                    startElectricalRouting(circuitId, device.id);
+                    event.cancelBubble = true;
                   }
-                  startElectricalRouting(selectedCircuitId, device.id);
-                  event.cancelBubble = true;
                 }
                 // If routing already in progress, let the click bubble to Stage for waypoint/finish.
                 return;
