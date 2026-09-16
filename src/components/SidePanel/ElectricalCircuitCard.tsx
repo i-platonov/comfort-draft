@@ -17,7 +17,6 @@ export default function ElectricalCircuitCard({ circuit, isSelected, deviceCount
         deleteElectricalCircuit,
         updateElectricalCircuitName,
         updateElectricalCircuitColor,
-        startElectricalRouting,
         toolMode,
         setToolMode,
         electricalRouting,
@@ -41,7 +40,10 @@ export default function ElectricalCircuitCard({ circuit, isSelected, deviceCount
         if (isRoutingThisCircuit) {
             setToolMode('select');
         } else {
-            startElectricalRouting(circuit.id);
+            // Arm the tool and select this circuit, but don't start routing yet.
+            // The user will click a device to start routing FROM that device.
+            selectElectricalCircuit(circuit.id);
+            setToolMode('routeCircuitWire');
         }
     };
 

@@ -49,6 +49,7 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
   const updateElectricalDeviceRotation = useStore((state) => state.updateElectricalDeviceRotation);
   const electricalRouting = useStore((state) => state.electricalRouting);
   const startElectricalRouting = useStore((state) => state.startElectricalRouting);
+  const selectedCircuitId = useStore((state) => state.selectedElectricalCircuitId);
 
   const draggable = toolMode === 'select';
   const handleRadiusMm = HANDLE_RADIUS_PX / pxPerMm;
@@ -173,12 +174,12 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
             draggable={draggable}
             onClick={(event) => {
               if (isRoutingArmed) {
-                // Arm a new wire from this device's circuit if one isn't in progress.
-                if (!electricalRouting && device.circuitId) {
-                  startElectricalRouting(device.circuitId, device.id);
+                // If no routing in progress yet, start from this device (if it belongs to the selected circuit).
+                if (!electricalRouting && selectedCircuitId && device.circuitId === selectedCircuitId) {
+                  startElectricalRouting(selectedCircuitId, device.id);
                   event.cancelBubble = true;
                 }
-                // If routing already in progress, let the click bubble to Stage for waypoint.
+                // If routing already in progress, let the click bubble to Stage for waypoint/finish.
                 return;
               }
               event.cancelBubble = true;
