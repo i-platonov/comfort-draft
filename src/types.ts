@@ -36,6 +36,15 @@ export interface Zone {
   name: string;
   color: string;
   polygon: Polygon;
+  /**
+   * Height of this zone's floor above the building's reference datum, mm. Ground floor is
+   * 0 by convention; a raised or sunken room (or an upper story, once the app models more
+   * than one) gets a nonzero value. Groundwork for extruding zones into a 3D volume.
+   */
+  floorElevationMm: number;
+  /** Floor-to-ceiling height of this zone, mm. Together with `floorElevationMm` this
+   *  defines the zone's vertical extent for a future 3D model. */
+  ceilingHeightMm: number;
   spacingMm: number;
   paddingMm: number;
   /** This zone's own loop flow rate, in L/min per 100m of pipe — scales its flow by its own circuit length. */
@@ -142,6 +151,10 @@ export interface VentZone {
   name: string;
   color: string;
   polygon: Polygon;
+  /** Height of this zone's floor above the building's reference datum, mm — see `Zone.floorElevationMm`. */
+  floorElevationMm: number;
+  /** Floor-to-ceiling height of this zone, mm — see `Zone.ceilingHeightMm`. */
+  ceilingHeightMm: number;
 }
 
 export type ToolMode =
@@ -194,11 +207,17 @@ export type ToolMode =
   | 'placeSocket'
   /** Click the canvas to place the main electrical unit (breaker box). */
   | 'placeMainUnit'
-  /** Draw a wire run within an electrical circuit — the electrical counterpart of `routeDrainPipe`. */
-  | 'routeCircuitWire';
+  /** Draw a tile zone's boundary point by point — the tiling counterpart of `drawZone`. */
+  | 'drawTileZone'
+  /** Draw a tile zone's boundary as a rectangle — the tiling counterpart of `drawRect`. */
+  | 'drawTileRect'
+  /** Drag a tile zone's corners — the tiling counterpart of `editBoundary`. */
+  | 'editTileZoneBoundary'
+  /** Click two points to draw a wall segment — stays active so several can be drawn in a row. */
+  | 'drawWall';
 
 /** Which workspace is active: which system's geometry is shown and can be edited. */
-export type DesignMode = 'heating' | 'ventilation' | 'plumbing' | 'electrical';
+export type DesignMode = 'heating' | 'ventilation' | 'plumbing' | 'electrical' | 'tiles';
 
 /**
  * In-progress manual leader routing session for a single zone. The user draws
@@ -243,6 +262,35 @@ export interface DxfTransform {
   offsetY: number;
   /** Millimetres per DXF unit. */
   scale: number;
+}
+
+/**
+ * A structural wall, extracted (by the vision-LLM floor-plan importer) or drawn by hand.
+ * A straight segment between two points, in drawing millimetres, like everything else.
+ */
+export interface Wall {
+  id: string;
+  a: Point;
+  b: Point;
+  thicknessMm: number;
+}
+
+/** Which kind of opening is cut into a wall. */
+export type OpeningKind = 'door' | 'window';
+
+/**
+ * A door or window opening. `wallId` links it to the wall it's cut into so dragging that
+ * wall's endpoints can carry its openings along; `positionFraction` is where along the
+ * wall (0 at `a`, 1 at `b`) the opening's centre sits, which stays correct however long
+ * the wall is instead of drifting when it's resized.
+ */
+export interface Opening {
+  id: string;
+  kind: OpeningKind;
+  wallId: string;
+  /** 0 (at the wall's `a` end) to 1 (at `b`) — the opening's centre. */
+  positionFraction: number;
+  widthMm: number;
 }
 
 /** Discriminated union for the background floor-plan layer */
@@ -400,6 +448,12 @@ export interface ElectricalDevice {
   switchType?: SwitchType;
   /** For slave switches: which master switch this belongs to. */
   masterSwitchId?: string | null;
+  /**
+   * Mounting height above the floor, mm — e.g. a switch at 1200mm, a socket at 300mm, a
+   * ceiling light at the room's ceiling height. Groundwork for placing devices correctly
+   * on a future 3D model of the room (see `Zone.floorElevationMm`/`ceilingHeightMm`).
+   */
+  heightFromFloorMm: number;
 }
 
 /**
@@ -431,13 +485,40 @@ export interface ElectricalCircuit {
 }
 
 /**
- * In-progress manual wire routing session for one circuit — the electrical counterpart of
- * `PlumbingRoutingState`. A wire is a single free-angle polyline (not a pair). `fromDeviceId`
- * records the device the user clicked to start routing (if any), so the committed wire can
- * carry the connection.
+ * How tiles line up row to row. `grid` stacks every row's seams directly on top of the
+ * one above; `brick` (running bond) shifts alternating rows by `brickOffsetPercent` of a
+ * tile width, like brickwork or a classic wood-floor stagger.
  */
-export interface ElectricalRoutingState {
-  circuitId: string;
-  fromDeviceId: string | null;
-  points: Point[];
+export type TileLayout = 'grid' | 'brick';
+
+/**
+ * A tiled-floor zone: a drawn boundary (polygon or rectangle, same shape as a heating
+ * `Zone`'s) plus an independent tile grid laid inside it. The grid's own position and
+ * rotation are separate from the boundary, so it can be nudged and turned without
+ * reshaping the room outline.
+ */
+export interface TileZone {
+  id: string;
+  name: string;
+  color: string;
+  polygon: Polygon;
+  /** Tile width, mm, along the grid's own (unrotated) local x axis. */
+  tileWidthMm: number;
+  /** Tile length, mm, along the grid's own (unrotated) local y axis. */
+  tileLengthMm: number;
+  /** Grout/gap line thickness, mm — also the stroke width the grid lines are drawn at. */
+  groutMm: number;
+  /** Grid rotation, degrees, normalized to [0, 360). */
+  gridRotationDeg: number;
+  /** Grid origin, mm, in drawing coordinates — where the grid's local (0,0) sits. */
+  gridOffsetXMm: number;
+  gridOffsetYMm: number;
+  /** Plain grid or a brick/running-bond stagger. */
+  layout: TileLayout;
+  /** For `layout: 'brick'`, how far alternating rows shift, as a percent of tile width (50 = classic half-brick). Unused for `layout: 'grid'`. */
+  brickOffsetPercent: number;
+  /** Height of this zone's floor above the building's reference datum, mm — see `Zone.floorElevationMm`. */
+  floorElevationMm: number;
+  /** Floor-to-ceiling height of this zone, mm — see `Zone.ceilingHeightMm`. */
+  ceilingHeightMm: number;
 }

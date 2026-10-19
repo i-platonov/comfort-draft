@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import Konva from 'konva';
 import { Circle, Group, Layer, Line, Rect, Text } from 'react-konva';
 import { ElectricalCircuit, ElectricalDevice, Point } from '../../types';
@@ -22,27 +22,57 @@ const SELECTED_STROKE_WIDTH = 5;
 const UNSELECTED_STROKE_WIDTH = 2;
 const DEVICE_RADIUS_PX = 7;
 const WIRE_WIDTH_MM = 20;
+const WIRE_DELETE_RADIUS_PX = 9;
+const WIRE_DELETE_OFFSET_PX = 18;
+/** How far, in screen px either side of the wire, hovering reveals its delete icon. */
+const WIRE_HOVER_HIT_PX = 44;
 
 function normalizeAngle(degrees: number): number {
   const wrapped = degrees % 360;
   return wrapped < 0 ? wrapped + 360 : wrapped;
 }
 
+/** The point midway along a (possibly multi-segment) wire, by arc length. */
+function wireMidpoint(points: Point[]): Point {
+  if (points.length === 1) return points[0];
+  const segmentLengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y));
+  const totalLength = segmentLengths.reduce((sum, len) => sum + len, 0);
+  if (totalLength === 0) return points[0];
+  let remaining = totalLength / 2;
+  for (let i = 0; i < segmentLengths.length; i++) {
+    if (remaining <= segmentLengths[i]) {
+      const t = remaining / segmentLengths[i];
+      const a = points[i];
+      const b = points[i + 1];
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    }
+    remaining -= segmentLengths[i];
+  }
+  return points[points.length - 1];
+}
+
+function setCursor(event: Konva.KonvaEventObject<Event>, cursor: string) {
+  const stage = event.target.getStage();
+  if (stage) stage.container().style.cursor = cursor;
+}
+
 function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
   const toolMode = useStore((state) => state.toolMode);
+  const showWires = useStore((state) => state.showElectricalWires);
   const selectedDeviceId = useStore((state) => state.selectedElectricalDeviceId);
   const selectElectricalDevice = useStore((state) => state.selectElectricalDevice);
   const updateElectricalDevicePosition = useStore((state) => state.updateElectricalDevicePosition);
   const updateElectricalDeviceRotation = useStore((state) => state.updateElectricalDeviceRotation);
-  const electricalRouting = useStore((state) => state.electricalRouting);
-  const startElectricalRouting = useStore((state) => state.startElectricalRouting);
-  const selectedCircuitId = useStore((state) => state.selectedElectricalCircuitId);
-  const assignDeviceToCircuit = useStore((state) => state.assignDeviceToCircuit);
+  const deleteElectricalWire = useStore((state) => state.deleteElectricalWire);
+  const [hoveredWireId, setHoveredWireId] = useState<string | null>(null);
 
   const draggable = toolMode === 'select';
   const handleRadiusMm = HANDLE_RADIUS_PX / pxPerMm;
   const handleOffsetMm = HANDLE_OFFSET_PX / pxPerMm;
   const deviceRadiusMm = DEVICE_RADIUS_PX / pxPerMm;
+  const wireDeleteRadiusMm = WIRE_DELETE_RADIUS_PX / pxPerMm;
+  const wireDeleteOffsetMm = WIRE_DELETE_OFFSET_PX / pxPerMm;
+  const wireHoverHitMm = WIRE_HOVER_HIT_PX / pxPerMm;
 
   const circuitById = new Map(circuits.map((c) => [c.id, c]));
 
@@ -92,24 +122,106 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
 
   const mainUnits = devices.filter((d) => d.kind !== 'light' && d.kind !== 'switch' && d.kind !== 'socket');
   const otherDevices = devices.filter((d) => d.kind === 'light' || d.kind === 'switch' || d.kind === 'socket');
-  const isRoutingArmed = toolMode === 'routeCircuitWire';
 
   return (
     <Layer>
       {/* Circuit wires — drawn beneath devices so devices overlay on top */}
-      {circuits.map((circuit) =>
-        circuit.wires.map((wire) => (
-          <Line
-            key={wire.id}
-            points={wire.points.flatMap((p: Point) => [p.x, p.y])}
-            stroke={circuit.color}
-            strokeWidth={WIRE_WIDTH_MM}
-            lineCap="round"
-            lineJoin="round"
-            opacity={0.85}
-            listening={false}
-          />
-        )),
+      {showWires && circuits.map((circuit) =>
+        circuit.wires.map((wire) => {
+          const mid = wireMidpoint(wire.points);
+          const isHovered = hoveredWireId === wire.id;
+          const r = wireDeleteRadiusMm;
+          return (
+            <Group key={wire.id}>
+              <Line
+                points={wire.points.flatMap((p: Point) => [p.x, p.y])}
+                stroke={circuit.color}
+                strokeWidth={WIRE_WIDTH_MM}
+                hitStrokeWidth={wireHoverHitMm}
+                lineCap="round"
+                lineJoin="round"
+                opacity={0.85}
+                onMouseEnter={(event) => {
+                  setHoveredWireId(wire.id);
+                  setCursor(event, 'pointer');
+                }}
+                onMouseLeave={(event) => {
+                  setHoveredWireId((current) => (current === wire.id ? null : current));
+                  setCursor(event, 'default');
+                }}
+                onClick={(event) => {
+                  event.cancelBubble = true;
+                  deleteElectricalWire(circuit.id, wire.id);
+                }}
+              />
+              {isHovered && (
+                <Group
+                  x={mid.x}
+                  y={mid.y - wireDeleteOffsetMm}
+                  onClick={(event) => {
+                    event.cancelBubble = true;
+                    deleteElectricalWire(circuit.id, wire.id);
+                  }}
+                  onMouseEnter={(event) => {
+                    setHoveredWireId(wire.id);
+                    setCursor(event, 'pointer');
+                  }}
+                  onMouseLeave={(event) => {
+                    setHoveredWireId((current) => (current === wire.id ? null : current));
+                    setCursor(event, 'default');
+                  }}
+                >
+                  <Circle
+                    radius={r}
+                    fill={canvas.electricalWireDeleteFill}
+                    stroke={canvas.electricalWireDeleteIcon}
+                    strokeWidth={1}
+                    strokeScaleEnabled={false}
+                  />
+                  {/* Trash-bin glyph: lid, handle, body outline, two ridge lines */}
+                  <Line
+                    points={[-r * 0.65, -r * 0.35, r * 0.65, -r * 0.35]}
+                    stroke={canvas.electricalWireDeleteIcon}
+                    strokeWidth={1.2}
+                    strokeScaleEnabled={false}
+                    lineCap="round"
+                  />
+                  <Line
+                    points={[-r * 0.25, -r * 0.55, -r * 0.25, -r * 0.35, r * 0.25, -r * 0.35, r * 0.25, -r * 0.55]}
+                    stroke={canvas.electricalWireDeleteIcon}
+                    strokeWidth={1.2}
+                    strokeScaleEnabled={false}
+                    lineCap="round"
+                    lineJoin="round"
+                  />
+                  <Line
+                    points={[-r * 0.5, -r * 0.3, -r * 0.4, r * 0.55, r * 0.4, r * 0.55, r * 0.5, -r * 0.3]}
+                    stroke={canvas.electricalWireDeleteIcon}
+                    strokeWidth={1.2}
+                    strokeScaleEnabled={false}
+                    closed={false}
+                    lineCap="round"
+                    lineJoin="round"
+                  />
+                  <Line
+                    points={[-r * 0.18, -r * 0.15, -r * 0.15, r * 0.4]}
+                    stroke={canvas.electricalWireDeleteIcon}
+                    strokeWidth={1}
+                    strokeScaleEnabled={false}
+                    lineCap="round"
+                  />
+                  <Line
+                    points={[r * 0.18, -r * 0.15, r * 0.15, r * 0.4]}
+                    stroke={canvas.electricalWireDeleteIcon}
+                    strokeWidth={1}
+                    strokeScaleEnabled={false}
+                    lineCap="round"
+                  />
+                </Group>
+              )}
+            </Group>
+          );
+        }),
       )}
 
       {/* Main electrical units — rendered as dark hardware boxes, like manifold / water source */}
@@ -128,23 +240,6 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
             rotation={rotationDeg}
             draggable={draggable}
             onClick={(event) => {
-              if (isRoutingArmed) {
-                // If no routing in progress yet, start from this main unit.
-                if (!electricalRouting) {
-                  // Use the selected circuit, or the unit's circuit.
-                  const circuitId = selectedCircuitId || unit.circuitId;
-                  if (circuitId) {
-                    // Auto-assign to the circuit if not already assigned.
-                    if (unit.circuitId !== circuitId) {
-                      assignDeviceToCircuit(unit.id, circuitId);
-                    }
-                    startElectricalRouting(circuitId, unit.id);
-                    event.cancelBubble = true;
-                  }
-                }
-                // If routing already in progress, let the click bubble to Stage for waypoint/finish.
-                return;
-              }
               if (toolMode !== 'select') return;
               event.cancelBubble = true;
               selectElectricalDevice(unit.id);
@@ -210,19 +305,6 @@ function ElectricalLayer({ devices, circuits, pxPerMm }: Props) {
         const strokeWidth = isSelected || isRelated ? 2.5 : 1.5;
 
         const handleClick = (event: Konva.KonvaEventObject<MouseEvent>) => {
-          if (isRoutingArmed) {
-            if (!electricalRouting) {
-              const circuitId = selectedCircuitId || device.circuitId;
-              if (circuitId) {
-                if (device.circuitId !== circuitId) {
-                  assignDeviceToCircuit(device.id, circuitId);
-                }
-                startElectricalRouting(circuitId, device.id);
-                event.cancelBubble = true;
-              }
-            }
-            return;
-          }
           event.cancelBubble = true;
           selectElectricalDevice(device.id);
         };

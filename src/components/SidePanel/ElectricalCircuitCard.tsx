@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Cable, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { useStore } from '../../state/store';
 import type { ElectricalCircuit } from '../../types';
 
@@ -17,10 +17,6 @@ export default function ElectricalCircuitCard({ circuit, isSelected, deviceCount
         deleteElectricalCircuit,
         updateElectricalCircuitName,
         updateElectricalCircuitColor,
-        deleteElectricalWire,
-        toolMode,
-        setToolMode,
-        electricalRouting,
     } = useStore();
 
     const [editingName, setEditingName] = useState(false);
@@ -31,21 +27,6 @@ export default function ElectricalCircuitCard({ circuit, isSelected, deviceCount
         setNameValue(next);
         updateElectricalCircuitName(circuit.id, next);
         setEditingName(false);
-    };
-
-    const isRoutingThisCircuit =
-        toolMode === 'routeCircuitWire' && electricalRouting?.circuitId === circuit.id;
-
-    const handleRouteToggle = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (isRoutingThisCircuit) {
-            setToolMode('select');
-        } else {
-            // Arm the tool and select this circuit, but don't start routing yet.
-            // The user will click a device to start routing FROM that device.
-            selectElectricalCircuit(circuit.id);
-            setToolMode('routeCircuitWire');
-        }
     };
 
     return (
@@ -74,13 +55,6 @@ export default function ElectricalCircuitCard({ circuit, isSelected, deviceCount
                 )}
                 <div className="zone-actions">
                     <button
-                        className={`btn-icon ${isRoutingThisCircuit ? 'active' : ''}`}
-                        title={t('electricalCircuitCard.routeWire')}
-                        onClick={handleRouteToggle}
-                    >
-                        <Cable />
-                    </button>
-                    <button
                         className="btn-icon btn-danger"
                         title={t('electricalCircuitCard.deleteCircuit')}
                         onClick={(e) => { e.stopPropagation(); deleteElectricalCircuit(circuit.id); }}
@@ -104,28 +78,6 @@ export default function ElectricalCircuitCard({ circuit, isSelected, deviceCount
                     : t('electricalCircuitCard.devicesConnected', { count: deviceCount })}
                 {circuit.wires.length > 0 && ` · ${t('electricalCircuitCard.wires', { count: circuit.wires.length })}`}
             </p>
-            {circuit.wires.length > 0 && (
-                <div className="wire-list" style={{ marginTop: '8px' }}>
-                    {circuit.wires.map((wire, index) => (
-                        <div key={wire.id} className="setting-row" style={{ marginBottom: '4px' }}>
-                            <label style={{ flex: 1 }}>
-                                {t('electricalCircuitCard.wireLabel', { index: index + 1 })}
-                            </label>
-                            <button
-                                className="btn-icon btn-danger"
-                                title={t('electricalCircuitCard.deleteWire')}
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    deleteElectricalWire(circuit.id, wire.id);
-                                }}
-                                style={{ padding: '2px' }}
-                            >
-                                <Trash2 size={14} />
-                            </button>
-                        </div>
-                    ))}
-                </div>
-            )}
         </div>
     );
 }

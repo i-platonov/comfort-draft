@@ -1,0 +1,237 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { DoorOpen, Loader2, PencilRuler, RectangleHorizontal, ScanLine, Trash2 } from 'lucide-react';
+import { Background } from '../../types';
+import { useStore } from '../../state/store';
+import {
+  extractFloorPlan,
+  FloorPlanExtractionProvider,
+  getStoredAnthropicApiKey,
+  getStoredGeminiApiKey,
+  getStoredOpenAiApiKey,
+  setStoredAnthropicApiKey,
+  setStoredGeminiApiKey,
+  setStoredOpenAiApiKey,
+} from '../../llm/floorPlanVision';
+
+interface Props {
+  background: Background | null;
+}
+
+const PROVIDERS: Array<{
+  value: FloorPlanExtractionProvider;
+  labelKey: string;
+  getKey: () => string;
+  setKey: (key: string) => void;
+}> = [
+  {
+    // Listed first: the only one of the three with a genuinely free tier (Google AI
+    // Studio), so it's the sane default for trying the feature before paying for anything.
+    value: 'gemini-client',
+    labelKey: 'sidePanel.floorPlanExtraction.providerGemini',
+    getKey: getStoredGeminiApiKey,
+    setKey: setStoredGeminiApiKey,
+  },
+  {
+    value: 'claude-haiku-client',
+    labelKey: 'sidePanel.floorPlanExtraction.providerClaude',
+    getKey: getStoredAnthropicApiKey,
+    setKey: setStoredAnthropicApiKey,
+  },
+  {
+    value: 'openai-client',
+    labelKey: 'sidePanel.floorPlanExtraction.providerOpenAi',
+    getKey: getStoredOpenAiApiKey,
+    setKey: setStoredOpenAiApiKey,
+  },
+];
+
+/**
+ * Runs the uploaded raster floor plan through a vision LLM — called straight from the
+ * browser, since this app has no backend to hold a server-side key yet — to pull out
+ * walls and door/window openings as editable vector geometry, instead of the user tracing
+ * them by hand over the raster background. Any of three providers can do the extraction;
+ * each keeps its own key, so switching between them doesn't lose the others'.
+ */
+export default function FloorPlanExtractionCard({ background }: Props) {
+  const { t } = useTranslation();
+  const walls = useStore((state) => state.walls);
+  const openings = useStore((state) => state.openings);
+  const selectedWallId = useStore((state) => state.selectedWallId);
+  const selectedOpeningId = useStore((state) => state.selectedOpeningId);
+  const importExtractedFloorPlan = useStore((state) => state.importExtractedFloorPlan);
+  const clearFloorPlanGeometry = useStore((state) => state.clearFloorPlanGeometry);
+  const deleteWall = useStore((state) => state.deleteWall);
+  const deleteOpening = useStore((state) => state.deleteOpening);
+  const updateWallThickness = useStore((state) => state.updateWallThickness);
+  const updateOpeningWidth = useStore((state) => state.updateOpeningWidth);
+  const updateOpeningKind = useStore((state) => state.updateOpeningKind);
+  const addOpening = useStore((state) => state.addOpening);
+  const toolMode = useStore((state) => state.toolMode);
+  const setToolMode = useStore((state) => state.setToolMode);
+
+  const [providerValue, setProviderValue] = useState<FloorPlanExtractionProvider>('gemini-client');
+  const provider = PROVIDERS.find((option) => option.value === providerValue)!;
+  const [apiKey, setApiKey] = useState(() => provider.getKey());
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const canExtract = background?.kind === 'image' && apiKey.trim().length > 0;
+
+  const handleProviderChange = (value: FloorPlanExtractionProvider) => {
+    setProviderValue(value);
+    setApiKey(PROVIDERS.find((option) => option.value === value)!.getKey());
+  };
+
+  const handleApiKeyChange = (value: string) => {
+    setApiKey(value);
+    provider.setKey(value.trim());
+  };
+
+  const handleExtract = async () => {
+    if (background?.kind !== 'image') return;
+    setIsExtracting(true);
+    setError(null);
+    try {
+      const raw = await extractFloorPlan(
+        {
+          imageDataUrl: background.src,
+          naturalWidth: background.naturalWidth,
+          naturalHeight: background.naturalHeight,
+        },
+        providerValue,
+      );
+      importExtractedFloorPlan(raw);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsExtracting(false);
+    }
+  };
+
+  const selectedWall = walls.find((wall) => wall.id === selectedWallId) ?? null;
+  const selectedOpening = openings.find((opening) => opening.id === selectedOpeningId) ?? null;
+
+  return (
+    <section className="panel-section">
+      <h2><ScanLine /> {t('sidePanel.floorPlanExtraction.title')}</h2>
+      <p className="info" style={{ fontSize: '0.75rem' }}>
+        {t('sidePanel.floorPlanExtraction.description')}
+      </p>
+
+      <div className="setting-row">
+        <label>{t('sidePanel.floorPlanExtraction.providerLabel')}</label>
+        <select
+          value={providerValue}
+          onChange={(event) => handleProviderChange(event.target.value as FloorPlanExtractionProvider)}
+        >
+          {PROVIDERS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {t(option.labelKey)}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="setting-row">
+        <label>{t('sidePanel.floorPlanExtraction.apiKeyLabel')}</label>
+        <input
+          type="password"
+          value={apiKey}
+          placeholder={t('sidePanel.floorPlanExtraction.apiKeyPlaceholder')}
+          onChange={(event) => handleApiKeyChange(event.target.value)}
+        />
+      </div>
+
+      {background?.kind !== 'image' && (
+        <p className="info">{t('sidePanel.floorPlanExtraction.needsImage')}</p>
+      )}
+
+      <button className="btn" disabled={!canExtract || isExtracting} onClick={handleExtract}>
+        {isExtracting ? <Loader2 className="spin" /> : <DoorOpen />}
+        {isExtracting
+          ? t('sidePanel.floorPlanExtraction.extracting')
+          : t('sidePanel.floorPlanExtraction.extract')}
+      </button>
+
+      {error && <p className="error">{error}</p>}
+
+      {(walls.length > 0 || openings.length > 0) && (
+        <>
+          <p className="info">
+            {t('sidePanel.floorPlanExtraction.summary', { walls: walls.length, openings: openings.length })}
+          </p>
+          <button className="btn btn-secondary" onClick={clearFloorPlanGeometry}>
+            <Trash2 /> {t('sidePanel.floorPlanExtraction.clear')}
+          </button>
+        </>
+      )}
+
+      <h2 style={{ marginTop: '14px' }}><PencilRuler /> {t('sidePanel.floorPlanExtraction.manualTitle')}</h2>
+      <button
+        className={`btn ${toolMode === 'drawWall' ? 'active' : ''}`}
+        onClick={() => setToolMode(toolMode === 'drawWall' ? 'select' : 'drawWall')}
+      >
+        <PencilRuler />
+        {toolMode === 'drawWall'
+          ? t('sidePanel.floorPlanExtraction.doneDrawingWall')
+          : t('sidePanel.floorPlanExtraction.drawWall')}
+      </button>
+      {toolMode === 'drawWall' && (
+        <p className="info" style={{ fontSize: '0.75rem' }}>
+          {t('sidePanel.floorPlanExtraction.drawWallHint')}
+        </p>
+      )}
+
+      {selectedWall && (
+        <>
+          <div className="setting-row">
+            <label>{t('sidePanel.floorPlanExtraction.wallThickness')}</label>
+            <input
+              type="number"
+              min={20}
+              step={10}
+              value={Math.round(selectedWall.thicknessMm)}
+              onChange={(event) => updateWallThickness(selectedWall.id, Number(event.target.value))}
+            />
+            <span>mm</span>
+            <button className="btn btn-secondary" onClick={() => deleteWall(selectedWall.id)}>
+              <Trash2 />
+            </button>
+          </div>
+          <div className="setting-row">
+            <button className="btn btn-secondary" onClick={() => addOpening(selectedWall.id, 'door')}>
+              <DoorOpen /> {t('sidePanel.floorPlanExtraction.addDoor')}
+            </button>
+            <button className="btn btn-secondary" onClick={() => addOpening(selectedWall.id, 'window')}>
+              <RectangleHorizontal /> {t('sidePanel.floorPlanExtraction.addWindow')}
+            </button>
+          </div>
+        </>
+      )}
+
+      {selectedOpening && (
+        <div className="setting-row">
+          <select
+            value={selectedOpening.kind}
+            onChange={(event) => updateOpeningKind(selectedOpening.id, event.target.value as 'door' | 'window')}
+          >
+            <option value="door">{t('sidePanel.floorPlanExtraction.door')}</option>
+            <option value="window">{t('sidePanel.floorPlanExtraction.window')}</option>
+          </select>
+          <input
+            type="number"
+            min={100}
+            step={50}
+            value={Math.round(selectedOpening.widthMm)}
+            onChange={(event) => updateOpeningWidth(selectedOpening.id, Number(event.target.value))}
+          />
+          <span>mm</span>
+          <button className="btn btn-secondary" onClick={() => deleteOpening(selectedOpening.id)}>
+            <Trash2 />
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}

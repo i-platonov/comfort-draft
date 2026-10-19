@@ -25,6 +25,7 @@ const ElectricalDeviceCard = forwardRef<HTMLDivElement, Props>(
             deleteElectricalDevice,
             updateElectricalDeviceName,
             updateElectricalDeviceRotation,
+            updateElectricalDeviceHeight,
             assignDeviceToCircuit,
             setLightControllingSwitch,
             updateSocketCount,
@@ -100,6 +101,19 @@ const ElectricalDeviceCard = forwardRef<HTMLDivElement, Props>(
                 <p className="info" style={{ marginBottom: '4px' }}>
                     {t(DEVICE_KIND_KEYS[device.kind] ?? 'electricalDeviceCard.kindSocket')}
                 </p>
+                <div className="setting-row">
+                    <label>{t('electricalDeviceCard.heightFromFloor')}</label>
+                    <input
+                        type="number"
+                        min={0}
+                        step={10}
+                        value={device.heightFromFloorMm}
+                        onChange={(e) => updateElectricalDeviceHeight(device.id, Number(e.target.value))}
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ width: '70px' }}
+                    />
+                    <span>mm</span>
+                </div>
                 {(device.kind === 'mainUnit' || device.kind === 'socket') && (
                     <div className="setting-row">
                         <label>{t('electricalDeviceCard.rotation')}</label>

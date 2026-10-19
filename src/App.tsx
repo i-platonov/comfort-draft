@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import Canvas from './components/Canvas';
+import ElectricalViewportControls from './components/Canvas/ElectricalViewportControls';
 import SidePanel from './components/SidePanel';
 import TopToolbar from './components/TopToolbar';
 import { useStore } from './state/store';
@@ -10,9 +11,9 @@ export default function App() {
   const routing = useStore((state) => state.routing);
   const ductRouting = useStore((state) => state.ductRouting);
   const plumbingRouting = useStore((state) => state.plumbingRouting);
-  const electricalRouting = useStore((state) => state.electricalRouting);
   const closeZone = useStore((state) => state.closeZone);
   const closeVentZone = useStore((state) => state.closeVentZone);
+  const closeTileZone = useStore((state) => state.closeTileZone);
   const cancelDrawing = useStore((state) => state.cancelDrawing);
   const cancelRouting = useStore((state) => state.cancelRouting);
   const finishRoutingAtPoint = useStore((state) => state.finishRoutingAtPoint);
@@ -20,8 +21,6 @@ export default function App() {
   const finishDuctRoutingAtPoint = useStore((state) => state.finishDuctRoutingAtPoint);
   const cancelPlumbingRouting = useStore((state) => state.cancelPlumbingRouting);
   const finishPlumbingRoutingAtPoint = useStore((state) => state.finishPlumbingRoutingAtPoint);
-  const cancelElectricalRouting = useStore((state) => state.cancelElectricalRouting);
-  const finishElectricalRouting = useStore((state) => state.finishElectricalRouting);
   const clearMeasurement = useStore((state) => state.clearMeasurement);
 
   const isRoutePlumbingPipeMode =
@@ -38,6 +37,10 @@ export default function App() {
 
       if (event.key === 'Enter' && toolMode === 'drawVentZone') {
         closeVentZone();
+      }
+
+      if (event.key === 'Enter' && toolMode === 'drawTileZone') {
+        closeTileZone();
       }
 
       if (event.key === 'Enter' && toolMode === 'routeLeader' && routing) {
@@ -58,11 +61,6 @@ export default function App() {
         finishPlumbingRoutingAtPoint();
       }
 
-      // Enter finishes electrical routing (connects back to distribution board or ends the chain)
-      if (event.key === 'Enter' && toolMode === 'routeCircuitWire' && electricalRouting) {
-        finishElectricalRouting();
-      }
-
       if (event.key === 'Escape') {
         // A tape can be left on screen as a reference while working in another tool, so
         // Escape drops it whatever mode you're in, not only while measuring.
@@ -73,8 +71,6 @@ export default function App() {
           cancelDuctRouting();
         } else if (isRoutePlumbingPipeMode) {
           cancelPlumbingRouting();
-        } else if (toolMode === 'routeCircuitWire') {
-          cancelElectricalRouting();
         } else {
           cancelDrawing();
         }
@@ -83,16 +79,14 @@ export default function App() {
     [
       cancelDrawing,
       cancelDuctRouting,
-      cancelElectricalRouting,
       cancelPlumbingRouting,
       cancelRouting,
       clearMeasurement,
       closeZone,
       closeVentZone,
+      closeTileZone,
       ductRouting,
-      electricalRouting,
       finishDuctRoutingAtPoint,
-      finishElectricalRouting,
       finishPlumbingRoutingAtPoint,
       finishRoutingAtPoint,
       isRoutePlumbingPipeMode,
@@ -112,7 +106,10 @@ export default function App() {
       <SidePanel />
       <main className="canvas-area">
         <TopToolbar />
-        <Canvas />
+        <div className="canvas-viewport">
+          <Canvas />
+          <ElectricalViewportControls />
+        </div>
       </main>
     </div>
   );

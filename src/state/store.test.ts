@@ -30,6 +30,8 @@ const persistedZone: Zone = {
       { x: 0, y: 2000 },
     ],
   },
+  floorElevationMm: 0,
+  ceilingHeightMm: 2400,
   spacingMm: 150,
   paddingMm: 100,
   flowLpmPer100m: 2,
@@ -279,6 +281,8 @@ describe('useStore persistence', () => {
           { x: 0, y: 4000 },
         ],
       },
+      floorElevationMm: 0,
+      ceilingHeightMm: 2400,
       spacingMm: 400,
       paddingMm: 0,
       flowLpmPer100m: 2,
@@ -1525,6 +1529,102 @@ describe('electrical', () => {
     expect(devices[3]).toMatchObject({ kind: 'mainUnit', name: 'Main Unit 4', position: { x: 700, y: 800 }, circuitId: null });
   });
 
+  it('defaults each device kind to a sensible mounting height above the floor', () => {
+    const store = createUfhStore();
+
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'light');
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'switch');
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'socket');
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'mainUnit');
+
+    const [light, switchDevice, socket, mainUnit] = store.getState().electricalDevices;
+    expect(light.heightFromFloorMm).toBe(2500);
+    expect(switchDevice.heightFromFloorMm).toBe(1000);
+    expect(socket.heightFromFloorMm).toBe(300);
+    expect(mainUnit.heightFromFloorMm).toBe(1800);
+  });
+
+  it('places new devices using the current configurable default height, not the factory one', () => {
+    const store = createUfhStore();
+    store.getState().setDefaultDeviceHeight('switch', 1100);
+
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'switch');
+
+    expect(store.getState().electricalDevices[0].heightFromFloorMm).toBe(1100);
+    // Unrelated kinds are untouched.
+    expect(store.getState().defaultDeviceHeightMm.light).toBe(2500);
+  });
+
+  it('clamps a configured default height to non-negative', () => {
+    const store = createUfhStore();
+    store.getState().setDefaultDeviceHeight('socket', -50);
+    expect(store.getState().defaultDeviceHeightMm.socket).toBe(0);
+  });
+
+  it('resets every existing device\'s height to its kind\'s current default, overwriting per-device customization', () => {
+    const store = createUfhStore();
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'switch');
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'socket');
+    const [switchId, socketId] = store.getState().electricalDevices.map((d) => d.id);
+
+    store.getState().updateElectricalDeviceHeight(switchId, 1500);
+    store.getState().updateElectricalDeviceHeight(socketId, 800);
+    store.getState().setDefaultDeviceHeight('switch', 1100);
+
+    store.getState().resetElectricalDeviceHeights();
+
+    const devices = store.getState().electricalDevices;
+    expect(devices.find((d) => d.id === switchId)!.heightFromFloorMm).toBe(1100);
+    expect(devices.find((d) => d.id === socketId)!.heightFromFloorMm).toBe(300);
+  });
+
+  it('round-trips the configurable default device heights through persistence', async () => {
+    const store = createUfhStore();
+    store.getState().setDefaultDeviceHeight('light', 2700);
+
+    const persisted = partializeStoreState(store.getState());
+    window.localStorage.setItem(
+      UFH_STORE_STORAGE_KEY,
+      JSON.stringify({ state: persisted, version: 0 }),
+    );
+
+    const reloaded = createUfhStore();
+    await reloaded.persist.rehydrate();
+
+    expect(reloaded.getState().defaultDeviceHeightMm.light).toBe(2700);
+    expect(reloaded.getState().defaultDeviceHeightMm.switch).toBe(1000);
+  });
+
+  it('updates a device\'s mounting height, clamping it to a non-negative value', () => {
+    const store = createUfhStore();
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'socket');
+    const id = store.getState().electricalDevices[0].id;
+
+    store.getState().updateElectricalDeviceHeight(id, 450);
+    expect(store.getState().electricalDevices[0].heightFromFloorMm).toBe(450);
+
+    store.getState().updateElectricalDeviceHeight(id, -100);
+    expect(store.getState().electricalDevices[0].heightFromFloorMm).toBe(0);
+  });
+
+  it('round-trips a device\'s mounting height through persistence', async () => {
+    const store = createUfhStore();
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'switch');
+    const id = store.getState().electricalDevices[0].id;
+    store.getState().updateElectricalDeviceHeight(id, 1350);
+
+    const persisted = partializeStoreState(store.getState());
+    window.localStorage.setItem(
+      UFH_STORE_STORAGE_KEY,
+      JSON.stringify({ state: persisted, version: 0 }),
+    );
+
+    const reloaded = createUfhStore();
+    await reloaded.persist.rehydrate();
+
+    expect(reloaded.getState().electricalDevices[0].heightFromFloorMm).toBe(1350);
+  });
+
   it('selects and clears the selected electrical device', () => {
     const store = createUfhStore();
     store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'light');
@@ -1616,15 +1716,11 @@ describe('electrical', () => {
     const device = store.getState().electricalDevices[0];
     store.getState().assignDeviceToCircuit(device.id, circuit.id);
 
-    // Start routing on this circuit so we can verify it gets cleared.
-    store.getState().startElectricalRouting(circuit.id);
-
     store.getState().deleteElectricalCircuit(circuit.id);
 
     const state = store.getState();
     expect(state.electricalCircuits).toHaveLength(0);
     expect(state.electricalDevices[0].circuitId).toBeNull();
-    expect(state.electricalRouting).toBeNull();
   });
 
   it('assigns and unassigns a device to a circuit', () => {
@@ -1642,94 +1738,21 @@ describe('electrical', () => {
     expect(store.getState().electricalDevices[0].circuitId).toBeNull();
   });
 
-  it('routes a basic wire with no device endpoints', () => {
-    const store = createUfhStore();
-    store.getState().addElectricalCircuit();
-    const circuit = store.getState().electricalCircuits[0];
-
-    store.getState().startElectricalRouting(circuit.id);
-    store.getState().addElectricalRoutePoint({ x: 0, y: 0 });
-    store.getState().addElectricalRoutePoint({ x: 100, y: 0 });
-    store.getState().addElectricalRoutePoint({ x: 100, y: 100 });
-    store.getState().finishElectricalRouting();
-
-    const wires = store.getState().electricalCircuits[0].wires;
-    expect(wires).toHaveLength(1);
-    expect(wires[0].points).toEqual([
-      { x: 0, y: 0 },
-      { x: 100, y: 0 },
-      { x: 100, y: 100 },
-    ]);
-    expect(wires[0].fromDeviceId).toBeNull();
-    expect(wires[0].toDeviceId).toBeNull();
-    expect(store.getState().electricalRouting).toBeNull();
-  });
-
-  it('routes a wire connected to two devices', () => {
-    const store = createUfhStore();
-    store.getState().addElectricalCircuit();
-    const circuit = store.getState().electricalCircuits[0];
-
-    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'light');
-    store.getState().placeElectricalDeviceAt({ x: 500, y: 0 }, 'switch');
-    const light = store.getState().electricalDevices[0];
-    const sw = store.getState().electricalDevices[1];
-
-    store.getState().startElectricalRouting(circuit.id, light.id);
-    store.getState().addElectricalRoutePoint({ x: 250, y: 0 });
-    store.getState().addElectricalRoutePoint({ x: 500, y: 0 });
-    store.getState().finishElectricalRouting(sw.id);
-
-    const wires = store.getState().electricalCircuits[0].wires;
-    expect(wires).toHaveLength(1);
-    expect(wires[0].fromDeviceId).toBe(light.id);
-    expect(wires[0].toDeviceId).toBe(sw.id);
-  });
-
-  it('cancels routing without adding a wire', () => {
-    const store = createUfhStore();
-    store.getState().addElectricalCircuit();
-    const circuit = store.getState().electricalCircuits[0];
-
-    store.getState().startElectricalRouting(circuit.id);
-    store.getState().addElectricalRoutePoint({ x: 0, y: 0 });
-    store.getState().addElectricalRoutePoint({ x: 100, y: 0 });
-    store.getState().cancelElectricalRouting();
-
-    expect(store.getState().electricalCircuits[0].wires).toHaveLength(0);
-    expect(store.getState().electricalRouting).toBeNull();
-  });
-
-  it('does not add a wire when finishing with fewer than 2 points', () => {
-    const store = createUfhStore();
-    store.getState().addElectricalCircuit();
-    const circuit = store.getState().electricalCircuits[0];
-
-    // Zero points.
-    store.getState().startElectricalRouting(circuit.id);
-    store.getState().finishElectricalRouting();
-    expect(store.getState().electricalCircuits[0].wires).toHaveLength(0);
-
-    // One point.
-    store.getState().startElectricalRouting(circuit.id);
-    store.getState().addElectricalRoutePoint({ x: 0, y: 0 });
-    store.getState().finishElectricalRouting();
-    expect(store.getState().electricalCircuits[0].wires).toHaveLength(0);
-  });
-
   it('deletes a wire from a circuit', () => {
     const store = createUfhStore();
     store.getState().addElectricalCircuit();
     const circuit = store.getState().electricalCircuits[0];
 
-    store.getState().startElectricalRouting(circuit.id);
-    store.getState().addElectricalRoutePoint({ x: 0, y: 0 });
-    store.getState().addElectricalRoutePoint({ x: 100, y: 0 });
-    store.getState().addElectricalRoutePoint({ x: 100, y: 100 });
-    store.getState().finishElectricalRouting();
+    // Manually add a wire to the circuit for deletion test
+    const wire = {
+      id: 'test-wire',
+      points: [{ x: 0, y: 0 }, { x: 100, y: 0 }],
+      fromDeviceId: null,
+      toDeviceId: null,
+    };
+    store.getState().electricalCircuits[0].wires.push(wire);
 
-    const wireId = store.getState().electricalCircuits[0].wires[0].id;
-    store.getState().deleteElectricalWire(circuit.id, wireId);
+    store.getState().deleteElectricalWire(circuit.id, wire.id);
 
     expect(store.getState().electricalCircuits[0].wires).toHaveLength(0);
   });
@@ -1797,5 +1820,252 @@ describe('electrical', () => {
       { x: 0, y: 0 },
       { x: 100, y: 100 },
     ]);
+  });
+});
+
+describe('tile zones', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('draws a polygon tile zone from clicked points, with default grid settings', () => {
+    const store = createUfhStore();
+    store.getState().addDrawingPoint({ x: 0, y: 0 });
+    store.getState().addDrawingPoint({ x: 4000, y: 0 });
+    store.getState().addDrawingPoint({ x: 4000, y: 3000 });
+    store.getState().addDrawingPoint({ x: 0, y: 3000 });
+
+    store.getState().closeTileZone();
+
+    const state = store.getState();
+    expect(state.tileZones).toHaveLength(1);
+    const zone = state.tileZones[0];
+    expect(zone.name).toBe('Zone 1');
+    expect(zone.polygon.points).toHaveLength(4);
+    expect(zone.tileWidthMm).toBe(600);
+    expect(zone.tileLengthMm).toBe(600);
+    expect(zone.groutMm).toBe(3);
+    expect(zone.gridRotationDeg).toBe(0);
+    expect(zone.gridOffsetXMm).toBe(0);
+    expect(zone.gridOffsetYMm).toBe(0);
+    expect(zone.layout).toBe('grid');
+    expect(zone.brickOffsetPercent).toBe(50);
+    expect(state.selectedTileZoneId).toBe(zone.id);
+    expect(state.drawingPoints).toEqual([]);
+    expect(state.toolMode).toBe('select');
+  });
+
+  it('does nothing when closing a tile zone with fewer than 3 points', () => {
+    const store = createUfhStore();
+    store.getState().addDrawingPoint({ x: 0, y: 0 });
+    store.getState().addDrawingPoint({ x: 4000, y: 0 });
+
+    store.getState().closeTileZone();
+
+    expect(store.getState().tileZones).toEqual([]);
+  });
+
+  it('draws a rectangular tile zone, defaulting the grid offset to its top-left corner', () => {
+    const store = createUfhStore();
+    store.getState().startDrawRect({ x: 1000, y: 500 });
+    store.getState().finishDrawTileRect({ x: 5000, y: 3500 });
+
+    const state = store.getState();
+    expect(state.tileZones).toHaveLength(1);
+    const zone = state.tileZones[0];
+    expect(zone.polygon.points).toHaveLength(4);
+    expect(zone.gridOffsetXMm).toBe(1000);
+    expect(zone.gridOffsetYMm).toBe(500);
+    expect(state.drawRectStart).toBeNull();
+    expect(state.toolMode).toBe('select');
+  });
+
+  it('ignores a degenerate rectangle drag', () => {
+    const store = createUfhStore();
+    store.getState().startDrawRect({ x: 0, y: 0 });
+    store.getState().finishDrawTileRect({ x: 1, y: 1000 });
+
+    expect(store.getState().tileZones).toEqual([]);
+  });
+
+  it('deletes a tile zone and clears its selection', () => {
+    const store = createUfhStore();
+    store.getState().addDrawingPoint({ x: 0, y: 0 });
+    store.getState().addDrawingPoint({ x: 1000, y: 0 });
+    store.getState().addDrawingPoint({ x: 1000, y: 1000 });
+    store.getState().closeTileZone();
+    const id = store.getState().tileZones[0].id;
+
+    store.getState().deleteTileZone(id);
+
+    expect(store.getState().tileZones).toEqual([]);
+    expect(store.getState().selectedTileZoneId).toBeNull();
+  });
+
+  it('updates grid dimensions, clamping to sane minimums', () => {
+    const store = createUfhStore();
+    store.getState().addDrawingPoint({ x: 0, y: 0 });
+    store.getState().addDrawingPoint({ x: 1000, y: 0 });
+    store.getState().addDrawingPoint({ x: 1000, y: 1000 });
+    store.getState().closeTileZone();
+    const id = store.getState().tileZones[0].id;
+
+    store.getState().updateTileGrid(id, { tileWidthMm: 300, groutMm: -5 });
+
+    const zone = store.getState().tileZones[0];
+    expect(zone.tileWidthMm).toBe(300);
+    expect(zone.tileLengthMm).toBe(600);
+    expect(zone.groutMm).toBe(0);
+  });
+
+  it('switches between a plain grid and a brick layout, clamping the offset percent to [0, 100]', () => {
+    const store = createUfhStore();
+    store.getState().addDrawingPoint({ x: 0, y: 0 });
+    store.getState().addDrawingPoint({ x: 1000, y: 0 });
+    store.getState().addDrawingPoint({ x: 1000, y: 1000 });
+    store.getState().closeTileZone();
+    const id = store.getState().tileZones[0].id;
+
+    store.getState().updateTileLayout(id, 'brick');
+    expect(store.getState().tileZones[0].layout).toBe('brick');
+
+    store.getState().updateTileGrid(id, { brickOffsetPercent: 150 });
+    expect(store.getState().tileZones[0].brickOffsetPercent).toBe(100);
+
+    store.getState().updateTileGrid(id, { brickOffsetPercent: -20 });
+    expect(store.getState().tileZones[0].brickOffsetPercent).toBe(0);
+
+    store.getState().updateTileLayout(id, 'grid');
+    expect(store.getState().tileZones[0].layout).toBe('grid');
+  });
+
+  it('moves and rotates the grid independently of the boundary', () => {
+    const store = createUfhStore();
+    store.getState().addDrawingPoint({ x: 0, y: 0 });
+    store.getState().addDrawingPoint({ x: 1000, y: 0 });
+    store.getState().addDrawingPoint({ x: 1000, y: 1000 });
+    store.getState().closeTileZone();
+    const id = store.getState().tileZones[0].id;
+
+    store.getState().setTileGridOffset(id, { x: 123, y: 456 });
+    store.getState().setTileGridRotation(id, 400);
+
+    const zone = store.getState().tileZones[0];
+    expect(zone.gridOffsetXMm).toBe(123);
+    expect(zone.gridOffsetYMm).toBe(456);
+    expect(zone.gridRotationDeg).toBe(40);
+    expect(zone.polygon.points).toEqual([
+      { x: 0, y: 0 },
+      { x: 1000, y: 0 },
+      { x: 1000, y: 1000 },
+    ]);
+  });
+
+  it('edits the boundary via vertex drag and insert, independent of the grid', () => {
+    const store = createUfhStore();
+    store.getState().addDrawingPoint({ x: 0, y: 0 });
+    store.getState().addDrawingPoint({ x: 1000, y: 0 });
+    store.getState().addDrawingPoint({ x: 1000, y: 1000 });
+    store.getState().addDrawingPoint({ x: 0, y: 1000 });
+    store.getState().closeTileZone();
+    const id = store.getState().tileZones[0].id;
+
+    store.getState().updateTileZoneVertex(id, 0, { x: -100, y: -100 });
+    store.getState().insertTileZoneVertex(id, 0, { x: 500, y: -50 });
+
+    const zone = store.getState().tileZones[0];
+    expect(zone.polygon.points[0]).toEqual({ x: -100, y: -100 });
+    expect(zone.polygon.points[1]).toEqual({ x: 500, y: -50 });
+    expect(zone.polygon.points).toHaveLength(5);
+  });
+});
+
+describe('zone floor elevation and ceiling height', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('defaults every new heating zone to ground floor with a standard ceiling height', () => {
+    const store = createUfhStore();
+    store.getState().addDrawingPoint({ x: 0, y: 0 });
+    store.getState().addDrawingPoint({ x: 4000, y: 0 });
+    store.getState().addDrawingPoint({ x: 4000, y: 3000 });
+    store.getState().closeZone();
+
+    const zone = store.getState().zones[0];
+    expect(zone.floorElevationMm).toBe(0);
+    expect(zone.ceilingHeightMm).toBe(2400);
+  });
+
+  it('updates a heating zone\'s floor elevation and ceiling height independently, clamping ceiling height to a positive value', () => {
+    const store = createUfhStore();
+    store.getState().addDrawingPoint({ x: 0, y: 0 });
+    store.getState().addDrawingPoint({ x: 4000, y: 0 });
+    store.getState().addDrawingPoint({ x: 4000, y: 3000 });
+    store.getState().closeZone();
+    const id = store.getState().zones[0].id;
+
+    store.getState().updateZoneElevation(id, { floorElevationMm: -300 });
+    expect(store.getState().zones[0].floorElevationMm).toBe(-300);
+    expect(store.getState().zones[0].ceilingHeightMm).toBe(2400);
+
+    store.getState().updateZoneElevation(id, { ceilingHeightMm: 0 });
+    expect(store.getState().zones[0].ceilingHeightMm).toBe(1);
+    expect(store.getState().zones[0].floorElevationMm).toBe(-300);
+  });
+
+  it('defaults and updates a vent zone\'s elevation the same way', () => {
+    const store = createUfhStore();
+    store.getState().addDrawingPoint({ x: 0, y: 0 });
+    store.getState().addDrawingPoint({ x: 4000, y: 0 });
+    store.getState().addDrawingPoint({ x: 4000, y: 3000 });
+    store.getState().closeVentZone();
+    const id = store.getState().ventZones[0].id;
+
+    expect(store.getState().ventZones[0].floorElevationMm).toBe(0);
+    expect(store.getState().ventZones[0].ceilingHeightMm).toBe(2400);
+
+    store.getState().updateVentZoneElevation(id, { floorElevationMm: 3000, ceilingHeightMm: 2700 });
+    expect(store.getState().ventZones[0].floorElevationMm).toBe(3000);
+    expect(store.getState().ventZones[0].ceilingHeightMm).toBe(2700);
+  });
+
+  it('defaults and updates a tile zone\'s elevation the same way', () => {
+    const store = createUfhStore();
+    store.getState().addDrawingPoint({ x: 0, y: 0 });
+    store.getState().addDrawingPoint({ x: 1000, y: 0 });
+    store.getState().addDrawingPoint({ x: 1000, y: 1000 });
+    store.getState().closeTileZone();
+    const id = store.getState().tileZones[0].id;
+
+    expect(store.getState().tileZones[0].floorElevationMm).toBe(0);
+    expect(store.getState().tileZones[0].ceilingHeightMm).toBe(2400);
+
+    store.getState().updateTileZoneElevation(id, { floorElevationMm: -50 });
+    expect(store.getState().tileZones[0].floorElevationMm).toBe(-50);
+  });
+
+  it('round-trips floor elevation and ceiling height through persistence for every zone type', async () => {
+    const store = createUfhStore();
+    store.getState().addDrawingPoint({ x: 0, y: 0 });
+    store.getState().addDrawingPoint({ x: 4000, y: 0 });
+    store.getState().addDrawingPoint({ x: 4000, y: 3000 });
+    store.getState().closeZone();
+    store.getState().updateZoneElevation(store.getState().zones[0].id, {
+      floorElevationMm: 2800,
+      ceilingHeightMm: 2500,
+    });
+
+    const persisted = partializeStoreState(store.getState());
+    window.localStorage.setItem(
+      UFH_STORE_STORAGE_KEY,
+      JSON.stringify({ state: persisted, version: 0 }),
+    );
+
+    const reloaded = createUfhStore();
+    await reloaded.persist.rehydrate();
+
+    expect(reloaded.getState().zones[0].floorElevationMm).toBe(2800);
+    expect(reloaded.getState().zones[0].ceilingHeightMm).toBe(2500);
   });
 });

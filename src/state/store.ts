@@ -9,7 +9,6 @@ import {
   ElectricalCircuit,
   ElectricalDevice,
   ElectricalDeviceKind,
-  ElectricalRoutingState,
   ElectricalWire,
   LeaderRoutingState,
   Manifold,
@@ -23,15 +22,21 @@ import {
   Polygon,
   SewerConnection,
   SpiralStartDirection,
+  TileLayout,
+  TileZone,
   ToolMode,
   VentDeflector,
   VentDistributionBox,
   VentDuctType,
   VentZone,
   WaterSource,
+  Wall,
+  Opening,
+  OpeningKind,
   Zone,
   ZoneConnectionCorner,
 } from '../types';
+import { convertExtractedFloorPlan, type RawExtractedFloorPlan } from '../geometry/floorPlanExtraction';
 import { generateSerpentine, getSpiralStubs } from '../geometry/spiral';
 import { distanceMm, pathLengthMm } from '../geometry/length';
 import { polygonArea } from '../geometry/offset';
@@ -42,6 +47,7 @@ import {
   projectPointOntoManifold,
 } from '../geometry/manifoldRouting';
 import { isAxisAlignedRect, resizeRectFromCorner } from '../geometry/rect';
+import { polygonBoundsMm } from '../geometry/tileGrid';
 import { DEFAULT_PIPE_OUTER_DIAMETER_MM } from '../geometry/heat';
 import { dxfBoundingBox } from '../geometry/dxfHelpers';
 import { ZONE_COLORS } from '../theme';
@@ -83,6 +89,29 @@ const DEFAULT_HOT_RETURN_DIAMETER_MM = 12;
 const DEFAULT_ZONE_PADDING_MM = 100;
 const DEFAULT_ZONE_FLOW_LPM_PER_100M = 2;
 const DEFAULT_ZONE_CONNECTION_CORNER: ZoneConnectionCorner = 'bottom-left';
+/** Ground floor by convention; a room's floor sits at this height above the building datum, mm. */
+const DEFAULT_FLOOR_ELEVATION_MM = 0;
+/** A common minimum residential ceiling height, mm — the default until the user sets a real one. */
+const DEFAULT_CEILING_HEIGHT_MM = 2400;
+
+/** Factory mounting heights above the floor, mm, by device kind — the starting point for
+ *  the user-configurable `defaultDeviceHeightMm` setting (see Setup tab, electrical mode)
+ *  and the fallback for a saved project missing that setting entirely. */
+const FACTORY_DEFAULT_DEVICE_HEIGHT_MM: Record<ElectricalDeviceKind, number> = {
+  switch: 1000,
+  socket: 300,
+  light: 2500,
+  mainUnit: 1800,
+};
+
+function getDefaultDeviceHeightMm(value: unknown): Record<ElectricalDeviceKind, number> {
+  const source = (value ?? {}) as Partial<Record<ElectricalDeviceKind, number>>;
+  const result = {} as Record<ElectricalDeviceKind, number>;
+  (Object.keys(FACTORY_DEFAULT_DEVICE_HEIGHT_MM) as ElectricalDeviceKind[]).forEach((kind) => {
+    result[kind] = typeof source[kind] === 'number' ? (source[kind] as number) : FACTORY_DEFAULT_DEVICE_HEIGHT_MM[kind];
+  });
+  return result;
+}
 
 const DISTRIBUTION_BOX_CLICK_MARGIN_MM = 100;
 const MIN_DUCT_SEGMENT_MM = 150;
@@ -188,8 +217,29 @@ interface StoreState {
   /** Electrical circuits — each groups one or more devices and holds the wire geometry. */
   electricalCircuits: ElectricalCircuit[];
   selectedElectricalCircuitId: string | null;
-  /** In-progress wire-routing session for one circuit, if any. */
-  electricalRouting: ElectricalRoutingState | null;
+  /** Whether circuit wires are drawn on the electrical layer. */
+  showElectricalWires: boolean;
+  /** User-configurable default mounting height, mm, applied to a newly-placed device of
+   *  each kind — edited in the Setup tab (electrical mode). */
+  defaultDeviceHeightMm: Record<ElectricalDeviceKind, number>;
+
+  /** Tile zones — each a drawn floor boundary plus its own independent tile grid. */
+  tileZones: TileZone[];
+  selectedTileZoneId: string | null;
+  /** Incremented each time the selected tile zone changes so the side panel can scroll it into view. */
+  tileZoneFocusNonce: number;
+
+  /**
+   * Structural walls and door/window openings — drawn by hand or, more often, produced in
+   * one batch by the vision-LLM floor-plan importer (see `src/llm/floorPlanVision.ts`).
+   * Reference geometry shown in every workspace, the same way the raster/DXF background is.
+   */
+  walls: Wall[];
+  openings: Opening[];
+  selectedWallId: string | null;
+  selectedOpeningId: string | null;
+  /** First point of a wall being drawn by hand — the wall counterpart of `drawRectStart`. */
+  drawWallStart: Point | null;
 
   calibration: CalibrationState;
   /** The tape measure's two ends, in mm; both null when nothing is being measured. */
@@ -235,6 +285,8 @@ interface StoreState {
   updateZoneConnectionCorner: (id: string, corner: ZoneConnectionCorner) => void;
   updateZoneStartDirection: (id: string, direction: SpiralStartDirection) => void;
   updateZoneName: (id: string, name: string) => void;
+  /** Update either or both of a zone's floor elevation / ceiling height, mm. */
+  updateZoneElevation: (id: string, elevation: Partial<Pick<Zone, 'floorElevationMm' | 'ceilingHeightMm'>>) => void;
   updateZoneVertex: (zoneId: string, vertexIdx: number, pt: Point) => void;
   /** Insert a new vertex right after `afterIndex` — double-clicking an edge while editing a boundary. */
   insertZoneVertex: (zoneId: string, afterIndex: number, pt: Point) => void;
@@ -377,6 +429,8 @@ interface StoreState {
   deleteVentZone: (id: string) => void;
   selectVentZone: (id: string | null) => void;
   updateVentZoneName: (id: string, name: string) => void;
+  /** Update either or both of a vent zone's floor elevation / ceiling height, mm. */
+  updateVentZoneElevation: (id: string, elevation: Partial<Pick<VentZone, 'floorElevationMm' | 'ceilingHeightMm'>>) => void;
   updateVentZoneVertex: (zoneId: string, vertexIdx: number, pt: Point) => void;
   /** Insert a new vertex right after `afterIndex` — double-clicking an edge while editing a boundary. */
   insertVentZoneVertex: (zoneId: string, afterIndex: number, pt: Point) => void;
@@ -457,6 +511,13 @@ interface StoreState {
   updateElectricalDeviceName: (id: string, name: string) => void;
   updateElectricalDevicePosition: (id: string, pos: Point) => void;
   updateElectricalDeviceRotation: (id: string, rotationDeg: number) => void;
+  /** Set a device's mounting height above the floor, mm. */
+  updateElectricalDeviceHeight: (id: string, heightFromFloorMm: number) => void;
+  /** Set the default mounting height, mm, applied to newly-placed devices of a given kind. */
+  setDefaultDeviceHeight: (kind: ElectricalDeviceKind, heightMm: number) => void;
+  /** Reset every existing device's height to its kind's current default — overwrites any
+   *  per-device customization. */
+  resetElectricalDeviceHeights: () => void;
   assignDeviceToCircuit: (deviceId: string, circuitId: string | null) => void;
   /** Set which switch controls a light. Also sets the light's circuit to match the switch's circuit. */
   setLightControllingSwitch: (lightId: string, switchId: string | null) => void;
@@ -473,16 +534,63 @@ interface StoreState {
   updateElectricalCircuitName: (id: string, name: string) => void;
   updateElectricalCircuitColor: (id: string, color: string) => void;
 
-  /** Begin drawing a wire for the given circuit — arms routeCircuitWire mode. `fromDeviceId` records the device the user clicked to start (if any). */
-  startElectricalRouting: (circuitId: string, fromDeviceId?: string | null) => void;
-  /** Add the next waypoint to the in-progress wire. `snapTo90` locks to horizontal/vertical segments. */
-  addElectricalRoutePoint: (pt: Point, snapTo90?: boolean) => void;
-  /** Commit the in-progress wire to the circuit. `toDeviceId` records the device the user clicked to finish (if any). */
-  finishElectricalRouting: (toDeviceId?: string | null) => void;
-  /** Cancel the in-progress wire without saving. */
-  cancelElectricalRouting: () => void;
   /** Delete a wire from a circuit. */
   deleteElectricalWire: (circuitId: string, wireId: string) => void;
+  /** Toggle whether circuit wires are drawn on the electrical layer. */
+  toggleElectricalWires: () => void;
+  /** Regenerate wires for every circuit from the devices assigned to it — switches to the lights
+   *  they control, master to slave switches, and sockets chained together. Replaces each circuit's
+   *  existing wires. */
+  autoWireElectricalCircuits: () => void;
+
+  /** Finish a tile zone's freehand boundary (the tiling counterpart of `closeZone`). */
+  closeTileZone: () => void;
+  /** Finish a tile zone's rectangle boundary (the tiling counterpart of `finishDrawRect`). */
+  finishDrawTileRect: (pt: Point) => void;
+  deleteTileZone: (id: string) => void;
+  selectTileZone: (id: string | null) => void;
+  updateTileZoneName: (id: string, name: string) => void;
+  /** Update either or both of a tile zone's floor elevation / ceiling height, mm. */
+  updateTileZoneElevation: (id: string, elevation: Partial<Pick<TileZone, 'floorElevationMm' | 'ceilingHeightMm'>>) => void;
+  updateTileZoneVertex: (zoneId: string, vertexIdx: number, pt: Point) => void;
+  insertTileZoneVertex: (zoneId: string, afterIndex: number, pt: Point) => void;
+  /** Update any subset of a tile zone's grid dimensions (tile width/length, grout thickness, brick offset). */
+  updateTileGrid: (
+    id: string,
+    grid: Partial<Pick<TileZone, 'tileWidthMm' | 'tileLengthMm' | 'groutMm' | 'brickOffsetPercent'>>,
+  ) => void;
+  /** Switch a tile zone between a plain grid and a brick/running-bond layout. */
+  updateTileLayout: (id: string, layout: TileLayout) => void;
+  /** Move the tile grid's origin, independent of the zone boundary — dragging the grid on canvas. */
+  setTileGridOffset: (id: string, offset: Point) => void;
+  /** Rotate the tile grid, independent of the zone boundary — dragging the grid's rotation handle. */
+  setTileGridRotation: (id: string, rotationDeg: number) => void;
+
+  /**
+   * Replace the current walls/openings with a freshly extracted floor plan — one call
+   * per extraction run, since the model returns the whole plan at once rather than one
+   * wall at a time.
+   */
+  importExtractedFloorPlan: (raw: RawExtractedFloorPlan) => void;
+  /** Discard every extracted (or hand-drawn) wall and opening. */
+  clearFloorPlanGeometry: () => void;
+  addWall: (a: Point, b: Point) => void;
+  deleteWall: (id: string) => void;
+  selectWall: (id: string | null) => void;
+  updateWallEndpoint: (id: string, end: 'a' | 'b', pt: Point) => void;
+  updateWallThickness: (id: string, thicknessMm: number) => void;
+  /** Start drawing a wall by hand: record its first point. */
+  startDrawWall: (pt: Point) => void;
+  /** Finish the wall being drawn by hand at its second point and stay in the tool. */
+  finishDrawWall: (pt: Point) => void;
+  /** Add a door or window to the middle of an existing wall — the manual counterpart of an extracted opening. */
+  addOpening: (wallId: string, kind: OpeningKind) => void;
+  deleteOpening: (id: string) => void;
+  selectOpening: (id: string | null) => void;
+  /** Slide an opening along its wall (0 at `a`, 1 at `b`) — dragging its marker on canvas. */
+  updateOpeningPosition: (id: string, positionFraction: number) => void;
+  updateOpeningWidth: (id: string, widthMm: number) => void;
+  updateOpeningKind: (id: string, kind: OpeningKind) => void;
 }
 
 export type PersistedZone = Pick<
@@ -491,6 +599,8 @@ export type PersistedZone = Pick<
   | 'name'
   | 'color'
   | 'polygon'
+  | 'floorElevationMm'
+  | 'ceilingHeightMm'
   | 'spacingMm'
   | 'paddingMm'
   | 'flowLpmPer100m'
@@ -559,6 +669,10 @@ export interface PersistedStoreState {
   defaultDrainDiameterMm: number;
   electricalDevices: ElectricalDevice[];
   electricalCircuits: ElectricalCircuit[];
+  defaultDeviceHeightMm: Record<ElectricalDeviceKind, number>;
+  tileZones: TileZone[];
+  walls: Wall[];
+  openings: Opening[];
 }
 
 export const UFH_STORE_STORAGE_KEY = 'ufh-designer-store';
@@ -573,6 +687,11 @@ let sewerConnectionCounter = 1;
 let fixtureCounter = 1;
 let electricalDeviceCounter = 1;
 let electricalCircuitCounter = 1;
+let tileZoneCounter = 1;
+let manualWallCounter = 1;
+let manualOpeningCounter = 1;
+/** Minimum wall length, mm — below this a hand-drawn click-pair is treated as a misclick, not a wall. */
+const MIN_WALL_LENGTH_MM = 50;
 
 function createTransientState(): Pick<
   StoreState,
@@ -593,10 +712,14 @@ function createTransientState(): Pick<
   | 'selectedElectricalDeviceId'
   | 'electricalDeviceFocusNonce'
   | 'selectedElectricalCircuitId'
-  | 'electricalRouting'
+  | 'selectedTileZoneId'
+  | 'tileZoneFocusNonce'
+  | 'selectedWallId'
+  | 'selectedOpeningId'
   | 'toolMode'
   | 'drawingPoints'
   | 'drawRectStart'
+  | 'drawWallStart'
   | 'routing'
   | 'calibration'
   | 'measurement'
@@ -619,10 +742,14 @@ function createTransientState(): Pick<
     selectedElectricalDeviceId: null,
     electricalDeviceFocusNonce: 0,
     selectedElectricalCircuitId: null,
-    electricalRouting: null,
+    selectedTileZoneId: null,
+    tileZoneFocusNonce: 0,
+    selectedWallId: null,
+    selectedOpeningId: null,
     toolMode: 'select',
     drawingPoints: [],
     drawRectStart: null,
+    drawWallStart: null,
     routing: null,
     calibration: { active: false, point1: null, point2: null },
     measurement: { start: null, end: null },
@@ -1072,6 +1199,8 @@ function toPersistedZone(zone: Zone): PersistedZone {
     name: zone.name,
     color: zone.color,
     polygon: zone.polygon,
+    floorElevationMm: zone.floorElevationMm,
+    ceilingHeightMm: zone.ceilingHeightMm,
     spacingMm: zone.spacingMm,
     paddingMm: zone.paddingMm,
     flowLpmPer100m: zone.flowLpmPer100m,
@@ -1084,6 +1213,25 @@ function toPersistedZone(zone: Zone): PersistedZone {
   };
 }
 
+/**
+ * Shared by every zone-like type (heating `Zone`, `VentZone`, `TileZone`) — they all carry
+ * the same floor/ceiling elevation pair with the same defaults and validation.
+ */
+function getZoneElevation(zone: {
+  floorElevationMm?: unknown;
+  ceilingHeightMm?: unknown;
+}): { floorElevationMm: number; ceilingHeightMm: number } {
+  return {
+    floorElevationMm: Number.isFinite(zone.floorElevationMm)
+      ? (zone.floorElevationMm as number)
+      : DEFAULT_FLOOR_ELEVATION_MM,
+    ceilingHeightMm:
+      Number.isFinite(zone.ceilingHeightMm) && (zone.ceilingHeightMm as number) > 0
+        ? (zone.ceilingHeightMm as number)
+        : DEFAULT_CEILING_HEIGHT_MM,
+  };
+}
+
 function hydrateZone(
   zone: Partial<PersistedZone> & Pick<Zone, 'id' | 'name' | 'color' | 'polygon' | 'spacingMm'>,
   legacyFlowLpmPer100m: number,
@@ -1093,6 +1241,7 @@ function hydrateZone(
     name: zone.name,
     color: zone.color,
     polygon: zone.polygon,
+    ...getZoneElevation(zone),
     paddingMm: getZonePaddingMm(zone),
     flowLpmPer100m: getZoneFlowLpmPer100m(zone, legacyFlowLpmPer100m),
     connectionCorner: getZoneConnectionCorner(zone),
@@ -1233,6 +1382,7 @@ function hydrateVentZone(zone: Partial<VentZone> & { polygon: Polygon }, index: 
     name: typeof zone.name === 'string' ? zone.name : `Zone ${index + 1}`,
     color: typeof zone.color === 'string' ? zone.color : ZONE_COLORS[index % ZONE_COLORS.length],
     polygon: zone.polygon,
+    ...getZoneElevation(zone),
   };
 }
 
@@ -1409,6 +1559,8 @@ function hydrateElectricalDevice(device: Partial<ElectricalDevice> & { position:
     socketCount: kind === 'socket' ? (typeof device.socketCount === 'number' ? device.socketCount : 1) : undefined,
     switchType: kind === 'switch' ? (device.switchType === 'slave' ? 'slave' : 'master') : undefined,
     masterSwitchId: kind === 'switch' ? (typeof device.masterSwitchId === 'string' ? device.masterSwitchId : null) : undefined,
+    heightFromFloorMm:
+      typeof device.heightFromFloorMm === 'number' ? device.heightFromFloorMm : FACTORY_DEFAULT_DEVICE_HEIGHT_MM[kind],
   };
 }
 
@@ -1425,6 +1577,32 @@ function hydrateElectricalCircuit(circuit: Partial<ElectricalCircuit>, index: nu
           toDeviceId: typeof wire.toDeviceId === 'string' ? wire.toDeviceId : null,
         }))
       : [],
+  };
+}
+
+function getNextTileZoneCounter(zones: TileZone[]): number {
+  const highest = zones.reduce((max, z) => {
+    const m = z.name.match(/^Zone (\d+)$/);
+    return m ? Math.max(max, Number(m[1])) : max;
+  }, 0);
+  return Math.max(zones.length + 1, highest + 1, 1);
+}
+
+function hydrateTileZone(zone: Partial<TileZone> & { polygon: Polygon }, index: number): TileZone {
+  return {
+    id: typeof zone.id === 'string' ? zone.id : `tile-zone-${index + 1}`,
+    name: typeof zone.name === 'string' ? zone.name : `Zone ${index + 1}`,
+    color: typeof zone.color === 'string' ? zone.color : ZONE_COLORS[index % ZONE_COLORS.length],
+    polygon: zone.polygon,
+    tileWidthMm: typeof zone.tileWidthMm === 'number' ? zone.tileWidthMm : 600,
+    tileLengthMm: typeof zone.tileLengthMm === 'number' ? zone.tileLengthMm : 600,
+    groutMm: typeof zone.groutMm === 'number' ? zone.groutMm : 3,
+    gridRotationDeg: normalizeRotation(zone.gridRotationDeg ?? 0),
+    gridOffsetXMm: typeof zone.gridOffsetXMm === 'number' ? zone.gridOffsetXMm : 0,
+    gridOffsetYMm: typeof zone.gridOffsetYMm === 'number' ? zone.gridOffsetYMm : 0,
+    layout: zone.layout === 'brick' ? 'brick' : 'grid',
+    brickOffsetPercent: typeof zone.brickOffsetPercent === 'number' ? zone.brickOffsetPercent : 50,
+    ...getZoneElevation(zone),
   };
 }
 
@@ -1714,6 +1892,10 @@ export function partializeStoreState(state: StoreState): PersistedStoreState {
     defaultDrainDiameterMm: state.defaultDrainDiameterMm,
     electricalDevices: state.electricalDevices,
     electricalCircuits: state.electricalCircuits,
+    defaultDeviceHeightMm: state.defaultDeviceHeightMm,
+    tileZones: state.tileZones,
+    walls: state.walls,
+    openings: state.openings,
   };
 }
 
@@ -1766,6 +1948,11 @@ export function mergePersistedStoreState(
   const hydratedElectricalCircuits = Array.isArray(persisted.electricalCircuits)
     ? persisted.electricalCircuits.map((circuit, index) => hydrateElectricalCircuit(circuit, index))
     : currentState.electricalCircuits;
+  const hydratedTileZones = Array.isArray(persisted.tileZones)
+    ? persisted.tileZones.map((zone, index) => hydrateTileZone(zone, index))
+    : currentState.tileZones;
+  const hydratedWalls = Array.isArray(persisted.walls) ? persisted.walls : currentState.walls;
+  const hydratedOpenings = Array.isArray(persisted.openings) ? persisted.openings : currentState.openings;
   const merged = {
     ...currentState,
     ...persisted,
@@ -1811,6 +1998,10 @@ export function mergePersistedStoreState(
     fixtures: hydratedFixtures,
     electricalDevices: hydratedElectricalDevices,
     electricalCircuits: hydratedElectricalCircuits,
+    defaultDeviceHeightMm: getDefaultDeviceHeightMm(persisted.defaultDeviceHeightMm),
+    tileZones: hydratedTileZones,
+    walls: hydratedWalls,
+    openings: hydratedOpenings,
   };
   const zones = recomputeZones(merged.zones, merged.manifolds);
   const deflectors = recomputeDeflectors(merged.deflectors, merged.distributionBoxes);
@@ -1826,6 +2017,7 @@ export function mergePersistedStoreState(
   fixtureCounter = getNextFixtureCounter(fixtures);
   electricalDeviceCounter = getNextElectricalDeviceCounter(hydratedElectricalDevices);
   electricalCircuitCounter = getNextElectricalCircuitCounter(hydratedElectricalCircuits);
+  tileZoneCounter = getNextTileZoneCounter(hydratedTileZones);
 
   return {
     ...merged,
@@ -1891,6 +2083,11 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
   fixtures: [],
   electricalDevices: [],
   electricalCircuits: [],
+  showElectricalWires: true,
+  defaultDeviceHeightMm: { ...FACTORY_DEFAULT_DEVICE_HEIGHT_MM },
+  tileZones: [],
+  walls: [],
+  openings: [],
   defaultColdDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotReturnDiameterMm: DEFAULT_HOT_RETURN_DIAMETER_MM,
@@ -1926,10 +2123,10 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       toolMode: mode,
       drawingPoints: [],
       drawRectStart: null,
+      drawWallStart: null,
       routing: null,
       ductRouting: null,
       plumbingRouting: null,
-      electricalRouting: null,
     }),
 
   setDesignMode: (mode) =>
@@ -1938,10 +2135,10 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       toolMode: 'select',
       drawingPoints: [],
       drawRectStart: null,
+      drawWallStart: null,
       routing: null,
       ductRouting: null,
       plumbingRouting: null,
-      electricalRouting: null,
       selectedZoneId: null,
       selectedManifoldId: null,
       selectedDistributionBoxId: null,
@@ -1952,6 +2149,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       selectedFixtureId: null,
       selectedElectricalDeviceId: null,
       selectedElectricalCircuitId: null,
+      selectedTileZoneId: null,
     }),
 
   placeManifoldAt: (pt) => {
@@ -2271,6 +2469,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       name: `Zone ${zoneCounter++}`,
       color: ZONE_COLORS[colorIdx],
       polygon: { points: drawingPoints },
+      floorElevationMm: DEFAULT_FLOOR_ELEVATION_MM,
+      ceilingHeightMm: DEFAULT_CEILING_HEIGHT_MM,
       spacingMm: defaultSpacingMm,
       paddingMm: DEFAULT_ZONE_PADDING_MM,
       flowLpmPer100m: defaultFlowLpmPer100m,
@@ -2316,6 +2516,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       name: `Zone ${zoneCounter++}`,
       color: ZONE_COLORS[colorIdx],
       polygon: rectPolygon(drawRectStart, pt),
+      floorElevationMm: DEFAULT_FLOOR_ELEVATION_MM,
+      ceilingHeightMm: DEFAULT_CEILING_HEIGHT_MM,
       spacingMm: defaultSpacingMm,
       paddingMm: DEFAULT_ZONE_PADDING_MM,
       flowLpmPer100m: defaultFlowLpmPer100m,
@@ -2410,6 +2612,19 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
   updateZoneName: (id, name) =>
     set((state) => ({
       zones: state.zones.map((zone) => (zone.id === id ? { ...zone, name } : zone)),
+    })),
+
+  updateZoneElevation: (id, elevation) =>
+    set((state) => ({
+      zones: state.zones.map((zone) => {
+        if (zone.id !== id) return zone;
+        return {
+          ...zone,
+          floorElevationMm: elevation.floorElevationMm !== undefined ? elevation.floorElevationMm : zone.floorElevationMm,
+          ceilingHeightMm:
+            elevation.ceilingHeightMm !== undefined ? Math.max(1, elevation.ceilingHeightMm) : zone.ceilingHeightMm,
+        };
+      }),
     })),
 
   updateZoneVertex: (zoneId, vertexIdx, pt) => {
@@ -2783,6 +2998,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       name: `Zone ${ventZoneCounter++}`,
       color: ZONE_COLORS[colorIdx],
       polygon: { points: drawingPoints },
+      floorElevationMm: DEFAULT_FLOOR_ELEVATION_MM,
+      ceilingHeightMm: DEFAULT_CEILING_HEIGHT_MM,
     };
     set({
       ventZones: [...ventZones, newZone],
@@ -2811,6 +3028,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       name: `Zone ${ventZoneCounter++}`,
       color: ZONE_COLORS[colorIdx],
       polygon: rectPolygon(drawRectStart, pt),
+      floorElevationMm: DEFAULT_FLOOR_ELEVATION_MM,
+      ceilingHeightMm: DEFAULT_CEILING_HEIGHT_MM,
     };
     set({
       ventZones: [...ventZones, newZone],
@@ -2840,6 +3059,19 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
   updateVentZoneName: (id, name) =>
     set((state) => ({
       ventZones: state.ventZones.map((zone) => (zone.id === id ? { ...zone, name } : zone)),
+    })),
+
+  updateVentZoneElevation: (id, elevation) =>
+    set((state) => ({
+      ventZones: state.ventZones.map((zone) => {
+        if (zone.id !== id) return zone;
+        return {
+          ...zone,
+          floorElevationMm: elevation.floorElevationMm !== undefined ? elevation.floorElevationMm : zone.floorElevationMm,
+          ceilingHeightMm:
+            elevation.ceilingHeightMm !== undefined ? Math.max(1, elevation.ceilingHeightMm) : zone.ceilingHeightMm,
+        };
+      }),
     })),
 
   updateVentZoneVertex: (zoneId, vertexIdx, pt) => {
@@ -3259,7 +3491,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
   },
 
   placeElectricalDeviceAt: (pt, kind) => {
-    const { electricalDevices } = get();
+    const { electricalDevices, defaultDeviceHeightMm } = get();
     const kindLabel =
       kind === 'light' ? 'Light' : kind === 'switch' ? 'Switch' : kind === 'socket' ? 'Socket' : 'Main Unit';
     const id = `electrical-device-${Date.now()}-${electricalDeviceCounter}`;
@@ -3274,6 +3506,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       socketCount: kind === 'socket' ? 1 : undefined,
       switchType: kind === 'switch' ? 'master' : undefined,
       masterSwitchId: kind === 'switch' ? null : undefined,
+      heightFromFloorMm: defaultDeviceHeightMm[kind],
     };
     set({ electricalDevices: [...electricalDevices, device], selectedElectricalDeviceId: id });
   },
@@ -3306,6 +3539,32 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       electricalDevices: electricalDevices.map((d) =>
         d.id === id ? { ...d, rotationDeg: normalizeRotation(rotationDeg) } : d,
       ),
+    });
+  },
+
+  updateElectricalDeviceHeight: (id, heightFromFloorMm) => {
+    const { electricalDevices } = get();
+    set({
+      electricalDevices: electricalDevices.map((d) =>
+        d.id === id ? { ...d, heightFromFloorMm: Math.max(0, heightFromFloorMm) } : d,
+      ),
+    });
+  },
+
+  setDefaultDeviceHeight: (kind, heightMm) => {
+    const { defaultDeviceHeightMm } = get();
+    set({
+      defaultDeviceHeightMm: { ...defaultDeviceHeightMm, [kind]: Math.max(0, heightMm) },
+    });
+  },
+
+  resetElectricalDeviceHeights: () => {
+    const { electricalDevices, defaultDeviceHeightMm } = get();
+    set({
+      electricalDevices: electricalDevices.map((d) => ({
+        ...d,
+        heightFromFloorMm: defaultDeviceHeightMm[d.kind],
+      })),
     });
   },
 
@@ -3388,7 +3647,6 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       electricalCircuits: electricalCircuits.filter((c: ElectricalCircuit) => c.id !== id),
       electricalDevices: updatedDevices,
       selectedElectricalCircuitId: selectedElectricalCircuitId === id ? null : selectedElectricalCircuitId,
-      electricalRouting: null,
     });
   },
 
@@ -3406,79 +3664,380 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
     set({ electricalCircuits: electricalCircuits.map((c: ElectricalCircuit) => (c.id === id ? { ...c, color } : c)) });
   },
 
-  startElectricalRouting: (circuitId: string, fromDeviceId: string | null = null) => {
-    set({ electricalRouting: { circuitId, fromDeviceId, points: [] }, toolMode: 'routeCircuitWire' });
-  },
-
-  addElectricalRoutePoint: (pt: Point, snapTo90: boolean = true) => {
-    const { electricalRouting, electricalDevices } = get();
-    if (!electricalRouting) return;
-    
-    let finalPoint = pt;
-    
-    // If snapTo90 is true, snap to horizontal or vertical based on the previous point
-    if (snapTo90 && electricalRouting.points.length > 0) {
-      const prevPoint = electricalRouting.points[electricalRouting.points.length - 1];
-      const dx = Math.abs(pt.x - prevPoint.x);
-      const dy = Math.abs(pt.y - prevPoint.y);
-      
-      // Snap to the axis with the larger delta
-      if (dx > dy) {
-        // Horizontal segment - keep X, snap Y to previous
-        finalPoint = { x: pt.x, y: prevPoint.y };
-      } else {
-        // Vertical segment - keep Y, snap X to previous
-        finalPoint = { x: prevPoint.x, y: pt.y };
-      }
-    } else if (snapTo90 && electricalRouting.fromDeviceId) {
-      // First point after starting from a device - snap to device position axis
-      const fromDevice = electricalDevices.find((d) => d.id === electricalRouting.fromDeviceId);
-      if (fromDevice) {
-        const dx = Math.abs(pt.x - fromDevice.position.x);
-        const dy = Math.abs(pt.y - fromDevice.position.y);
-        
-        if (dx > dy) {
-          finalPoint = { x: pt.x, y: fromDevice.position.y };
-        } else {
-          finalPoint = { x: fromDevice.position.x, y: pt.y };
-        }
-      }
-    }
-    
-    set({ electricalRouting: { ...electricalRouting, points: [...electricalRouting.points, finalPoint] } });
-  },
-
-  finishElectricalRouting: (toDeviceId: string | null = null) => {
-    const { electricalRouting, electricalCircuits } = get();
-    if (!electricalRouting || electricalRouting.points.length < 2) {
-      set({ electricalRouting: null, toolMode: 'select' });
-      return;
-    }
-    const wire: ElectricalWire = {
-      id: `wire-${Date.now()}`,
-      points: electricalRouting.points,
-      fromDeviceId: electricalRouting.fromDeviceId,
-      toDeviceId,
-    };
-    set({
-      electricalCircuits: electricalCircuits.map((c: ElectricalCircuit) =>
-        c.id === electricalRouting.circuitId ? { ...c, wires: [...c.wires, wire] } : c,
-      ),
-      electricalRouting: null,
-      toolMode: 'select',
-    });
-  },
-
-  cancelElectricalRouting: () => {
-    set({ electricalRouting: null, toolMode: 'select' });
-  },
-
   deleteElectricalWire: (circuitId: string, wireId: string) => {
     const { electricalCircuits } = get();
     set({
       electricalCircuits: electricalCircuits.map((c: ElectricalCircuit) =>
         c.id === circuitId ? { ...c, wires: c.wires.filter((w: ElectricalWire) => w.id !== wireId) } : c,
       ),
+    });
+  },
+
+  toggleElectricalWires: () => {
+    set({ showElectricalWires: !get().showElectricalWires });
+  },
+
+  autoWireElectricalCircuits: () => {
+    const { electricalDevices, electricalCircuits } = get();
+    let wireCounter = 1;
+
+    // A single 90-degree elbow between two points — straight if they already share an
+    // axis, otherwise bent at the point that keeps the run out of the longer leg first.
+    const orthogonalPoints = (from: Point, to: Point): Point[] => {
+      if (from.x === to.x || from.y === to.y) return [from, to];
+      const bend: Point =
+        Math.abs(to.x - from.x) >= Math.abs(to.y - from.y)
+          ? { x: to.x, y: from.y }
+          : { x: from.x, y: to.y };
+      return [from, bend, to];
+    };
+
+    const makeWire = (from: Point, to: Point, fromDeviceId: string | null, toDeviceId: string | null): ElectricalWire => ({
+      id: `electrical-wire-${Date.now()}-${wireCounter++}`,
+      points: orthogonalPoints(from, to),
+      fromDeviceId,
+      toDeviceId,
+    });
+
+    // Order devices into a nearest-neighbour chain starting from `first`, so a run of
+    // wires can be drawn head -> next -> next -> ... instead of a star of separate legs.
+    const chainFrom = (first: ElectricalDevice, rest: ElectricalDevice[]): ElectricalDevice[] => {
+      const remaining = [...rest];
+      const chain = [first];
+      while (remaining.length > 0) {
+        const last = chain[chain.length - 1];
+        let nearestIndex = 0;
+        let nearestDistSq = Infinity;
+        remaining.forEach((candidate, index) => {
+          const dx = candidate.position.x - last.position.x;
+          const dy = candidate.position.y - last.position.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < nearestDistSq) {
+            nearestDistSq = distSq;
+            nearestIndex = index;
+          }
+        });
+        chain.push(remaining.splice(nearestIndex, 1)[0]);
+      }
+      return chain;
+    };
+
+    const wireChain = (chain: ElectricalDevice[], wires: ElectricalWire[]) => {
+      for (let i = 0; i < chain.length - 1; i++) {
+        wires.push(makeWire(chain[i].position, chain[i + 1].position, chain[i].id, chain[i + 1].id));
+      }
+    };
+
+    const updatedCircuits = electricalCircuits.map((circuit) => {
+      const members = electricalDevices.filter((d) => d.circuitId === circuit.id);
+      const switches = members.filter((d) => d.kind === 'switch');
+      const sockets = members.filter((d) => d.kind === 'socket');
+      const lights = members.filter((d) => d.kind === 'light');
+
+      const wires: ElectricalWire[] = [];
+
+      // Switch -> its lights, chained sequentially (switch -> light 1 -> light 2 -> ...)
+      // rather than a separate leg from the switch to every light.
+      switches.forEach((sw) => {
+        const controlledLights = lights.filter((light) => light.controlledBySwitchId === sw.id);
+        if (controlledLights.length === 0) return;
+        wireChain(chainFrom(sw, controlledLights), wires);
+      });
+
+      // Master switch -> each slave switch it controls.
+      switches.forEach((slave) => {
+        if (slave.switchType !== 'slave' || !slave.masterSwitchId) return;
+        const master = switches.find((s) => s.id === slave.masterSwitchId);
+        if (!master) return;
+        wires.push(makeWire(master.position, slave.position, master.id, slave.id));
+      });
+
+      // Sockets on the same circuit, daisy-chained nearest-neighbour.
+      if (sockets.length > 1) {
+        wireChain(chainFrom(sockets[0], sockets.slice(1)), wires);
+      }
+
+      return { ...circuit, wires };
+    });
+
+    set({ electricalCircuits: updatedCircuits });
+  },
+
+  closeTileZone: () => {
+    const { drawingPoints, tileZones } = get();
+    if (drawingPoints.length < 3) {
+      set({ drawingPoints: [] });
+      return;
+    }
+
+    const bounds = polygonBoundsMm(drawingPoints);
+    const id = `tile-zone-${Date.now()}-${tileZoneCounter}`;
+    const newZone: TileZone = {
+      id,
+      name: `Zone ${tileZoneCounter++}`,
+      color: ZONE_COLORS[tileZones.length % ZONE_COLORS.length],
+      polygon: { points: drawingPoints },
+      tileWidthMm: 600,
+      tileLengthMm: 600,
+      groutMm: 3,
+      gridRotationDeg: 0,
+      gridOffsetXMm: bounds.minX,
+      gridOffsetYMm: bounds.minY,
+      layout: 'grid',
+      brickOffsetPercent: 50,
+      floorElevationMm: DEFAULT_FLOOR_ELEVATION_MM,
+      ceilingHeightMm: DEFAULT_CEILING_HEIGHT_MM,
+    };
+    set({
+      tileZones: [...tileZones, newZone],
+      drawingPoints: [],
+      toolMode: 'select',
+      selectedTileZoneId: id,
+    });
+  },
+
+  finishDrawTileRect: (pt) => {
+    const { drawRectStart, tileZones } = get();
+    if (!drawRectStart) return;
+
+    if (Math.abs(pt.x - drawRectStart.x) < 2 || Math.abs(pt.y - drawRectStart.y) < 2) {
+      set({ drawRectStart: null, toolMode: 'select' });
+      return;
+    }
+
+    const polygon = rectPolygon(drawRectStart, pt);
+    const bounds = polygonBoundsMm(polygon.points);
+    const id = `tile-zone-${Date.now()}-${tileZoneCounter}`;
+    const newZone: TileZone = {
+      id,
+      name: `Zone ${tileZoneCounter++}`,
+      color: ZONE_COLORS[tileZones.length % ZONE_COLORS.length],
+      polygon,
+      tileWidthMm: 600,
+      tileLengthMm: 600,
+      groutMm: 3,
+      gridRotationDeg: 0,
+      gridOffsetXMm: bounds.minX,
+      gridOffsetYMm: bounds.minY,
+      layout: 'grid',
+      brickOffsetPercent: 50,
+      floorElevationMm: DEFAULT_FLOOR_ELEVATION_MM,
+      ceilingHeightMm: DEFAULT_CEILING_HEIGHT_MM,
+    };
+    set({
+      tileZones: [...tileZones, newZone],
+      drawRectStart: null,
+      toolMode: 'select',
+      selectedTileZoneId: id,
+    });
+  },
+
+  deleteTileZone: (id) =>
+    set((state) => ({
+      tileZones: state.tileZones.filter((zone) => zone.id !== id),
+      selectedTileZoneId: state.selectedTileZoneId === id ? null : state.selectedTileZoneId,
+    })),
+
+  selectTileZone: (id) =>
+    set((state) => ({
+      selectedTileZoneId: id,
+      tileZoneFocusNonce: id ? state.tileZoneFocusNonce + 1 : state.tileZoneFocusNonce,
+    })),
+
+  updateTileZoneName: (id, name) =>
+    set((state) => ({
+      tileZones: state.tileZones.map((zone) => (zone.id === id ? { ...zone, name } : zone)),
+    })),
+
+  updateTileZoneElevation: (id, elevation) =>
+    set((state) => ({
+      tileZones: state.tileZones.map((zone) => {
+        if (zone.id !== id) return zone;
+        return {
+          ...zone,
+          floorElevationMm: elevation.floorElevationMm !== undefined ? elevation.floorElevationMm : zone.floorElevationMm,
+          ceilingHeightMm:
+            elevation.ceilingHeightMm !== undefined ? Math.max(1, elevation.ceilingHeightMm) : zone.ceilingHeightMm,
+        };
+      }),
+    })),
+
+  updateTileZoneVertex: (zoneId, vertexIdx, pt) => {
+    const { tileZones } = get();
+    const updated = tileZones.map((zone) => {
+      if (zone.id !== zoneId) return zone;
+      const originalPoints = zone.polygon.points;
+      const points = isAxisAlignedRect(originalPoints)
+        ? resizeRectFromCorner(originalPoints, vertexIdx, pt)
+        : originalPoints.map((point, i) => (i === vertexIdx ? pt : point));
+      return { ...zone, polygon: { points } };
+    });
+    set({ tileZones: updated });
+  },
+
+  insertTileZoneVertex: (zoneId, afterIndex, pt) => {
+    const { tileZones } = get();
+    const updated = tileZones.map((zone) => {
+      if (zone.id !== zoneId) return zone;
+      const points = [...zone.polygon.points];
+      points.splice(afterIndex + 1, 0, pt);
+      return { ...zone, polygon: { points } };
+    });
+    set({ tileZones: updated });
+  },
+
+  updateTileGrid: (id, grid) => {
+    const { tileZones } = get();
+    set({
+      tileZones: tileZones.map((zone) => {
+        if (zone.id !== id) return zone;
+        return {
+          ...zone,
+          tileWidthMm: grid.tileWidthMm !== undefined ? Math.max(1, grid.tileWidthMm) : zone.tileWidthMm,
+          tileLengthMm: grid.tileLengthMm !== undefined ? Math.max(1, grid.tileLengthMm) : zone.tileLengthMm,
+          groutMm: grid.groutMm !== undefined ? Math.max(0, grid.groutMm) : zone.groutMm,
+          brickOffsetPercent:
+            grid.brickOffsetPercent !== undefined
+              ? Math.max(0, Math.min(100, grid.brickOffsetPercent))
+              : zone.brickOffsetPercent,
+        };
+      }),
+    });
+  },
+
+  updateTileLayout: (id, layout) => {
+    const { tileZones } = get();
+    set({
+      tileZones: tileZones.map((zone) => (zone.id === id ? { ...zone, layout } : zone)),
+    });
+  },
+
+  setTileGridOffset: (id, offset) => {
+    const { tileZones } = get();
+    set({
+      tileZones: tileZones.map((zone) =>
+        zone.id === id ? { ...zone, gridOffsetXMm: offset.x, gridOffsetYMm: offset.y } : zone,
+      ),
+    });
+  },
+
+  setTileGridRotation: (id, rotationDeg) => {
+    const { tileZones } = get();
+    set({
+      tileZones: tileZones.map((zone) =>
+        zone.id === id ? { ...zone, gridRotationDeg: normalizeRotation(rotationDeg) } : zone,
+      ),
+    });
+  },
+
+  importExtractedFloorPlan: (raw) => {
+    const { background } = get();
+    if (!background || background.kind !== 'image') return;
+    const { walls, openings } = convertExtractedFloorPlan(
+      raw,
+      { x: background.x, y: background.y },
+      background.mmPerPixel,
+    );
+    set({ walls, openings, selectedWallId: null, selectedOpeningId: null });
+  },
+
+  clearFloorPlanGeometry: () =>
+    set({ walls: [], openings: [], selectedWallId: null, selectedOpeningId: null }),
+
+  addWall: (a, b) => {
+    if (distanceMm(a, b) < MIN_WALL_LENGTH_MM) return;
+    const { walls } = get();
+    const id = `wall-manual-${Date.now()}-${manualWallCounter++}`;
+    set({ walls: [...walls, { id, a, b, thicknessMm: 150 }], selectedWallId: id });
+  },
+
+  deleteWall: (id) => {
+    const { walls, openings, selectedWallId } = get();
+    set({
+      walls: walls.filter((wall) => wall.id !== id),
+      openings: openings.filter((opening) => opening.wallId !== id),
+      selectedWallId: selectedWallId === id ? null : selectedWallId,
+    });
+  },
+
+  selectWall: (id) => set({ selectedWallId: id, selectedOpeningId: id ? null : get().selectedOpeningId }),
+
+  updateWallEndpoint: (id, end, pt) => {
+    const { walls } = get();
+    set({
+      walls: walls.map((wall) => (wall.id === id ? { ...wall, [end]: pt } : wall)),
+    });
+  },
+
+  updateWallThickness: (id, thicknessMm) => {
+    const { walls } = get();
+    if (!Number.isFinite(thicknessMm) || thicknessMm <= 0) return;
+    set({
+      walls: walls.map((wall) => (wall.id === id ? { ...wall, thicknessMm } : wall)),
+    });
+  },
+
+  startDrawWall: (pt) => set({ drawWallStart: pt }),
+
+  finishDrawWall: (pt) => {
+    const { drawWallStart, walls } = get();
+    if (!drawWallStart) return;
+    if (distanceMm(drawWallStart, pt) < MIN_WALL_LENGTH_MM) {
+      set({ drawWallStart: null });
+      return;
+    }
+    const id = `wall-manual-${Date.now()}-${manualWallCounter++}`;
+    set({
+      walls: [...walls, { id, a: drawWallStart, b: pt, thicknessMm: 150 }],
+      // Chains onto the point just placed, so an outline of connected walls can be drawn
+      // as one continuous click-click-click rather than re-arming the tool each segment.
+      drawWallStart: pt,
+      selectedWallId: id,
+    });
+  },
+
+  addOpening: (wallId, kind) => {
+    const { walls, openings } = get();
+    if (!walls.some((wall) => wall.id === wallId)) return;
+    const id = `opening-manual-${Date.now()}-${manualOpeningCounter++}`;
+    const widthMm = kind === 'door' ? 900 : 1200;
+    set({
+      openings: [...openings, { id, kind, wallId, positionFraction: 0.5, widthMm }],
+      selectedOpeningId: id,
+      selectedWallId: null,
+    });
+  },
+
+  deleteOpening: (id) => {
+    const { openings, selectedOpeningId } = get();
+    set({
+      openings: openings.filter((opening) => opening.id !== id),
+      selectedOpeningId: selectedOpeningId === id ? null : selectedOpeningId,
+    });
+  },
+
+  selectOpening: (id) => set({ selectedOpeningId: id, selectedWallId: id ? null : get().selectedWallId }),
+
+  updateOpeningPosition: (id, positionFraction) => {
+    const { openings } = get();
+    const clamped = Math.max(0, Math.min(1, positionFraction));
+    set({
+      openings: openings.map((opening) => (opening.id === id ? { ...opening, positionFraction: clamped } : opening)),
+    });
+  },
+
+  updateOpeningWidth: (id, widthMm) => {
+    const { openings } = get();
+    if (!Number.isFinite(widthMm) || widthMm <= 0) return;
+    set({
+      openings: openings.map((opening) => (opening.id === id ? { ...opening, widthMm } : opening)),
+    });
+  },
+
+  updateOpeningKind: (id, kind) => {
+    const { openings } = get();
+    set({
+      openings: openings.map((opening) => (opening.id === id ? { ...opening, kind } : opening)),
     });
   },
   };

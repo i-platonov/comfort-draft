@@ -6,6 +6,7 @@ import {
     Compass,
     Droplet,
     FolderOpen,
+    Grid3x3,
     Home,
     Flame,
     Map,
@@ -29,10 +30,12 @@ import VentTab from './VentTab';
 import VentZonesTab from './VentZonesTab';
 import PlumbingTab from './PlumbingTab';
 import ElectricalTab from './ElectricalTab';
+import TileZonesTab from './TileZonesTab';
 import { COMMON_PIPE_OUTER_DIAMETERS_MM, PIPE_WALL_MM } from '../../geometry/heat';
 import { COMMON_DUCT_DIAMETERS_MM } from '../../geometry/ductRouting';
 import { COMMON_DRAIN_PIPE_DIAMETERS_MM, COMMON_SUPPLY_PIPE_DIAMETERS_MM } from '../../geometry/plumbingRouting';
 import ZoneCard from './ZoneCard';
+import FloorPlanExtractionCard from './FloorPlanExtractionCard';
 import ManifoldCard from './ManifoldCard';
 import LanguageSelector from './LanguageSelector';
 
@@ -64,6 +67,10 @@ export default function SidePanel() {
         selectedElectricalDeviceId,
         electricalDeviceFocusNonce,
         electricalDevices,
+        defaultDeviceHeightMm,
+        setDefaultDeviceHeight,
+        resetElectricalDeviceHeights,
+        tileZones,
         calibration,
         maxCircuitLengthM,
         defaultSpacingMm,
@@ -101,7 +108,7 @@ export default function SidePanel() {
     const [calibrationDistance, setCalibrationDistance] = useState('1000');
     const [importError, setImportError] = useState<string | null>(null);
     const [projectError, setProjectError] = useState<string | null>(null);
-    const [activeTab, setActiveTab] = useState<'setup' | 'zones' | 'heat' | 'vent' | 'plumbing' | 'electrical'>('setup');
+    const [activeTab, setActiveTab] = useState<'setup' | 'zones' | 'heat' | 'vent' | 'plumbing' | 'electrical' | 'tiles'>('setup');
 
     // The tab bar's own options depend on which workspace is active (see below) — jump back
     // to Setup on a switch rather than leaving the panel on a tab that no longer has a button.
@@ -297,6 +304,12 @@ export default function SidePanel() {
                 >
                     <Zap /> {t('designMode.electrical')}
                 </button>
+                <button
+                    className={`design-mode-btn ${designMode === 'tiles' ? 'active' : ''}`}
+                    onClick={() => setDesignMode('tiles')}
+                >
+                    <Grid3x3 /> {t('designMode.tiles')}
+                </button>
             </div>
 
             <div className="side-panel-tabs">
@@ -352,6 +365,14 @@ export default function SidePanel() {
                         onClick={() => setActiveTab('electrical')}
                     >
                         <Zap /> {t('tabs.electrical')} {electricalDevices.length > 0 && <><br/><span className="zone-count">{electricalDevices.length}</span></>}
+                    </button>
+                )}
+                {designMode === 'tiles' && (
+                    <button
+                        className={`side-panel-tab ${activeTab === 'tiles' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('tiles')}
+                    >
+                        <Grid3x3 /> {t('tabs.tiles')} {tileZones.length > 0 && <><br/><span className="zone-count">{tileZones.length}</span></>}
                     </button>
                 )}
             </div>
@@ -418,6 +439,8 @@ export default function SidePanel() {
                             </>
                         )}
                     </section>
+
+                    <FloorPlanExtractionCard background={background} />
 
                     <section className="panel-section">
                         <h2><Ruler /> {t('sidePanel.calibration.title')}</h2>
@@ -596,6 +619,30 @@ export default function SidePanel() {
                                 </div>
                             </>
                         )}
+                        {designMode === 'electrical' && (
+                            <>
+                                {(['light', 'switch', 'socket', 'mainUnit'] as const).map((kind) => (
+                                    <div className="setting-row" key={kind}>
+                                        <label>{t(`electricalDeviceCard.kind${kind.charAt(0).toUpperCase()}${kind.slice(1)}`)}</label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            step={10}
+                                            value={defaultDeviceHeightMm[kind]}
+                                            onChange={(event) => setDefaultDeviceHeight(kind, Number(event.target.value))}
+                                        />
+                                        <span>mm</span>
+                                    </div>
+                                ))}
+                                <button
+                                    className="btn btn-secondary"
+                                    style={{ marginTop: '4px' }}
+                                    onClick={resetElectricalDeviceHeights}
+                                >
+                                    <RefreshCw /> {t('sidePanel.defaults.resetDeviceHeights')}
+                                </button>
+                            </>
+                        )}
                     </section>
 
                     {designMode === 'heating' && (
@@ -658,6 +705,7 @@ export default function SidePanel() {
             {activeTab === 'vent' && <VentTab />}
             {activeTab === 'plumbing' && <PlumbingTab />}
             {activeTab === 'electrical' && <ElectricalTab />}
+            {activeTab === 'tiles' && <TileZonesTab />}
         </div>
     );
 }

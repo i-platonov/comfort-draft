@@ -27,7 +27,15 @@ function makeDeflector(overrides: Partial<VentDeflector> = {}): VentDeflector {
 }
 
 function makeZone(overrides: Partial<VentZone> = {}): VentZone {
-  return { id: 'zone-1', name: 'Zone 1', color: '#3498db', polygon: square, ...overrides };
+  return {
+    id: 'zone-1',
+    name: 'Zone 1',
+    color: '#3498db',
+    polygon: square,
+    floorElevationMm: 0,
+    ceilingHeightMm: 2400,
+    ...overrides,
+  };
 }
 
 describe('isPointInPolygon', () => {

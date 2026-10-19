@@ -18,7 +18,7 @@ interface Props {
  */
 const VentZoneCard = forwardRef<HTMLDivElement, Props>(function VentZoneCard({ zone, isSelected }, ref) {
   const { t } = useTranslation();
-  const { selectVentZone, deleteVentZone, updateVentZoneName, setToolMode, deflectors } = useStore();
+  const { selectVentZone, deleteVentZone, updateVentZoneName, updateVentZoneElevation, setToolMode, deflectors } = useStore();
   const [editingName, setEditingName] = useState(false);
   const [nameValue, setNameValue] = useState(zone.name);
 
@@ -89,6 +89,32 @@ const VentZoneCard = forwardRef<HTMLDivElement, Props>(function VentZoneCard({ z
             <Trash2 />
           </button>
         </div>
+      </div>
+
+      <div className="setting-row">
+        <label>{t('ventZoneCard.floorElevation')}</label>
+        <input
+          type="number"
+          step={10}
+          value={zone.floorElevationMm}
+          onChange={(event) => updateVentZoneElevation(zone.id, { floorElevationMm: Number(event.target.value) })}
+          onClick={(event) => event.stopPropagation()}
+          style={{ width: '70px' }}
+        />
+        <span>mm</span>
+      </div>
+      <div className="setting-row">
+        <label>{t('ventZoneCard.ceilingHeight')}</label>
+        <input
+          type="number"
+          min={1}
+          step={10}
+          value={zone.ceilingHeightMm}
+          onChange={(event) => updateVentZoneElevation(zone.id, { ceilingHeightMm: Number(event.target.value) })}
+          onClick={(event) => event.stopPropagation()}
+          style={{ width: '70px' }}
+        />
+        <span>mm</span>
       </div>
 
       <p className="info" style={{ fontSize: '0.75rem' }}>

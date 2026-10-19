@@ -42,6 +42,7 @@ export default function ZoneCard({ zone, isSelected, maxCircuitLengthM }: Props)
     updateZoneConnectionCorner,
     updateZoneStartDirection,
     updateZoneName,
+    updateZoneElevation,
     setToolMode,
     resetSpiralOverride,
   } = useStore();
@@ -221,6 +222,37 @@ export default function ZoneCard({ zone, isSelected, maxCircuitLengthM }: Props)
               {t(option.labelKey)}
             </button>
           ))}
+        </div>
+      </div>
+
+      <div className="zone-spacing">
+        <label>{t('zoneCard.floorElevation')}</label>
+        <div className="spacing-presets">
+          <input
+            type="number"
+            step={10}
+            value={zone.floorElevationMm}
+            onChange={(event) => updateZoneElevation(zone.id, { floorElevationMm: Number(event.target.value) })}
+            onClick={(event) => event.stopPropagation()}
+            style={{ width: '70px' }}
+          />
+          <span>mm</span>
+        </div>
+      </div>
+
+      <div className="zone-spacing">
+        <label>{t('zoneCard.ceilingHeight')}</label>
+        <div className="spacing-presets">
+          <input
+            type="number"
+            min={1}
+            step={10}
+            value={zone.ceilingHeightMm}
+            onChange={(event) => updateZoneElevation(zone.id, { ceilingHeightMm: Number(event.target.value) })}
+            onClick={(event) => event.stopPropagation()}
+            style={{ width: '70px' }}
+          />
+          <span>mm</span>
         </div>
       </div>
 

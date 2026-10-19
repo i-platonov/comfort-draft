@@ -9,7 +9,8 @@
     "heating": "Heizung",
     "ventilation": "Lüftung",
     "plumbing": "Sanitär",
-    "electrical": "Elektro"
+    "electrical": "Elektro",
+    "tiles": "Fliesen"
   },
   "tabs": {
     "setup": "Einrichtung",
@@ -17,7 +18,8 @@
     "heat": "Wärme",
     "vent": "Lüftung",
     "plumbing": "Sanitär",
-    "electrical": "Elektro"
+    "electrical": "Elektro",
+    "tiles": "Fliesen"
   },
   "toolbar": {
     "select": "Auswählen",
@@ -38,8 +40,7 @@
     "addLight": "Leuchte hinzufügen",
     "addSwitch": "Schalter hinzufügen",
     "addSocket": "Steckdose hinzufügen",
-    "addMainUnit": "Verteilungstafel hinzufügen",
-    "routeCircuitWire": "Leitung verlegen"
+    "addMainUnit": "Verteilungstafel hinzufügen"
   },
   "toolHints": {
     "drawZone": "Klicken, um Punkte hinzuzufügen. Doppelklick oder Enter zum Schließen.",
@@ -64,9 +65,7 @@
     "placeLight": "Klicken, um eine Leuchte zu platzieren. Bleibt aktiv, sodass mehrere hintereinander platziert werden können.",
     "placeSwitch": "Klicken, um einen Schalter zu platzieren. Bleibt aktiv, sodass mehrere hintereinander platziert werden können.",
     "placeSocket": "Klicken, um eine Steckdose zu platzieren. Bleibt aktiv, sodass mehrere hintereinander platziert werden können.",
-    "placeMainUnit": "Klicken, um das elektrische Hauptgerät (Sicherungskasten) zu platzieren.",
-    "routeCircuitWireIdle": "Auf ein Gerät klicken, um die Leitung dieses Stromkreises zu verlegen.",
-    "routeCircuitWireActive": "Leitung wird gezeichnet — klicken, um Wegpunkte hinzuzufügen (90°-Winkel), Shift für freie Platzierung halten, auf Gerät klicken, um zu verbinden. Esc zum Abbrechen."
+    "placeMainUnit": "Klicken, um das elektrische Hauptgerät (Sicherungskasten) zu platzieren."
   },
   "topToolbar": {
     "manifoldsPlaced_one": "{{count}} Verteiler platziert",
@@ -80,7 +79,9 @@
     "electricalCircuitsPlaced_one": "{{count}} Stromkreis",
     "electricalCircuitsPlaced_other": "{{count}} Stromkreise",
     "electricalDevicesPlaced_one": "{{count}} Gerät platziert",
-    "electricalDevicesPlaced_other": "{{count}} Geräte platziert"
+    "electricalDevicesPlaced_other": "{{count}} Geräte platziert",
+    "tileZonesPlaced_one": "{{count}} Fliesenzone",
+    "tileZonesPlaced_other": "{{count}} Fliesenzonen"
   },
   "sidePanel": {
     "appTitle": "Comfort Draft",
@@ -108,6 +109,30 @@
       "doneMovingPlan": "Verschieben beenden",
       "clearBackground": "Hintergrund entfernen"
     },
+    "floorPlanExtraction": {
+      "title": "Wände & Öffnungen extrahieren",
+      "description": "Nutzt eine Bild-KI, um Wände, Türen und Fenster aus dem hochgeladenen Bild als bearbeitbare Formen zu erkennen. Ihr API-Schlüssel wird direkt vom Browser an den Anbieter gesendet – er wird nirgendwo außer auf diesem Gerät gespeichert. Gemini hat eine kostenlose Stufe unter aistudio.google.com; Claude und OpenAI sind kostenpflichtig.",
+      "providerLabel": "Bildmodell",
+      "providerOpenAi": "GPT-4o mini (OpenAI)",
+      "providerClaude": "Claude Haiku (Anthropic)",
+      "providerGemini": "Gemini Flash (Google)",
+      "apiKeyLabel": "API-Schlüssel",
+      "apiKeyPlaceholder": "Gemini-API-Schlüssel einfügen",
+      "needsImage": "Zuerst ein Rasterbild importieren – die Erkennung funktioniert nicht bei einem DXF-Plan.",
+      "extract": "Wände & Öffnungen extrahieren",
+      "extracting": "Wird extrahiert…",
+      "summary": "{{walls}} Wände, {{openings}} Öffnungen",
+      "clear": "Erkannte Geometrie löschen",
+      "wallThickness": "Wanddicke",
+      "door": "Tür",
+      "window": "Fenster",
+      "manualTitle": "Von Hand zeichnen & bearbeiten",
+      "drawWall": "Wand zeichnen",
+      "doneDrawingWall": "Wandzeichnen beenden",
+      "drawWallHint": "Klicken, um eine Wand zu beginnen, erneut klicken, um sie abzuschließen. Setzt an diesem Punkt fort, sodass eine Folge verbundener Wände nur einen Klick pro Ecke braucht – Esc oder die Schaltfläche oben beendet den Modus.",
+      "addDoor": "Tür hinzufügen",
+      "addWindow": "Fenster hinzufügen"
+    },
     "calibration": {
       "title": "Maßstab kalibrieren",
       "description": "Die Zeichnung ist in Millimetern, Zonen sind daher bereits maßstabsgetreu. Die Kalibrierung skaliert den importierten Grundriss passend dazu — messen Sie zwei Punkte auf dem Plan und geben Sie deren tatsächlichen Abstand an.",
@@ -130,7 +155,8 @@
       "coldDiameter": "Kaltwasserleitung:",
       "hotDiameter": "Warmwasserleitung:",
       "hotReturnDiameter": "Zirkulationsleitung:",
-      "drainDiameter": "Abwasserleitung:"
+      "drainDiameter": "Abwasserleitung:",
+      "resetDeviceHeights": "Alle Gerätehöhen auf Standard zurücksetzen"
     },
     "manifolds": {
       "title": "Verteiler",
@@ -190,6 +216,8 @@
     "flowRate": "Durchflussrate:",
     "inletOutlet": "Ein-/Auslass:",
     "start": "Start:",
+    "floorElevation": "Bodenhöhe:",
+    "ceilingHeight": "Deckenhöhe:",
     "areaSummary": "{{area}} m² · Spirale {{spiral}}m · Anschlussleitung {{leader}}m",
     "spiralRunningHorizontal": "Spirale verläuft ab dem Verteiler horizontal",
     "spiralRunningVertical": "Spirale verläuft ab dem Verteiler vertikal",
@@ -233,6 +261,8 @@
   "ventZoneCard": {
     "editBoundary": "Grenze bearbeiten",
     "deleteZone": "Zone löschen",
+    "floorElevation": "Bodenhöhe:",
+    "ceilingHeight": "Deckenhöhe:",
     "noDeflectorsInside": "keine Luftauslässe innerhalb",
     "deflectorsInside_one": "{{count}} Luftauslass innerhalb",
     "deflectorsInside_other": "{{count}} Luftauslässe innerhalb",
@@ -305,21 +335,25 @@
   },
   "electricalCircuitCard": {
     "color": "Farbe:",
-    "routeWire": "Leitung für diesen Stromkreis verlegen",
     "deleteCircuit": "Stromkreis löschen",
     "noDevices": "Keine Geräte verbunden",
     "devicesConnected_one": "{{count}} Gerät",
     "devicesConnected_other": "{{count}} Geräte",
     "wires_one": "{{count}} Leitung",
-    "wires_other": "{{count}} Leitungen",
-    "wireLabel": "Leitung {{index}}",
-    "deleteWire": "Leitung löschen"
+    "wires_other": "{{count}} Leitungen"
+  },
+  "electricalViewportControls": {
+    "showWires": "Leitungen anzeigen",
+    "hideWires": "Leitungen ausblenden",
+    "autoWire": "Automatisch verdrahten",
+    "autoWireTitle": "Schalter mit Leuchten, Hauptschalter mit Nebenschaltern und Steckdosen im selben Stromkreis verbinden"
   },
   "electricalDeviceCard": {
     "kindLight": "Leuchte",
     "kindSwitch": "Schalter",
     "kindSocket": "Steckdose",
     "kindMainUnit": "Verteilungstafel",
+    "heightFromFloor": "Höhe ab Boden:",
     "rotation": "Drehung:",
     "circuit": "Stromkreis:",
     "noCircuit": "Kein Stromkreis",
@@ -333,5 +367,22 @@
     "socketCount": "Steckdosen:",
     "rotate": "90° drehen",
     "deleteDevice": "Gerät löschen"
+  },
+  "tileZonesTab": {
+    "empty": "Zeichnen Sie eine Polygon- oder Rechteckzone, um darin ein Fliesenraster anzulegen."
+  },
+  "tileZoneCard": {
+    "editBoundary": "Umriss bearbeiten",
+    "deleteZone": "Zone löschen",
+    "layout": "Verlegemuster:",
+    "layoutGrid": "Raster",
+    "layoutBrick": "Ziegelverband",
+    "brickOffset": "Versatz:",
+    "tileWidth": "Fliesenbreite:",
+    "tileLength": "Fliesenlänge:",
+    "grout": "Fuge:",
+    "gridHint": "Raster auf der Zeichenfläche ziehen, um es zu verschieben, oder am Griff ziehen, um es zu drehen.",
+    "floorElevation": "Bodenhöhe:",
+    "ceilingHeight": "Deckenhöhe:"
   }
 }

@@ -122,6 +122,12 @@ export const canvas = {
   electricalSocketStroke: palette.blue700,
   /** Unassigned device border (no circuit yet). */
   electricalUnassigned: palette.slate400,
+  /** The wire-delete icon hovering above a wire — a clear "remove" red, distinct from any circuit colour. */
+  electricalWireDeleteFill: palette.red500,
+  electricalWireDeleteIcon: palette.white,
+
+  /** Tile grout lines — neutral, so the grid reads as structure rather than another coloured zone. */
+  tileGridLine: palette.slate600,
 } as const;
 
 /** Zone colours, cycled as zones are added. Mid-weight hues, all legible on white. */

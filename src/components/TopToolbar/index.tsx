@@ -9,7 +9,6 @@ function useToolHint(): string | null {
   const routing = useStore((state) => state.routing);
   const ductRouting = useStore((state) => state.ductRouting);
   const plumbingRouting = useStore((state) => state.plumbingRouting);
-  const electricalRouting = useStore((state) => state.electricalRouting);
 
   switch (toolMode) {
     case 'drawZone':
@@ -59,8 +58,12 @@ function useToolHint(): string | null {
       return t('toolHints.placeSocket');
     case 'placeMainUnit':
       return t('toolHints.placeMainUnit');
-    case 'routeCircuitWire':
-      return electricalRouting ? t('toolHints.routeCircuitWireActive') : t('toolHints.routeCircuitWireIdle');
+    case 'drawTileZone':
+      return t('toolHints.drawZone');
+    case 'drawTileRect':
+      return t('toolHints.drawRect');
+    case 'editTileZoneBoundary':
+      return t('toolHints.editVentZoneBoundary');
     default:
       return null;
   }
@@ -74,6 +77,7 @@ export default function TopToolbar() {
   const sewerConnectionCount = useStore((state) => state.sewerConnections.length);
   const electricalCircuitCount = useStore((state) => state.electricalCircuits.length);
   const electricalDeviceCount = useStore((state) => state.electricalDevices.length);
+  const tileZoneCount = useStore((state) => state.tileZones.length);
   const designMode = useStore((state) => state.designMode);
   const hint = useToolHint();
 
@@ -110,6 +114,11 @@ export default function TopToolbar() {
         {designMode === 'electrical' && electricalDeviceCount > 0 && (
           <span className="toolbar-hint success">
             <Check /> {t('topToolbar.electricalDevicesPlaced', { count: electricalDeviceCount })}
+          </span>
+        )}
+        {designMode === 'tiles' && tileZoneCount > 0 && (
+          <span className="toolbar-hint success">
+            <Check /> {t('topToolbar.tileZonesPlaced', { count: tileZoneCount })}
           </span>
         )}
       </div>

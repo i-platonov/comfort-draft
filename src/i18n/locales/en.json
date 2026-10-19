@@ -9,7 +9,8 @@
     "heating": "Heating",
     "ventilation": "Ventilation",
     "plumbing": "Plumbing",
-    "electrical": "Electrical"
+    "electrical": "Electrical",
+    "tiles": "Tiles"
   },
   "tabs": {
     "setup": "Setup",
@@ -17,7 +18,8 @@
     "heat": "Heat",
     "vent": "Vent",
     "plumbing": "Plumbing",
-    "electrical": "Electrical"
+    "electrical": "Electrical",
+    "tiles": "Tiles"
   },
   "toolbar": {
     "select": "Select",
@@ -38,8 +40,7 @@
     "addLight": "Add Light",
     "addSwitch": "Add Switch",
     "addSocket": "Add Socket",
-    "addMainUnit": "Add Distribution Board",
-    "routeCircuitWire": "Route Wire"
+    "addMainUnit": "Add Distribution Board"
   },
   "toolHints": {
     "drawZone": "Click to add points. Double-click or Enter to close.",
@@ -64,9 +65,7 @@
     "placeLight": "Click to place a light fixture. Stays active, so you can place several in a row.",
     "placeSwitch": "Click to place a switch. Stays active, so you can place several in a row.",
     "placeSocket": "Click to place a socket. Stays active, so you can place several in a row.",
-    "placeMainUnit": "Click to place the main electrical unit (breaker box).",
-    "routeCircuitWireIdle": "Click a device to start routing this circuit's wire.",
-    "routeCircuitWireActive": "Drawing wire — click to add waypoints (90° angles), hold Shift for free placement, click device to connect. Esc to cancel."
+    "placeMainUnit": "Click to place the main electrical unit (breaker box)."
   },
   "topToolbar": {
     "manifoldsPlaced_one": "{{count}} manifold placed",
@@ -80,7 +79,9 @@
     "electricalCircuitsPlaced_one": "{{count}} circuit",
     "electricalCircuitsPlaced_other": "{{count}} circuits",
     "electricalDevicesPlaced_one": "{{count}} device placed",
-    "electricalDevicesPlaced_other": "{{count}} devices placed"
+    "electricalDevicesPlaced_other": "{{count}} devices placed",
+    "tileZonesPlaced_one": "{{count}} tile zone",
+    "tileZonesPlaced_other": "{{count}} tile zones"
   },
   "sidePanel": {
     "appTitle": "Comfort Draft",
@@ -108,6 +109,30 @@
       "doneMovingPlan": "Done moving plan",
       "clearBackground": "Clear background"
     },
+    "floorPlanExtraction": {
+      "title": "Extract Walls & Openings",
+      "description": "Uses a vision AI to trace walls, doors and windows from the uploaded image into editable shapes. Your API key is sent straight from your browser to the provider — it isn't stored anywhere but this device. Gemini has a free tier at aistudio.google.com; Claude and OpenAI are pay-per-use.",
+      "providerLabel": "Vision model",
+      "providerOpenAi": "GPT-4o mini (OpenAI)",
+      "providerClaude": "Claude Haiku (Anthropic)",
+      "providerGemini": "Gemini Flash (Google)",
+      "apiKeyLabel": "API key",
+      "apiKeyPlaceholder": "Paste your Gemini API key",
+      "needsImage": "Import a raster image first — extraction doesn't work on a DXF plan.",
+      "extract": "Extract walls & openings",
+      "extracting": "Extracting…",
+      "summary": "{{walls}} walls, {{openings}} openings",
+      "clear": "Clear extracted geometry",
+      "wallThickness": "Wall thickness",
+      "door": "Door",
+      "window": "Window",
+      "manualTitle": "Draw & Edit by Hand",
+      "drawWall": "Draw wall",
+      "doneDrawingWall": "Done drawing walls",
+      "drawWallHint": "Click to start a wall, click again to finish it. Keeps going from that point so a run of connected walls is one click per corner — press Esc or the button above to stop.",
+      "addDoor": "Add door",
+      "addWindow": "Add window"
+    },
     "calibration": {
       "title": "Scale Calibration",
       "description": "The drawing is in millimetres, so zones are already true to size. Calibrating resizes the imported plan to match them — measure two points on the plan and give their real distance.",
@@ -130,7 +155,8 @@
       "coldDiameter": "Cold water pipe:",
       "hotDiameter": "Hot water pipe:",
       "hotReturnDiameter": "Hot water return pipe:",
-      "drainDiameter": "Drain pipe:"
+      "drainDiameter": "Drain pipe:",
+      "resetDeviceHeights": "Reset all device heights to defaults"
     },
     "manifolds": {
       "title": "Manifolds",
@@ -190,6 +216,8 @@
     "flowRate": "Flow rate:",
     "inletOutlet": "Inlet/outlet:",
     "start": "Start:",
+    "floorElevation": "Floor elevation:",
+    "ceilingHeight": "Ceiling height:",
     "areaSummary": "{{area}} m² · spiral {{spiral}}m · leader {{leader}}m",
     "spiralRunningHorizontal": "Spiral leaves the manifold running horizontal",
     "spiralRunningVertical": "Spiral leaves the manifold running vertical",
@@ -233,6 +261,8 @@
   "ventZoneCard": {
     "editBoundary": "Edit boundary",
     "deleteZone": "Delete zone",
+    "floorElevation": "Floor elevation:",
+    "ceilingHeight": "Ceiling height:",
     "noDeflectorsInside": "no deflectors inside",
     "deflectorsInside_one": "{{count}} deflector inside",
     "deflectorsInside_other": "{{count}} deflectors inside",
@@ -305,21 +335,25 @@
   },
   "electricalCircuitCard": {
     "color": "Color:",
-    "routeWire": "Route wire for this circuit",
     "deleteCircuit": "Delete circuit",
     "noDevices": "No devices connected",
     "devicesConnected_one": "{{count}} device",
     "devicesConnected_other": "{{count}} devices",
     "wires_one": "{{count}} wire",
-    "wires_other": "{{count}} wires",
-    "wireLabel": "Wire {{index}}",
-    "deleteWire": "Delete wire"
+    "wires_other": "{{count}} wires"
+  },
+  "electricalViewportControls": {
+    "showWires": "Show wires",
+    "hideWires": "Hide wires",
+    "autoWire": "Auto-wire circuits",
+    "autoWireTitle": "Connect switches to lights, master to slave switches, and sockets on the same circuit"
   },
   "electricalDeviceCard": {
     "kindLight": "Light",
     "kindSwitch": "Switch",
     "kindSocket": "Socket",
     "kindMainUnit": "Distribution Board",
+    "heightFromFloor": "Height from floor:",
     "rotation": "Rotation:",
     "circuit": "Circuit:",
     "noCircuit": "No circuit",
@@ -333,5 +367,22 @@
     "socketCount": "Sockets:",
     "rotate": "Rotate 90°",
     "deleteDevice": "Delete device"
+  },
+  "tileZonesTab": {
+    "empty": "Draw a polygon or rectangle zone to lay a tile grid inside it."
+  },
+  "tileZoneCard": {
+    "editBoundary": "Edit boundary",
+    "deleteZone": "Delete zone",
+    "layout": "Layout:",
+    "layoutGrid": "Grid",
+    "layoutBrick": "Brick",
+    "brickOffset": "Brick offset:",
+    "tileWidth": "Tile width:",
+    "tileLength": "Tile length:",
+    "grout": "Grout:",
+    "gridHint": "Drag the grid on the canvas to move it, or drag its handle to rotate it.",
+    "floorElevation": "Floor elevation:",
+    "ceilingHeight": "Ceiling height:"
   }
 }

@@ -362,6 +362,21 @@ input {
   color: var(--danger);
 }
 
+.canvas-viewport {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+
+.electrical-viewport-controls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+  display: flex;
+  gap: 6px;
+}
+
 .top-toolbar-tools {
   display: flex;
   align-items: center;
@@ -476,6 +491,25 @@ input {
   color: var(--text);
   border-radius: 4px;
   font-size: 12px;
+}
+
+/*
+ * A native <select>'s intrinsic width is its longest option's text — with flex:1 alone
+ * (no min-width) a flex item never shrinks below that, so a long option label pushes the
+ * whole row past the sidebar's edge. min-width: 0 lets it shrink to the row instead, and
+ * text-overflow trims the closed control's own label (the open dropdown is unaffected).
+ */
+.setting-row select {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  border-radius: 4px;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .setting-row input:focus,
@@ -765,4 +799,13 @@ input {
   font-size: 13px;
   font-weight: 600;
   color: var(--accent);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }

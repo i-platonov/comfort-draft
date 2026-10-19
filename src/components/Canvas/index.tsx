@@ -26,11 +26,12 @@ import VentLayer from './VentLayer';
 import VentZoneLayer from './VentZoneLayer';
 import PlumbingLayer from './PlumbingLayer';
 import ElectricalLayer from './ElectricalLayer';
+import TileLayer from './TileLayer';
+import WallLayer from './WallLayer';
 import { canvas } from '../../theme';
 import { getDuctIncomingDirection, snapFirstDuctPoint } from '../../geometry/ductRouting';
 import { DUCT_CORNER_RADIUS_MM, generateZigzagPath } from '../../geometry/zigzag';
 import { findPlumbingConnectionHit } from '../../geometry/plumbingRouting';
-import type { Point } from '../../types';
 
 const PANEL_WIDTH = 320;
 const TOP_TOOLBAR_HEIGHT = 44;
@@ -92,7 +93,13 @@ export default function Canvas() {
     plumbingRouting,
     electricalDevices,
     electricalCircuits,
-    electricalRouting,
+    tileZones,
+    selectedTileZoneId,
+    walls,
+    openings,
+    selectedWallId,
+    selectedOpeningId,
+    drawWallStart,
     toolMode,
     drawingPoints,
     drawRectStart,
@@ -105,9 +112,13 @@ export default function Canvas() {
     addDrawingPoint,
     closeZone,
     closeVentZone,
+    closeTileZone,
     startDrawRect,
     finishDrawRect,
     finishDrawVentRect,
+    finishDrawTileRect,
+    startDrawWall,
+    finishDrawWall,
     addRoutePoint,
     placeManifoldAt,
     placeDeflectorAt,
@@ -118,10 +129,6 @@ export default function Canvas() {
     placeSewerConnectionAt,
     addPlumbingRoutePoint,
     placeElectricalDeviceAt,
-    addElectricalRoutePoint,
-    finishElectricalRouting,
-    startElectricalRouting,
-    assignDeviceToCircuit,
     addCalibrationPoint,
     addMeasurePoint,
     setStageTransform,
@@ -178,20 +185,32 @@ export default function Canvas() {
     const position = getPointerPos();
     if (!position) return;
 
-    if (toolMode === 'drawZone' || toolMode === 'drawVentZone') {
+    if (toolMode === 'drawZone' || toolMode === 'drawVentZone' || toolMode === 'drawTileZone') {
       addDrawingPoint(position);
       return;
     }
 
-    if (toolMode === 'drawRect' || toolMode === 'drawVentRect') {
+    if (toolMode === 'drawRect' || toolMode === 'drawVentRect' || toolMode === 'drawTileRect') {
       if (!drawRectStart) {
         startDrawRect(position);
       } else if (toolMode === 'drawVentRect') {
         finishDrawVentRect(position);
         setMousePos(null);
+      } else if (toolMode === 'drawTileRect') {
+        finishDrawTileRect(position);
+        setMousePos(null);
       } else {
         finishDrawRect(position);
         setMousePos(null);
+      }
+      return;
+    }
+
+    if (toolMode === 'drawWall') {
+      if (!drawWallStart) {
+        startDrawWall(position);
+      } else {
+        finishDrawWall(position);
       }
       return;
     }
@@ -277,53 +296,6 @@ export default function Canvas() {
       return;
     }
 
-    if (toolMode === 'routeCircuitWire') {
-      if (electricalRouting) {
-        // Check if clicking near a device
-        const SNAP_RADIUS_MM = 150;
-        const clickedDevice = electricalDevices.find((d) => {
-          const dx = position.x - d.position.x;
-          const dy = position.y - d.position.y;
-          return Math.sqrt(dx * dx + dy * dy) < SNAP_RADIUS_MM;
-        });
-
-        if (clickedDevice) {
-          // If clicking on the starting device (distribution board), finish the routing
-          if (clickedDevice.id === electricalRouting.fromDeviceId) {
-            // Add the device position as the final point, then finish.
-            addElectricalRoutePoint(clickedDevice.position, !isShiftHeld);
-            finishElectricalRouting(clickedDevice.id);
-            return;
-          }
-
-          // Otherwise, add the device to the circuit and finish the current wire segment
-          // Auto-assign to the routing circuit if not already assigned.
-          if (clickedDevice.circuitId !== electricalRouting.circuitId) {
-            assignDeviceToCircuit(clickedDevice.id, electricalRouting.circuitId);
-          }
-          
-          // Ensure we have at least one point before adding the destination
-          // If no waypoints were added, add the starting device position as the first point
-          if (electricalRouting.points.length === 0 && electricalRouting.fromDeviceId) {
-            const fromDevice = electricalDevices.find((d) => d.id === electricalRouting.fromDeviceId);
-            if (fromDevice) {
-              addElectricalRoutePoint(fromDevice.position, false);
-            }
-          }
-          
-          // Add the device position as the final point and finish the current wire segment
-          addElectricalRoutePoint(clickedDevice.position, !isShiftHeld);
-          finishElectricalRouting(clickedDevice.id);
-          // Start a new routing session from this device
-          startElectricalRouting(electricalRouting.circuitId, clickedDevice.id);
-          return;
-        }
-        // Clicking empty space adds a waypoint with 90-degree snapping unless Shift is held.
-        addElectricalRoutePoint(position, !isShiftHeld);
-      }
-      return;
-    }
-
     if (toolMode === 'measure') {
       addMeasurePoint(position);
       return;
@@ -339,7 +311,8 @@ export default function Canvas() {
       toolMode === 'select' ||
       toolMode === 'editBoundary' ||
       toolMode === 'editSpiral' ||
-      toolMode === 'editVentZoneBoundary'
+      toolMode === 'editVentZoneBoundary' ||
+      toolMode === 'editTileZoneBoundary'
     ) {
       selectZone(null);
       selectManifold(null);
@@ -349,7 +322,12 @@ export default function Canvas() {
       selectWaterSource(null);
       selectSewerConnection(null);
       selectFixture(null);
-      if (toolMode === 'editBoundary' || toolMode === 'editSpiral' || toolMode === 'editVentZoneBoundary') {
+      if (
+        toolMode === 'editBoundary' ||
+        toolMode === 'editSpiral' ||
+        toolMode === 'editVentZoneBoundary' ||
+        toolMode === 'editTileZoneBoundary'
+      ) {
         setToolMode('select');
       }
     }
@@ -359,15 +337,16 @@ export default function Canvas() {
     addDuctRoutePoint,
     addMeasurePoint,
     addPlumbingRoutePoint,
-    addElectricalRoutePoint,
-    finishElectricalRouting,
-    assignDeviceToCircuit,
     addRoutePoint,
     calibration.active,
     drawRectStart,
+    drawWallStart,
     ductRouting,
     finishDrawRect,
     finishDrawVentRect,
+    finishDrawTileRect,
+    finishDrawWall,
+    startDrawWall,
     getPointerPos,
     isShiftHeld,
     placeManifoldAt,
@@ -377,9 +356,6 @@ export default function Canvas() {
     placeWaterSourceAt,
     placeSewerConnectionAt,
     placeElectricalDeviceAt,
-    electricalCircuits,
-    electricalDevices,
-    electricalRouting,
     plumbingRouting,
     routing,
     selectZone,
@@ -402,7 +378,10 @@ export default function Canvas() {
     if (toolMode === 'drawVentZone') {
       closeVentZone();
     }
-  }, [closeVentZone, closeZone, toolMode]);
+    if (toolMode === 'drawTileZone') {
+      closeTileZone();
+    }
+  }, [closeTileZone, closeVentZone, closeZone, toolMode]);
 
   // Background panning is a press-drag-release on the stage itself rather than a draggable
   // Konva node: a DXF's thin lines are near-impossible to grab, so the whole canvas is the
@@ -426,7 +405,12 @@ export default function Canvas() {
       }
       return;
     }
-    if ((toolMode === 'drawRect' || toolMode === 'drawVentRect') && drawRectStart) {
+    if ((toolMode === 'drawRect' || toolMode === 'drawVentRect' || toolMode === 'drawTileRect') && drawRectStart) {
+      const pos = getPointerPos();
+      if (pos) setMousePos(pos);
+      return;
+    }
+    if (toolMode === 'drawWall' && drawWallStart) {
       const pos = getPointerPos();
       if (pos) setMousePos(pos);
       return;
@@ -452,17 +436,22 @@ export default function Canvas() {
       if (pos) setMousePos(pos);
       return;
     }
-    if (toolMode === 'routeCircuitWire' && electricalRouting) {
-      const pos = getPointerPos();
-      if (pos) setMousePos(pos);
-      return;
-    }
     // While the tape's far end is unplaced, follow the pointer so the reading is live.
     if (toolMode === 'measure' && measurement.start && !measurement.end) {
       const pos = getPointerPos();
       if (pos) setMousePos(pos);
     }
-  }, [drawRectStart, ductRouting, electricalRouting, getPointerPos, measurement, moveBackground, plumbingRouting, routing, toolMode]);
+  }, [
+    drawRectStart,
+    drawWallStart,
+    ductRouting,
+    getPointerPos,
+    measurement,
+    moveBackground,
+    plumbingRouting,
+    routing,
+    toolMode,
+  ]);
 
   const handleWheel = useCallback(
     (event: Konva.KonvaEventObject<WheelEvent>) => {
@@ -520,7 +509,9 @@ export default function Canvas() {
     toolMode === 'placeSwitch' ||
     toolMode === 'placeSocket' ||
     toolMode === 'placeMainUnit' ||
-    toolMode === 'routeCircuitWire'
+    toolMode === 'drawTileZone' ||
+    toolMode === 'drawTileRect' ||
+    toolMode === 'drawWall'
       ? 'crosshair'
       : toolMode === 'panBackground'
         ? 'grab'
@@ -649,66 +640,11 @@ export default function Canvas() {
     return hit ? hit.point : null;
   })();
 
-  // Live preview of an electrical wire run while routing — shows all waypoints and the current segment
-  const electricalRoutePreview = (() => {
-    if (!electricalRouting || !mousePos) return null;
-    const circuit = electricalCircuits.find((c) => c.id === electricalRouting.circuitId);
-    if (!circuit) return null;
-
-    // Build the full path: starting device position (if any) + all waypoints + current mouse position
-    const path: Point[] = [];
-    
-    // Add starting device position if we have one
-    if (electricalRouting.fromDeviceId) {
-      const fromDevice = electricalDevices.find((d) => d.id === electricalRouting.fromDeviceId);
-      if (fromDevice) {
-        path.push(fromDevice.position);
-      }
-    }
-    
-    // Add all stored waypoints
-    path.push(...electricalRouting.points);
-    
-    // Add current mouse position (with snapping if applicable)
-    let endPoint = mousePos;
-    let snappedDeviceId: string | null = null;
-    
-    // Snapping: if the mouse is near another device in the same circuit, snap to it
-    const SNAP_RADIUS_MM = 150;
-    const circuitDevices = electricalDevices.filter((d) => d.circuitId === circuit.id);
-    for (const device of circuitDevices) {
-      const dx = mousePos.x - device.position.x;
-      const dy = mousePos.y - device.position.y;
-      if (Math.sqrt(dx * dx + dy * dy) < SNAP_RADIUS_MM) {
-        endPoint = device.position;
-        snappedDeviceId = device.id;
-        break;
-      }
-    }
-
-    // Apply 90-degree snapping unless Shift is held
-    if (!isShiftHeld && !snappedDeviceId && path.length > 0) {
-      const anchor = path[path.length - 1];
-      const dx = Math.abs(mousePos.x - anchor.x);
-      const dy = Math.abs(mousePos.y - anchor.y);
-
-      if (dx > dy) {
-        // Horizontal segment - keep X, snap Y to anchor
-        endPoint = { x: mousePos.x, y: anchor.y };
-      } else {
-        // Vertical segment - keep Y, snap X to anchor
-        endPoint = { x: anchor.x, y: mousePos.y };
-      }
-    }
-    
-    path.push(endPoint);
-
-    return { path, color: circuit.color, snappedDeviceId };
-  })();
-
-  // Rectangle preview while in drawRect (or its ventilation counterpart) mode
+  // Rectangle preview while in drawRect (or its ventilation/tiling counterparts) mode
   const rectPreview =
-    (toolMode === 'drawRect' || toolMode === 'drawVentRect') && drawRectStart && mousePos
+    (toolMode === 'drawRect' || toolMode === 'drawVentRect' || toolMode === 'drawTileRect') &&
+    drawRectStart &&
+    mousePos
       ? {
           x: Math.min(drawRectStart.x, mousePos.x),
           y: Math.min(drawRectStart.y, mousePos.y),
@@ -800,11 +736,37 @@ export default function Canvas() {
           pxPerMm={pxPerMm}
         />
       )}
+      {designMode === 'tiles' && (
+        <TileLayer
+          zones={tileZones}
+          selectedZoneId={selectedTileZoneId}
+          toolMode={toolMode}
+          pxPerMm={pxPerMm}
+        />
+      )}
+      {/*
+        Rendered after every workspace layer (heating/vent/plumbing/electrical/tiles), not
+        before: a zone's (or vent zone's, or tile zone's) polygon is deliberately given a
+        `fill` — even a transparent one — so the whole shape stays clickable, and Konva hit-
+        tests layers top to bottom. Underneath those, a wall's endpoint handle or opening
+        marker sitting inside a zone's boundary (the common case — walls border rooms)
+        would be shadowed by the zone's fill and never receive the click at all.
+      */}
+      {walls.length > 0 && (
+        <WallLayer
+          walls={walls}
+          openings={openings}
+          selectedWallId={selectedWallId}
+          selectedOpeningId={selectedOpeningId}
+          pxPerMm={pxPerMm}
+        />
+      )}
+
       <MeasureLayer measurement={measurement} pointer={mousePos} pxPerMm={pxPerMm} />
 
       <Layer>
         {/* Free-polygon drawing preview */}
-        {(toolMode === 'drawZone' || toolMode === 'drawVentZone') && drawingPoints.length > 0 && (
+        {(toolMode === 'drawZone' || toolMode === 'drawVentZone' || toolMode === 'drawTileZone') && drawingPoints.length > 0 && (
           <>
             <Line
               points={drawingFlatPoints}
@@ -940,42 +902,6 @@ export default function Canvas() {
           </>
         )}
 
-        {/* Electrical wire-routing preview */}
-        {electricalRoutePreview && (
-          <>
-            <Line
-              points={electricalRoutePreview.path.flatMap((point) => [point.x, point.y])}
-              stroke={electricalRoutePreview.color}
-              strokeWidth={20}
-              lineCap="round"
-              lineJoin="round"
-              opacity={0.5}
-              listening={false}
-            />
-            {electricalRoutePreview.path.slice(0, -1).map((point, index) => (
-              <Circle
-                key={index}
-                x={point.x}
-                y={point.y}
-                radius={5}
-                fill={electricalRoutePreview.color}
-                listening={false}
-              />
-            ))}
-            {electricalRoutePreview.snappedDeviceId && (
-              <Circle
-                x={electricalRoutePreview.path[electricalRoutePreview.path.length - 1].x}
-                y={electricalRoutePreview.path[electricalRoutePreview.path.length - 1].y}
-                radius={screenPxToMm(10)}
-                stroke={electricalRoutePreview.color}
-                strokeWidth={2}
-                strokeScaleEnabled={false}
-                listening={false}
-              />
-            )}
-          </>
-        )}
-
         {/* Rectangle drawing preview */}
         {drawRectStart && (
           <Circle x={drawRectStart.x} y={drawRectStart.y} radius={5} fill={canvas.drawPreview} listening={false} />
@@ -1005,6 +931,20 @@ export default function Canvas() {
               />
             )}
           </>
+        )}
+
+        {/* Wall drawing preview */}
+        {drawWallStart && (
+          <Circle x={drawWallStart.x} y={drawWallStart.y} radius={5} fill={canvas.drawPreview} listening={false} />
+        )}
+        {drawWallStart && mousePos && (
+          <Line
+            points={[drawWallStart.x, drawWallStart.y, mousePos.x, mousePos.y]}
+            stroke={canvas.drawPreview}
+            strokeWidth={screenPxToMm(3)}
+            dash={[screenPxToMm(6), screenPxToMm(3)]}
+            listening={false}
+          />
         )}
 
         {/* Calibration overlay */}

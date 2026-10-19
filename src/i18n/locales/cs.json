@@ -9,7 +9,8 @@
     "heating": "Vytápění",
     "ventilation": "Větrání",
     "plumbing": "Sanitární",
-    "electrical": "Elektro"
+    "electrical": "Elektro",
+    "tiles": "Dlažba"
   },
   "tabs": {
     "setup": "Nastavení",
@@ -17,7 +18,8 @@
     "heat": "Teplo",
     "vent": "Větrání",
     "plumbing": "Sanitární",
-    "electrical": "Elektro"
+    "electrical": "Elektro",
+    "tiles": "Dlažba"
   },
   "toolbar": {
     "select": "Vybrat",
@@ -38,8 +40,7 @@
     "addLight": "Přidat svítidlo",
     "addSwitch": "Přidat vypínač",
     "addSocket": "Přidat zásuvku",
-    "addMainUnit": "Přidat rozváděč",
-    "routeCircuitWire": "Vést vodič"
+    "addMainUnit": "Přidat rozváděč"
   },
   "toolHints": {
     "drawZone": "Klikáním přidávejte body. Dvojklikem nebo klávesou Enter zónu uzavřete.",
@@ -64,9 +65,7 @@
     "placeLight": "Klikněte pro umístění svítidla. Nástroj zůstává aktivní, takže lze umístit několik za sebou.",
     "placeSwitch": "Klikněte pro umístění vypínače. Nástroj zůstává aktivní, takže lze umístit několik za sebou.",
     "placeSocket": "Klikněte pro umístění zásuvky. Nástroj zůstává aktivní, takže lze umístit několik za sebou.",
-    "placeMainUnit": "Klikněte pro umístění hlavního elektrického přístroje (rozváděč).",
-    "routeCircuitWireIdle": "Klikněte na zařízení a začněte vést vodič tohoto okruhu.",
-    "routeCircuitWireActive": "Kreslení vodiče — klikáním přidávejte průchozí body (90° úhly), držte Shift pro volné umístění, kliknutím na zařízení jej připojíte. Esc pro zrušení."
+    "placeMainUnit": "Klikněte pro umístění hlavního elektrického přístroje (rozváděč)."
   },
   "topToolbar": {
     "manifoldsPlaced_one": "{{count}} rozdělovač umístěn",
@@ -86,7 +85,10 @@
     "electricalCircuitsPlaced_other": "{{count}} okruhů",
     "electricalDevicesPlaced_one": "{{count}} zařízení umístěno",
     "electricalDevicesPlaced_few": "{{count}} zařízení umístěna",
-    "electricalDevicesPlaced_other": "{{count}} zařízení umístěno"
+    "electricalDevicesPlaced_other": "{{count}} zařízení umístěno",
+    "tileZonesPlaced_one": "{{count}} zóna dlažby",
+    "tileZonesPlaced_few": "{{count}} zóny dlažby",
+    "tileZonesPlaced_other": "{{count}} zón dlažby"
   },
   "sidePanel": {
     "appTitle": "Comfort Draft",
@@ -114,6 +116,30 @@
       "doneMovingPlan": "Ukončit posun",
       "clearBackground": "Odstranit podklad"
     },
+    "floorPlanExtraction": {
+      "title": "Extrahovat zdi a otvory",
+      "description": "Pomocí vizuální AI rozpozná zdi, dveře a okna z nahraného obrázku jako upravitelné tvary. Váš API klíč se posílá přímo z prohlížeče poskytovateli – nikde jinde než v tomto zařízení se neukládá. Gemini má bezplatnou úroveň na aistudio.google.com; Claude a OpenAI jsou placené.",
+      "providerLabel": "Vizuální model",
+      "providerOpenAi": "GPT-4o mini (OpenAI)",
+      "providerClaude": "Claude Haiku (Anthropic)",
+      "providerGemini": "Gemini Flash (Google)",
+      "apiKeyLabel": "API klíč",
+      "apiKeyPlaceholder": "Vložte API klíč Gemini",
+      "needsImage": "Nejprve importujte rastrový obrázek – extrakce nefunguje u DXF podkladu.",
+      "extract": "Extrahovat zdi a otvory",
+      "extracting": "Extrahuji…",
+      "summary": "{{walls}} zdí, {{openings}} otvorů",
+      "clear": "Smazat extrahovanou geometrii",
+      "wallThickness": "Tloušťka zdi",
+      "door": "Dveře",
+      "window": "Okno",
+      "manualTitle": "Kreslit a upravovat ručně",
+      "drawWall": "Kreslit zeď",
+      "doneDrawingWall": "Ukončit kreslení zdí",
+      "drawWallHint": "Klikněte pro začátek zdi, dalším kliknutím ji dokončíte. Pokračuje od tohoto bodu, takže řadu spojených zdí lze nakreslit jedním kliknutím na roh – Esc nebo tlačítko výše režim ukončí.",
+      "addDoor": "Přidat dveře",
+      "addWindow": "Přidat okno"
+    },
     "calibration": {
       "title": "Kalibrace měřítka",
       "description": "Výkres je v milimetrech, takže zóny už odpovídají skutečné velikosti. Kalibrace přeškáluje importovaný půdorys tak, aby jim odpovídal — změřte dva body na plánu a zadejte jejich skutečnou vzdálenost.",
@@ -136,7 +162,8 @@
       "coldDiameter": "Potrubí studené vody:",
       "hotDiameter": "Potrubí teplé vody:",
       "hotReturnDiameter": "Cirkulační potrubí:",
-      "drainDiameter": "Odpadní potrubí:"
+      "drainDiameter": "Odpadní potrubí:",
+      "resetDeviceHeights": "Obnovit výchozí výšky všech zařízení"
     },
     "manifolds": {
       "title": "Rozdělovače",
@@ -196,6 +223,8 @@
     "flowRate": "Průtok:",
     "inletOutlet": "Přívod/zpátečka:",
     "start": "Start:",
+    "floorElevation": "Výška podlahy:",
+    "ceilingHeight": "Výška stropu:",
     "areaSummary": "{{area}} m² · spirála {{spiral}} m · přípojka {{leader}} m",
     "spiralRunningHorizontal": "Spirála vychází z rozdělovače vodorovně",
     "spiralRunningVertical": "Spirála vychází z rozdělovače svisle",
@@ -241,6 +270,8 @@
   "ventZoneCard": {
     "editBoundary": "Upravit hranici",
     "deleteZone": "Odstranit zónu",
+    "floorElevation": "Výška podlahy:",
+    "ceilingHeight": "Výška stropu:",
     "noDeflectorsInside": "žádné vyústky uvnitř",
     "deflectorsInside_one": "{{count}} vyústka uvnitř",
     "deflectorsInside_few": "{{count}} vyústky uvnitř",
@@ -320,7 +351,6 @@
   },
   "electricalCircuitCard": {
     "color": "Barva:",
-    "routeWire": "Vést vodič pro tento okruh",
     "deleteCircuit": "Odstranit okruh",
     "noDevices": "Žádná připojená zařízení",
     "devicesConnected_one": "{{count}} zařízení",
@@ -328,15 +358,20 @@
     "devicesConnected_other": "{{count}} zařízení",
     "wires_one": "{{count}} vodič",
     "wires_few": "{{count}} vodiče",
-    "wires_other": "{{count}} vodičů",
-    "wireLabel": "Vodič {{index}}",
-    "deleteWire": "Smazat vodič"
+    "wires_other": "{{count}} vodičů"
+  },
+  "electricalViewportControls": {
+    "showWires": "Zobrazit vodiče",
+    "hideWires": "Skrýt vodiče",
+    "autoWire": "Automatické zapojení",
+    "autoWireTitle": "Propojit spínače se svítidly, hlavní spínače s podřízenými a zásuvky ve stejném okruhu"
   },
   "electricalDeviceCard": {
     "kindLight": "Svítidlo",
     "kindSwitch": "Vypínač",
     "kindSocket": "Zásuvka",
     "kindMainUnit": "Rozváděč",
+    "heightFromFloor": "Výška od podlahy:",
     "rotation": "Otočení:",
     "circuit": "Okruh:",
     "noCircuit": "Žádný okruh",
@@ -350,5 +385,22 @@
     "socketCount": "Zásuvky:",
     "rotate": "Otočit o 90°",
     "deleteDevice": "Odstranit zařízení"
+  },
+  "tileZonesTab": {
+    "empty": "Nakreslete polygonovou nebo obdélníkovou zónu a vložte do ní mřížku dlažby."
+  },
+  "tileZoneCard": {
+    "editBoundary": "Upravit obrys",
+    "deleteZone": "Odstranit zónu",
+    "layout": "Vzor:",
+    "layoutGrid": "Mřížka",
+    "layoutBrick": "Cihlová vazba",
+    "brickOffset": "Posun vazby:",
+    "tileWidth": "Šířka dlaždice:",
+    "tileLength": "Délka dlaždice:",
+    "grout": "Spára:",
+    "gridHint": "Tažením mřížky po plátně ji přesunete, tažením za úchyt ji otočíte.",
+    "floorElevation": "Výška podlahy:",
+    "ceilingHeight": "Výška stropu:"
   }
 }

@@ -1,6 +1,5 @@
 import {
     Box,
-    Cable,
     Droplet,
     Flame,
     Lightbulb,
@@ -57,7 +56,13 @@ const ELECTRICAL_TOOL_OPTIONS: ToolOption[] = [
   { mode: 'placeSwitch', labelKey: 'toolbar.addSwitch', Icon: ToggleLeft },
   { mode: 'placeSocket', labelKey: 'toolbar.addSocket', Icon: Plug },
   { mode: 'placeMainUnit', labelKey: 'toolbar.addMainUnit', Icon: Box },
-  { mode: 'routeCircuitWire', labelKey: 'toolbar.routeCircuitWire', Icon: Cable },
+  { mode: 'measure', labelKey: 'toolbar.measure', Icon: RulerDimensionLine },
+];
+
+const TILE_TOOL_OPTIONS: ToolOption[] = [
+  { mode: 'select', labelKey: 'toolbar.select', Icon: MousePointer2 },
+  { mode: 'drawTileZone', labelKey: 'toolbar.polygonZone', Icon: Waypoints },
+  { mode: 'drawTileRect', labelKey: 'toolbar.rectZone', Icon: RectangleHorizontal },
   { mode: 'measure', labelKey: 'toolbar.measure', Icon: RulerDimensionLine },
 ];
 
@@ -74,7 +79,9 @@ export default function Toolbar() {
         ? VENTILATION_TOOL_OPTIONS
         : designMode === 'plumbing'
           ? PLUMBING_TOOL_OPTIONS
-          : ELECTRICAL_TOOL_OPTIONS;
+          : designMode === 'electrical'
+            ? ELECTRICAL_TOOL_OPTIONS
+            : TILE_TOOL_OPTIONS;
 
   return (
     <div className="top-toolbar-tools">
