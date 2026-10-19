@@ -6,8 +6,14 @@ import {
   CalibrationState,
   DesignMode,
   DuctRoutingState,
+  ElectricalCircuit,
+  ElectricalDevice,
+  ElectricalDeviceKind,
+  ElectricalRoutingState,
+  ElectricalWire,
   LeaderRoutingState,
   Manifold,
+  SwitchType,
   MeasurementState,
   PlumbingConnectionTarget,
   PlumbingFixture,
@@ -173,6 +179,17 @@ interface StoreState {
   defaultHotDiameterMm: number;
   defaultHotReturnDiameterMm: number;
   defaultDrainDiameterMm: number;
+
+  /** Electrical devices placed on the plan — lights, switches, sockets, and the main unit. */
+  electricalDevices: ElectricalDevice[];
+  selectedElectricalDeviceId: string | null;
+  /** Incremented each time the selected device changes so the side panel can scroll it into view. */
+  electricalDeviceFocusNonce: number;
+  /** Electrical circuits — each groups one or more devices and holds the wire geometry. */
+  electricalCircuits: ElectricalCircuit[];
+  selectedElectricalCircuitId: string | null;
+  /** In-progress wire-routing session for one circuit, if any. */
+  electricalRouting: ElectricalRoutingState | null;
 
   calibration: CalibrationState;
   /** The tape measure's two ends, in mm; both null when nothing is being measured. */
@@ -432,6 +449,40 @@ interface StoreState {
     value: number,
     reflow: boolean,
   ) => void;
+
+  /** Place a new electrical device of the given kind at a clicked point. */
+  placeElectricalDeviceAt: (pt: Point, kind: ElectricalDeviceKind) => void;
+  deleteElectricalDevice: (id: string) => void;
+  selectElectricalDevice: (id: string | null) => void;
+  updateElectricalDeviceName: (id: string, name: string) => void;
+  updateElectricalDevicePosition: (id: string, pos: Point) => void;
+  updateElectricalDeviceRotation: (id: string, rotationDeg: number) => void;
+  assignDeviceToCircuit: (deviceId: string, circuitId: string | null) => void;
+  /** Set which switch controls a light. Also sets the light's circuit to match the switch's circuit. */
+  setLightControllingSwitch: (lightId: string, switchId: string | null) => void;
+  /** Set the socket count for a socket device. */
+  updateSocketCount: (deviceId: string, count: number) => void;
+  /** Set the switch type (master/slave) for a switch device. */
+  updateSwitchType: (deviceId: string, switchType: SwitchType) => void;
+  /** Set which master switch a slave switch belongs to. */
+  setMasterSwitch: (slaveSwitchId: string, masterSwitchId: string | null) => void;
+
+  addElectricalCircuit: () => void;
+  deleteElectricalCircuit: (id: string) => void;
+  selectElectricalCircuit: (id: string | null) => void;
+  updateElectricalCircuitName: (id: string, name: string) => void;
+  updateElectricalCircuitColor: (id: string, color: string) => void;
+
+  /** Begin drawing a wire for the given circuit — arms routeCircuitWire mode. `fromDeviceId` records the device the user clicked to start (if any). */
+  startElectricalRouting: (circuitId: string, fromDeviceId?: string | null) => void;
+  /** Add the next waypoint to the in-progress wire. `snapTo90` locks to horizontal/vertical segments. */
+  addElectricalRoutePoint: (pt: Point, snapTo90?: boolean) => void;
+  /** Commit the in-progress wire to the circuit. `toDeviceId` records the device the user clicked to finish (if any). */
+  finishElectricalRouting: (toDeviceId?: string | null) => void;
+  /** Cancel the in-progress wire without saving. */
+  cancelElectricalRouting: () => void;
+  /** Delete a wire from a circuit. */
+  deleteElectricalWire: (circuitId: string, wireId: string) => void;
 }
 
 export type PersistedZone = Pick<
@@ -506,6 +557,8 @@ export interface PersistedStoreState {
   defaultHotDiameterMm: number;
   defaultHotReturnDiameterMm: number;
   defaultDrainDiameterMm: number;
+  electricalDevices: ElectricalDevice[];
+  electricalCircuits: ElectricalCircuit[];
 }
 
 export const UFH_STORE_STORAGE_KEY = 'ufh-designer-store';
@@ -518,6 +571,8 @@ let ventZoneCounter = 1;
 let waterSourceCounter = 1;
 let sewerConnectionCounter = 1;
 let fixtureCounter = 1;
+let electricalDeviceCounter = 1;
+let electricalCircuitCounter = 1;
 
 function createTransientState(): Pick<
   StoreState,
@@ -535,6 +590,10 @@ function createTransientState(): Pick<
   | 'selectedFixtureId'
   | 'fixtureFocusNonce'
   | 'plumbingRouting'
+  | 'selectedElectricalDeviceId'
+  | 'electricalDeviceFocusNonce'
+  | 'selectedElectricalCircuitId'
+  | 'electricalRouting'
   | 'toolMode'
   | 'drawingPoints'
   | 'drawRectStart'
@@ -557,6 +616,10 @@ function createTransientState(): Pick<
     selectedFixtureId: null,
     fixtureFocusNonce: 0,
     plumbingRouting: null,
+    selectedElectricalDeviceId: null,
+    electricalDeviceFocusNonce: 0,
+    selectedElectricalCircuitId: null,
+    electricalRouting: null,
     toolMode: 'select',
     drawingPoints: [],
     drawRectStart: null,
@@ -1314,6 +1377,57 @@ function hydrateFixture(
   };
 }
 
+function getNextElectricalDeviceCounter(devices: ElectricalDevice[]): number {
+  const highest = devices.reduce((max, d) => {
+    const m = d.name.match(/^(Light|Switch|Socket|Main Unit) (\d+)$/);
+    return m ? Math.max(max, Number(m[2])) : max;
+  }, 0);
+  return Math.max(devices.length + 1, highest + 1, 1);
+}
+
+function getNextElectricalCircuitCounter(circuits: ElectricalCircuit[]): number {
+  const highest = circuits.reduce((max, c) => {
+    const m = c.name.match(/^Circuit (\d+)$/);
+    return m ? Math.max(max, Number(m[1])) : max;
+  }, 0);
+  return Math.max(circuits.length + 1, highest + 1, 1);
+}
+
+function hydrateElectricalDevice(device: Partial<ElectricalDevice> & { position: Point }, index: number): ElectricalDevice {
+  const kind: ElectricalDeviceKind =
+    device.kind === 'light' || device.kind === 'switch' || device.kind === 'socket' || device.kind === 'mainUnit'
+      ? device.kind
+      : 'light';
+  return {
+    id: typeof device.id === 'string' ? device.id : `electrical-device-${index + 1}`,
+    name: typeof device.name === 'string' ? device.name : `Device ${index + 1}`,
+    kind,
+    position: device.position,
+    rotationDeg: normalizeRotation(device.rotationDeg ?? 0),
+    circuitId: typeof device.circuitId === 'string' ? device.circuitId : null,
+    controlledBySwitchId: typeof device.controlledBySwitchId === 'string' ? device.controlledBySwitchId : null,
+    socketCount: kind === 'socket' ? (typeof device.socketCount === 'number' ? device.socketCount : 1) : undefined,
+    switchType: kind === 'switch' ? (device.switchType === 'slave' ? 'slave' : 'master') : undefined,
+    masterSwitchId: kind === 'switch' ? (typeof device.masterSwitchId === 'string' ? device.masterSwitchId : null) : undefined,
+  };
+}
+
+function hydrateElectricalCircuit(circuit: Partial<ElectricalCircuit>, index: number): ElectricalCircuit {
+  return {
+    id: typeof circuit.id === 'string' ? circuit.id : `electrical-circuit-${index + 1}`,
+    name: typeof circuit.name === 'string' ? circuit.name : `Circuit ${index + 1}`,
+    color: typeof circuit.color === 'string' ? circuit.color : ZONE_COLORS[index % ZONE_COLORS.length],
+    wires: Array.isArray(circuit.wires)
+      ? circuit.wires.map((wire) => ({
+          id: typeof wire.id === 'string' ? wire.id : `wire-${Math.random().toString(36).slice(2)}`,
+          points: Array.isArray(wire.points) ? wire.points : [],
+          fromDeviceId: typeof wire.fromDeviceId === 'string' ? wire.fromDeviceId : null,
+          toDeviceId: typeof wire.toDeviceId === 'string' ? wire.toDeviceId : null,
+        }))
+      : [],
+  };
+}
+
 /**
  * Recompute a zone's spiral. Leader routing is manual, so any geometry change
  * that could move the spiral's stubs invalidates the previously-drawn leader
@@ -1444,7 +1558,7 @@ function rectPolygon(a: Point, b: Point) {
  * that predates it simply loses those specific connections on load (the drawn waypoints
  * survive; the line just opens up, the same as if its old target had been deleted).
  */
-export const CURRENT_SCHEMA_VERSION = 7;
+export const CURRENT_SCHEMA_VERSION = 8;
 
 /** Fields present only in files saved before the current schema. */
 interface LegacyPixelState {
@@ -1598,6 +1712,8 @@ export function partializeStoreState(state: StoreState): PersistedStoreState {
     defaultHotDiameterMm: state.defaultHotDiameterMm,
     defaultHotReturnDiameterMm: state.defaultHotReturnDiameterMm,
     defaultDrainDiameterMm: state.defaultDrainDiameterMm,
+    electricalDevices: state.electricalDevices,
+    electricalCircuits: state.electricalCircuits,
   };
 }
 
@@ -1644,6 +1760,12 @@ export function mergePersistedStoreState(
   const hydratedFixtures = Array.isArray(persisted.fixtures)
     ? persisted.fixtures.map((fixture) => hydrateFixture(fixture))
     : currentState.fixtures;
+  const hydratedElectricalDevices = Array.isArray(persisted.electricalDevices)
+    ? persisted.electricalDevices.map((device, index) => hydrateElectricalDevice(device, index))
+    : currentState.electricalDevices;
+  const hydratedElectricalCircuits = Array.isArray(persisted.electricalCircuits)
+    ? persisted.electricalCircuits.map((circuit, index) => hydrateElectricalCircuit(circuit, index))
+    : currentState.electricalCircuits;
   const merged = {
     ...currentState,
     ...persisted,
@@ -1687,6 +1809,8 @@ export function mergePersistedStoreState(
     waterSources: hydratedWaterSources,
     sewerConnections: hydratedSewerConnections,
     fixtures: hydratedFixtures,
+    electricalDevices: hydratedElectricalDevices,
+    electricalCircuits: hydratedElectricalCircuits,
   };
   const zones = recomputeZones(merged.zones, merged.manifolds);
   const deflectors = recomputeDeflectors(merged.deflectors, merged.distributionBoxes);
@@ -1700,12 +1824,16 @@ export function mergePersistedStoreState(
   waterSourceCounter = getNextWaterSourceCounter(hydratedWaterSources);
   sewerConnectionCounter = getNextSewerConnectionCounter(hydratedSewerConnections);
   fixtureCounter = getNextFixtureCounter(fixtures);
+  electricalDeviceCounter = getNextElectricalDeviceCounter(hydratedElectricalDevices);
+  electricalCircuitCounter = getNextElectricalCircuitCounter(hydratedElectricalCircuits);
 
   return {
     ...merged,
     zones,
     deflectors,
     fixtures,
+    electricalDevices: hydratedElectricalDevices,
+    electricalCircuits: hydratedElectricalCircuits,
     ...createTransientState(),
   };
 }
@@ -1761,6 +1889,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
   waterSources: [],
   sewerConnections: [],
   fixtures: [],
+  electricalDevices: [],
+  electricalCircuits: [],
   defaultColdDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotReturnDiameterMm: DEFAULT_HOT_RETURN_DIAMETER_MM,
@@ -1799,6 +1929,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       routing: null,
       ductRouting: null,
       plumbingRouting: null,
+      electricalRouting: null,
     }),
 
   setDesignMode: (mode) =>
@@ -1810,6 +1941,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       routing: null,
       ductRouting: null,
       plumbingRouting: null,
+      electricalRouting: null,
       selectedZoneId: null,
       selectedManifoldId: null,
       selectedDistributionBoxId: null,
@@ -1818,6 +1950,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       selectedWaterSourceId: null,
       selectedSewerConnectionId: null,
       selectedFixtureId: null,
+      selectedElectricalDeviceId: null,
+      selectedElectricalCircuitId: null,
     }),
 
   placeManifoldAt: (pt) => {
@@ -3122,6 +3256,230 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       candidate.id === fixtureId ? { ...candidate, ...lineUpdate } : candidate,
     );
     set({ fixtures: recomputeFixtures(updatedFixtures, waterSources, sewerConnections) });
+  },
+
+  placeElectricalDeviceAt: (pt, kind) => {
+    const { electricalDevices } = get();
+    const kindLabel =
+      kind === 'light' ? 'Light' : kind === 'switch' ? 'Switch' : kind === 'socket' ? 'Socket' : 'Main Unit';
+    const id = `electrical-device-${Date.now()}-${electricalDeviceCounter}`;
+    const device: ElectricalDevice = {
+      id,
+      name: `${kindLabel} ${electricalDeviceCounter++}`,
+      kind,
+      position: pt,
+      rotationDeg: 0,
+      circuitId: null,
+      controlledBySwitchId: null,
+      socketCount: kind === 'socket' ? 1 : undefined,
+      switchType: kind === 'switch' ? 'master' : undefined,
+      masterSwitchId: kind === 'switch' ? null : undefined,
+    };
+    set({ electricalDevices: [...electricalDevices, device], selectedElectricalDeviceId: id });
+  },
+
+  deleteElectricalDevice: (id) => {
+    const { electricalDevices, selectedElectricalDeviceId } = get();
+    set({
+      electricalDevices: electricalDevices.filter((d) => d.id !== id),
+      selectedElectricalDeviceId: selectedElectricalDeviceId === id ? null : selectedElectricalDeviceId,
+    });
+  },
+
+  selectElectricalDevice: (id) => {
+    set({ selectedElectricalDeviceId: id, selectedElectricalCircuitId: null, electricalDeviceFocusNonce: get().electricalDeviceFocusNonce + 1 });
+  },
+
+  updateElectricalDeviceName: (id, name) => {
+    const { electricalDevices } = get();
+    set({ electricalDevices: electricalDevices.map((d) => (d.id === id ? { ...d, name } : d)) });
+  },
+
+  updateElectricalDevicePosition: (id, position) => {
+    const { electricalDevices } = get();
+    set({ electricalDevices: electricalDevices.map((d) => (d.id === id ? { ...d, position } : d)) });
+  },
+
+  updateElectricalDeviceRotation: (id, rotationDeg) => {
+    const { electricalDevices } = get();
+    set({
+      electricalDevices: electricalDevices.map((d) =>
+        d.id === id ? { ...d, rotationDeg: normalizeRotation(rotationDeg) } : d,
+      ),
+    });
+  },
+
+  assignDeviceToCircuit: (deviceId, circuitId) => {
+    const { electricalDevices } = get();
+    set({
+      electricalDevices: electricalDevices.map((d) => (d.id === deviceId ? { ...d, circuitId } : d)),
+    });
+  },
+
+  setLightControllingSwitch: (lightId, switchId) => {
+    const { electricalDevices } = get();
+    const updates: Partial<ElectricalDevice> = { controlledBySwitchId: switchId };
+    // Auto-set the light's circuit to match the switch's circuit.
+    if (switchId) {
+      const switchDevice = electricalDevices.find((d) => d.id === switchId);
+      if (switchDevice?.circuitId) {
+        updates.circuitId = switchDevice.circuitId;
+      }
+    }
+    set({
+      electricalDevices: electricalDevices.map((d) =>
+        d.id === lightId ? { ...d, ...updates } : d,
+      ),
+    });
+  },
+
+  updateSocketCount: (deviceId, count) => {
+    const { electricalDevices } = get();
+    set({
+      electricalDevices: electricalDevices.map((d) =>
+        d.id === deviceId ? { ...d, socketCount: Math.max(1, count) } : d,
+      ),
+    });
+  },
+
+  updateSwitchType: (deviceId, switchType) => {
+    const { electricalDevices } = get();
+    set({
+      electricalDevices: electricalDevices.map((d) =>
+        d.id === deviceId ? { ...d, switchType, masterSwitchId: switchType === 'master' ? null : d.masterSwitchId } : d,
+      ),
+    });
+  },
+
+  setMasterSwitch: (slaveSwitchId, masterSwitchId) => {
+    const { electricalDevices } = get();
+    const updates: Partial<ElectricalDevice> = { masterSwitchId };
+    // Auto-set the slave switch's circuit to match the master's circuit.
+    if (masterSwitchId) {
+      const masterDevice = electricalDevices.find((d) => d.id === masterSwitchId);
+      if (masterDevice?.circuitId) {
+        updates.circuitId = masterDevice.circuitId;
+      }
+    }
+    set({
+      electricalDevices: electricalDevices.map((d) =>
+        d.id === slaveSwitchId ? { ...d, ...updates } : d,
+      ),
+    });
+  },
+
+  addElectricalCircuit: () => {
+    const { electricalCircuits } = get();
+    const id = `electrical-circuit-${Date.now()}-${electricalCircuitCounter}`;
+    const circuit: ElectricalCircuit = {
+      id,
+      name: `Circuit ${electricalCircuitCounter++}`,
+      color: ZONE_COLORS[(electricalCircuits.length) % ZONE_COLORS.length],
+      wires: [],
+    };
+    set({ electricalCircuits: [...electricalCircuits, circuit], selectedElectricalCircuitId: id });
+  },
+
+  deleteElectricalCircuit: (id: string) => {
+    const { electricalCircuits, electricalDevices, selectedElectricalCircuitId } = get();
+    // Unassign all devices that belonged to this circuit.
+    const updatedDevices = electricalDevices.map((d: ElectricalDevice) => (d.circuitId === id ? { ...d, circuitId: null } : d));
+    set({
+      electricalCircuits: electricalCircuits.filter((c: ElectricalCircuit) => c.id !== id),
+      electricalDevices: updatedDevices,
+      selectedElectricalCircuitId: selectedElectricalCircuitId === id ? null : selectedElectricalCircuitId,
+      electricalRouting: null,
+    });
+  },
+
+  selectElectricalCircuit: (id: string | null) => {
+    set({ selectedElectricalCircuitId: id, selectedElectricalDeviceId: null });
+  },
+
+  updateElectricalCircuitName: (id: string, name: string) => {
+    const { electricalCircuits } = get();
+    set({ electricalCircuits: electricalCircuits.map((c: ElectricalCircuit) => (c.id === id ? { ...c, name } : c)) });
+  },
+
+  updateElectricalCircuitColor: (id: string, color: string) => {
+    const { electricalCircuits } = get();
+    set({ electricalCircuits: electricalCircuits.map((c: ElectricalCircuit) => (c.id === id ? { ...c, color } : c)) });
+  },
+
+  startElectricalRouting: (circuitId: string, fromDeviceId: string | null = null) => {
+    set({ electricalRouting: { circuitId, fromDeviceId, points: [] }, toolMode: 'routeCircuitWire' });
+  },
+
+  addElectricalRoutePoint: (pt: Point, snapTo90: boolean = true) => {
+    const { electricalRouting, electricalDevices } = get();
+    if (!electricalRouting) return;
+    
+    let finalPoint = pt;
+    
+    // If snapTo90 is true, snap to horizontal or vertical based on the previous point
+    if (snapTo90 && electricalRouting.points.length > 0) {
+      const prevPoint = electricalRouting.points[electricalRouting.points.length - 1];
+      const dx = Math.abs(pt.x - prevPoint.x);
+      const dy = Math.abs(pt.y - prevPoint.y);
+      
+      // Snap to the axis with the larger delta
+      if (dx > dy) {
+        // Horizontal segment - keep X, snap Y to previous
+        finalPoint = { x: pt.x, y: prevPoint.y };
+      } else {
+        // Vertical segment - keep Y, snap X to previous
+        finalPoint = { x: prevPoint.x, y: pt.y };
+      }
+    } else if (snapTo90 && electricalRouting.fromDeviceId) {
+      // First point after starting from a device - snap to device position axis
+      const fromDevice = electricalDevices.find((d) => d.id === electricalRouting.fromDeviceId);
+      if (fromDevice) {
+        const dx = Math.abs(pt.x - fromDevice.position.x);
+        const dy = Math.abs(pt.y - fromDevice.position.y);
+        
+        if (dx > dy) {
+          finalPoint = { x: pt.x, y: fromDevice.position.y };
+        } else {
+          finalPoint = { x: fromDevice.position.x, y: pt.y };
+        }
+      }
+    }
+    
+    set({ electricalRouting: { ...electricalRouting, points: [...electricalRouting.points, finalPoint] } });
+  },
+
+  finishElectricalRouting: (toDeviceId: string | null = null) => {
+    const { electricalRouting, electricalCircuits } = get();
+    if (!electricalRouting || electricalRouting.points.length < 2) {
+      set({ electricalRouting: null, toolMode: 'select' });
+      return;
+    }
+    const wire: ElectricalWire = {
+      id: `wire-${Date.now()}`,
+      points: electricalRouting.points,
+      fromDeviceId: electricalRouting.fromDeviceId,
+      toDeviceId,
+    };
+    set({
+      electricalCircuits: electricalCircuits.map((c: ElectricalCircuit) =>
+        c.id === electricalRouting.circuitId ? { ...c, wires: [...c.wires, wire] } : c,
+      ),
+      electricalRouting: null,
+      toolMode: 'select',
+    });
+  },
+
+  cancelElectricalRouting: () => {
+    set({ electricalRouting: null, toolMode: 'select' });
+  },
+
+  deleteElectricalWire: (circuitId: string, wireId: string) => {
+    const { electricalCircuits } = get();
+    set({
+      electricalCircuits: electricalCircuits.map((c: ElectricalCircuit) =>
+        c.id === circuitId ? { ...c, wires: c.wires.filter((w: ElectricalWire) => w.id !== wireId) } : c,
+      ),
+    });
   },
   };
 };

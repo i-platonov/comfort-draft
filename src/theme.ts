@@ -106,6 +106,22 @@ export const canvas = {
   plumbingHotReturn: palette.orange500,
   /** Drain / soil pipe. */
   plumbingDrain: palette.slate600,
+
+  /** The main electrical breaker box — hardware, so it stays dark like manifold/water source. */
+  electricalMainUnitFill: palette.slate700,
+  electricalMainUnitStroke: palette.amber500,
+  electricalMainUnitLabel: palette.white,
+  /** Light fixture dot. */
+  electricalLightFill: palette.amber400,
+  electricalLightStroke: palette.amber600,
+  /** Wall switch dot. */
+  electricalSwitchFill: palette.cyan500,
+  electricalSwitchStroke: palette.blue600,
+  /** Socket dot — intentionally different from light and switch. */
+  electricalSocketFill: palette.violet500,
+  electricalSocketStroke: palette.blue700,
+  /** Unassigned device border (no circuit yet). */
+  electricalUnassigned: palette.slate400,
 } as const;
 
 /** Zone colours, cycled as zones are added. Mid-weight hues, all legible on white. */

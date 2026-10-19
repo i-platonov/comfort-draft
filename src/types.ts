@@ -185,10 +185,20 @@ export type ToolMode =
   /** Draw a fixture's hot-water circulation (recirculation) return pipe back to a water source. */
   | 'routeHotReturnPipe'
   /** Draw a fixture's drain/soil pipe back to the sewer connection. */
-  | 'routeDrainPipe';
+  | 'routeDrainPipe'
+  /** Click the canvas to place a light fixture — armed by the "Add light" button. */
+  | 'placeLight'
+  /** Click the canvas to place a wall switch — armed by the "Add switch" button. */
+  | 'placeSwitch'
+  /** Click the canvas to place an electrical socket — armed by the "Add socket" button. */
+  | 'placeSocket'
+  /** Click the canvas to place the main electrical unit (breaker box). */
+  | 'placeMainUnit'
+  /** Draw a wire run within an electrical circuit — the electrical counterpart of `routeDrainPipe`. */
+  | 'routeCircuitWire';
 
 /** Which workspace is active: which system's geometry is shown and can be edited. */
-export type DesignMode = 'heating' | 'ventilation' | 'plumbing';
+export type DesignMode = 'heating' | 'ventilation' | 'plumbing' | 'electrical';
 
 /**
  * In-progress manual leader routing session for a single zone. The user draws
@@ -361,4 +371,73 @@ export interface CalibrationState {
 export interface MeasurementState {
   start: Point | null;
   end: Point | null;
+}
+
+/** The kind of electrical device placed on the plan. */
+export type ElectricalDeviceKind = 'light' | 'switch' | 'socket' | 'mainUnit';
+
+/** The type of switch: master (controls lights directly) or slave (belongs to a master). */
+export type SwitchType = 'master' | 'slave';
+
+/**
+ * A single electrical device placed on the plan — a light, wall switch, socket, or the
+ * main breaker box. Analogous to `PlumbingFixture` but simpler: a device belongs to at
+ * most one circuit and has no independent pipe routing; wires are owned by the circuit.
+ */
+export interface ElectricalDevice {
+  id: string;
+  name: string;
+  kind: ElectricalDeviceKind;
+  position: Point;
+  rotationDeg?: number;
+  /** Which circuit this device is part of. `null` means it hasn't been assigned yet. */
+  circuitId: string | null;
+  /** For lights: which switch controls this light. `null` means no switch assigned. */
+  controlledBySwitchId: string | null;
+  /** For sockets: how many socket units this device represents (e.g., double socket = 2). */
+  socketCount?: number;
+  /** For switches: whether this is a master or slave switch. Defaults to 'master'. */
+  switchType?: SwitchType;
+  /** For slave switches: which master switch this belongs to. */
+  masterSwitchId?: string | null;
+}
+
+/**
+ * A single wire run within a circuit — a free-angle polyline drawn by the user, analogous
+ * to a plumbing fixture's `coldWaypoints` but owned by the circuit rather than a device.
+ * Optionally records which devices it connects (`fromDeviceId` / `toDeviceId`), so a circuit
+ * can structurally represent "one circuit connects many sockets" rather than just grouping
+ * devices by a shared ID.
+ */
+export interface ElectricalWire {
+  id: string;
+  /** The full path of this wire run, including start and end endpoints. */
+  points: Point[];
+  /** The device this wire starts from, if the user clicked a device to begin routing. */
+  fromDeviceId: string | null;
+  /** The device this wire ends at, if the user clicked a device to finish routing. */
+  toDeviceId: string | null;
+}
+
+/**
+ * One electrical circuit: groups any number of devices and holds their wiring geometry.
+ * The electrical counterpart of a plumbing `WaterSource` (single origin, many endpoints).
+ */
+export interface ElectricalCircuit {
+  id: string;
+  name: string;
+  color: string;
+  wires: ElectricalWire[];
+}
+
+/**
+ * In-progress manual wire routing session for one circuit — the electrical counterpart of
+ * `PlumbingRoutingState`. A wire is a single free-angle polyline (not a pair). `fromDeviceId`
+ * records the device the user clicked to start routing (if any), so the committed wire can
+ * carry the connection.
+ */
+export interface ElectricalRoutingState {
+  circuitId: string;
+  fromDeviceId: string | null;
+  points: Point[];
 }

@@ -1502,3 +1502,300 @@ describe('ventilation zones', () => {
     expect(store.getState().ductDiameterMm).toBe(90);
   });
 });
+
+describe('electrical', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('places a light, switch, socket, and main unit with correct kind, name, position, and no circuit', () => {
+    const store = createUfhStore();
+
+    store.getState().placeElectricalDeviceAt({ x: 100, y: 200 }, 'light');
+    store.getState().placeElectricalDeviceAt({ x: 300, y: 400 }, 'switch');
+    store.getState().placeElectricalDeviceAt({ x: 500, y: 600 }, 'socket');
+    store.getState().placeElectricalDeviceAt({ x: 700, y: 800 }, 'mainUnit');
+
+    const devices = store.getState().electricalDevices;
+    expect(devices).toHaveLength(4);
+
+    expect(devices[0]).toMatchObject({ kind: 'light', name: 'Light 1', position: { x: 100, y: 200 }, circuitId: null });
+    expect(devices[1]).toMatchObject({ kind: 'switch', name: 'Switch 2', position: { x: 300, y: 400 }, circuitId: null });
+    expect(devices[2]).toMatchObject({ kind: 'socket', name: 'Socket 3', position: { x: 500, y: 600 }, circuitId: null });
+    expect(devices[3]).toMatchObject({ kind: 'mainUnit', name: 'Main Unit 4', position: { x: 700, y: 800 }, circuitId: null });
+  });
+
+  it('selects and clears the selected electrical device', () => {
+    const store = createUfhStore();
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'light');
+    const device = store.getState().electricalDevices[0];
+
+    // Placing already selects; verify explicit select too.
+    store.getState().selectElectricalDevice(device.id);
+    expect(store.getState().selectedElectricalDeviceId).toBe(device.id);
+
+    store.getState().selectElectricalDevice(null);
+    expect(store.getState().selectedElectricalDeviceId).toBeNull();
+  });
+
+  it('updates a device name', () => {
+    const store = createUfhStore();
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'light');
+    const device = store.getState().electricalDevices[0];
+
+    store.getState().updateElectricalDeviceName(device.id, 'Kitchen Light');
+    expect(store.getState().electricalDevices[0].name).toBe('Kitchen Light');
+  });
+
+  it('updates a device position', () => {
+    const store = createUfhStore();
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'light');
+    const device = store.getState().electricalDevices[0];
+
+    store.getState().updateElectricalDevicePosition(device.id, { x: 500, y: 600 });
+    expect(store.getState().electricalDevices[0].position).toEqual({ x: 500, y: 600 });
+  });
+
+  it('rotates a main unit', () => {
+    const store = createUfhStore();
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'mainUnit');
+    const device = store.getState().electricalDevices[0];
+
+    store.getState().updateElectricalDeviceRotation(device.id, 90);
+    expect(store.getState().electricalDevices[0].rotationDeg).toBe(90);
+  });
+
+  it('deletes a device and clears selection if it was selected', () => {
+    const store = createUfhStore();
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'light');
+    store.getState().placeElectricalDeviceAt({ x: 100, y: 100 }, 'switch');
+    const light = store.getState().electricalDevices[0];
+    const sw = store.getState().electricalDevices[1];
+
+    // Select the light, then delete it — selection should clear.
+    store.getState().selectElectricalDevice(light.id);
+    store.getState().deleteElectricalDevice(light.id);
+
+    const state = store.getState();
+    expect(state.electricalDevices).toHaveLength(1);
+    expect(state.electricalDevices[0].id).toBe(sw.id);
+    expect(state.selectedElectricalDeviceId).toBeNull();
+  });
+
+  it('creates a circuit with an auto-generated name and color', () => {
+    const store = createUfhStore();
+    store.getState().addElectricalCircuit();
+
+    const circuits = store.getState().electricalCircuits;
+    expect(circuits).toHaveLength(1);
+    expect(circuits[0].name).toBe('Circuit 1');
+    expect(typeof circuits[0].color).toBe('string');
+    expect(circuits[0].color.length).toBeGreaterThan(0);
+    expect(circuits[0].wires).toEqual([]);
+  });
+
+  it('updates a circuit name and color', () => {
+    const store = createUfhStore();
+    store.getState().addElectricalCircuit();
+    const circuit = store.getState().electricalCircuits[0];
+
+    store.getState().updateElectricalCircuitName(circuit.id, 'Living Room');
+    store.getState().updateElectricalCircuitColor(circuit.id, '#ff0000');
+
+    const updated = store.getState().electricalCircuits[0];
+    expect(updated.name).toBe('Living Room');
+    expect(updated.color).toBe('#ff0000');
+  });
+
+  it('deletes a circuit, unassigns its devices, and clears routing', () => {
+    const store = createUfhStore();
+    store.getState().addElectricalCircuit();
+    const circuit = store.getState().electricalCircuits[0];
+
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'light');
+    const device = store.getState().electricalDevices[0];
+    store.getState().assignDeviceToCircuit(device.id, circuit.id);
+
+    // Start routing on this circuit so we can verify it gets cleared.
+    store.getState().startElectricalRouting(circuit.id);
+
+    store.getState().deleteElectricalCircuit(circuit.id);
+
+    const state = store.getState();
+    expect(state.electricalCircuits).toHaveLength(0);
+    expect(state.electricalDevices[0].circuitId).toBeNull();
+    expect(state.electricalRouting).toBeNull();
+  });
+
+  it('assigns and unassigns a device to a circuit', () => {
+    const store = createUfhStore();
+    store.getState().addElectricalCircuit();
+    const circuit = store.getState().electricalCircuits[0];
+
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'light');
+    const device = store.getState().electricalDevices[0];
+
+    store.getState().assignDeviceToCircuit(device.id, circuit.id);
+    expect(store.getState().electricalDevices[0].circuitId).toBe(circuit.id);
+
+    store.getState().assignDeviceToCircuit(device.id, null);
+    expect(store.getState().electricalDevices[0].circuitId).toBeNull();
+  });
+
+  it('routes a basic wire with no device endpoints', () => {
+    const store = createUfhStore();
+    store.getState().addElectricalCircuit();
+    const circuit = store.getState().electricalCircuits[0];
+
+    store.getState().startElectricalRouting(circuit.id);
+    store.getState().addElectricalRoutePoint({ x: 0, y: 0 });
+    store.getState().addElectricalRoutePoint({ x: 100, y: 0 });
+    store.getState().addElectricalRoutePoint({ x: 100, y: 100 });
+    store.getState().finishElectricalRouting();
+
+    const wires = store.getState().electricalCircuits[0].wires;
+    expect(wires).toHaveLength(1);
+    expect(wires[0].points).toEqual([
+      { x: 0, y: 0 },
+      { x: 100, y: 0 },
+      { x: 100, y: 100 },
+    ]);
+    expect(wires[0].fromDeviceId).toBeNull();
+    expect(wires[0].toDeviceId).toBeNull();
+    expect(store.getState().electricalRouting).toBeNull();
+  });
+
+  it('routes a wire connected to two devices', () => {
+    const store = createUfhStore();
+    store.getState().addElectricalCircuit();
+    const circuit = store.getState().electricalCircuits[0];
+
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'light');
+    store.getState().placeElectricalDeviceAt({ x: 500, y: 0 }, 'switch');
+    const light = store.getState().electricalDevices[0];
+    const sw = store.getState().electricalDevices[1];
+
+    store.getState().startElectricalRouting(circuit.id, light.id);
+    store.getState().addElectricalRoutePoint({ x: 250, y: 0 });
+    store.getState().addElectricalRoutePoint({ x: 500, y: 0 });
+    store.getState().finishElectricalRouting(sw.id);
+
+    const wires = store.getState().electricalCircuits[0].wires;
+    expect(wires).toHaveLength(1);
+    expect(wires[0].fromDeviceId).toBe(light.id);
+    expect(wires[0].toDeviceId).toBe(sw.id);
+  });
+
+  it('cancels routing without adding a wire', () => {
+    const store = createUfhStore();
+    store.getState().addElectricalCircuit();
+    const circuit = store.getState().electricalCircuits[0];
+
+    store.getState().startElectricalRouting(circuit.id);
+    store.getState().addElectricalRoutePoint({ x: 0, y: 0 });
+    store.getState().addElectricalRoutePoint({ x: 100, y: 0 });
+    store.getState().cancelElectricalRouting();
+
+    expect(store.getState().electricalCircuits[0].wires).toHaveLength(0);
+    expect(store.getState().electricalRouting).toBeNull();
+  });
+
+  it('does not add a wire when finishing with fewer than 2 points', () => {
+    const store = createUfhStore();
+    store.getState().addElectricalCircuit();
+    const circuit = store.getState().electricalCircuits[0];
+
+    // Zero points.
+    store.getState().startElectricalRouting(circuit.id);
+    store.getState().finishElectricalRouting();
+    expect(store.getState().electricalCircuits[0].wires).toHaveLength(0);
+
+    // One point.
+    store.getState().startElectricalRouting(circuit.id);
+    store.getState().addElectricalRoutePoint({ x: 0, y: 0 });
+    store.getState().finishElectricalRouting();
+    expect(store.getState().electricalCircuits[0].wires).toHaveLength(0);
+  });
+
+  it('deletes a wire from a circuit', () => {
+    const store = createUfhStore();
+    store.getState().addElectricalCircuit();
+    const circuit = store.getState().electricalCircuits[0];
+
+    store.getState().startElectricalRouting(circuit.id);
+    store.getState().addElectricalRoutePoint({ x: 0, y: 0 });
+    store.getState().addElectricalRoutePoint({ x: 100, y: 0 });
+    store.getState().addElectricalRoutePoint({ x: 100, y: 100 });
+    store.getState().finishElectricalRouting();
+
+    const wireId = store.getState().electricalCircuits[0].wires[0].id;
+    store.getState().deleteElectricalWire(circuit.id, wireId);
+
+    expect(store.getState().electricalCircuits[0].wires).toHaveLength(0);
+  });
+
+  it('keeps the placeLight tool mode after placing multiple lights in a row', () => {
+    const store = createUfhStore();
+    store.getState().setToolMode('placeLight');
+
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'light');
+    expect(store.getState().toolMode).toBe('placeLight');
+
+    store.getState().placeElectricalDeviceAt({ x: 100, y: 0 }, 'light');
+    expect(store.getState().toolMode).toBe('placeLight');
+
+    store.getState().placeElectricalDeviceAt({ x: 200, y: 0 }, 'light');
+    expect(store.getState().toolMode).toBe('placeLight');
+    expect(store.getState().electricalDevices).toHaveLength(3);
+  });
+
+  it('has CURRENT_SCHEMA_VERSION equal to 8', () => {
+    expect(CURRENT_SCHEMA_VERSION).toBe(8);
+  });
+
+  it('hydrates old-format wires without fromDeviceId/toDeviceId as null', async () => {
+    window.localStorage.setItem(
+      UFH_STORE_STORAGE_KEY,
+      JSON.stringify({
+        state: {
+          schemaVersion: 7,
+          maxCircuitLengthM: 100,
+          defaultSpacingMm: 150,
+          background: null,
+          zones: [],
+          manifolds: [],
+          electricalDevices: [],
+          electricalCircuits: [
+            {
+              id: 'circuit-old',
+              name: 'Circuit 1',
+              color: '#e74c3c',
+              wires: [
+                {
+                  id: 'wire-old',
+                  points: [
+                    { x: 0, y: 0 },
+                    { x: 100, y: 100 },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        version: 0,
+      }),
+    );
+
+    const store = createUfhStore();
+    await store.persist.rehydrate();
+
+    const wires = store.getState().electricalCircuits[0].wires;
+    expect(wires).toHaveLength(1);
+    expect(wires[0].fromDeviceId).toBeNull();
+    expect(wires[0].toDeviceId).toBeNull();
+    expect(wires[0].points).toEqual([
+      { x: 0, y: 0 },
+      { x: 100, y: 100 },
+    ]);
+  });
+});

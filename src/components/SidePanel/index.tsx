@@ -19,6 +19,7 @@ import {
     Upload,
     Wind,
     Wrench,
+    Zap,
 } from 'lucide-react';
 import { parseDxfEntities, placeDxfInDrawing } from '../../geometry/dxfHelpers';
 import { mmToMeters } from '../../geometry/length';
@@ -27,6 +28,7 @@ import HeatTab from './HeatTab';
 import VentTab from './VentTab';
 import VentZonesTab from './VentZonesTab';
 import PlumbingTab from './PlumbingTab';
+import ElectricalTab from './ElectricalTab';
 import { COMMON_PIPE_OUTER_DIAMETERS_MM, PIPE_WALL_MM } from '../../geometry/heat';
 import { COMMON_DUCT_DIAMETERS_MM } from '../../geometry/ductRouting';
 import { COMMON_DRAIN_PIPE_DIAMETERS_MM, COMMON_SUPPLY_PIPE_DIAMETERS_MM } from '../../geometry/plumbingRouting';
@@ -59,6 +61,9 @@ export default function SidePanel() {
         ventZones,
         selectedVentZoneId,
         ventZoneFocusNonce,
+        selectedElectricalDeviceId,
+        electricalDeviceFocusNonce,
+        electricalDevices,
         calibration,
         maxCircuitLengthM,
         defaultSpacingMm,
@@ -96,7 +101,7 @@ export default function SidePanel() {
     const [calibrationDistance, setCalibrationDistance] = useState('1000');
     const [importError, setImportError] = useState<string | null>(null);
     const [projectError, setProjectError] = useState<string | null>(null);
-    const [activeTab, setActiveTab] = useState<'setup' | 'zones' | 'heat' | 'vent' | 'plumbing'>('setup');
+    const [activeTab, setActiveTab] = useState<'setup' | 'zones' | 'heat' | 'vent' | 'plumbing' | 'electrical'>('setup');
 
     // The tab bar's own options depend on which workspace is active (see below) — jump back
     // to Setup on a switch rather than leaving the panel on a tab that no longer has a button.
@@ -123,6 +128,11 @@ export default function SidePanel() {
     useEffect(() => {
         if (selectedFixtureId) setActiveTab('plumbing');
     }, [fixtureFocusNonce, selectedFixtureId]);
+
+    // Same reasoning, for an electrical device selected on the canvas.
+    useEffect(() => {
+        if (selectedElectricalDeviceId) setActiveTab('electrical');
+    }, [electricalDeviceFocusNonce, selectedElectricalDeviceId]);
 
     const handleSaveProject = () => {
         const persisted = partializeStoreState(useStore.getState());
@@ -281,6 +291,12 @@ export default function SidePanel() {
                 >
                     <Droplet /> {t('designMode.plumbing')}
                 </button>
+                <button
+                    className={`design-mode-btn ${designMode === 'electrical' ? 'active' : ''}`}
+                    onClick={() => setDesignMode('electrical')}
+                >
+                    <Zap /> {t('designMode.electrical')}
+                </button>
             </div>
 
             <div className="side-panel-tabs">
@@ -328,6 +344,14 @@ export default function SidePanel() {
                         onClick={() => setActiveTab('plumbing')}
                     >
                         <Droplet /> {t('tabs.plumbing')} {fixtures.length > 0 && <><br/><span className="zone-count">{fixtures.length}</span></>}
+                    </button>
+                )}
+                {designMode === 'electrical' && (
+                    <button
+                        className={`side-panel-tab ${activeTab === 'electrical' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('electrical')}
+                    >
+                        <Zap /> {t('tabs.electrical')} {electricalDevices.length > 0 && <><br/><span className="zone-count">{electricalDevices.length}</span></>}
                     </button>
                 )}
             </div>
@@ -633,6 +657,7 @@ export default function SidePanel() {
             {activeTab === 'heat' && <HeatTab />}
             {activeTab === 'vent' && <VentTab />}
             {activeTab === 'plumbing' && <PlumbingTab />}
+            {activeTab === 'electrical' && <ElectricalTab />}
         </div>
     );
 }
