@@ -7,6 +7,8 @@
   <img alt="Comfort Draft — draw your rooms and ducts, get real pipe and duct routing" src=".github/banner-light.png">
 </picture>
 
+### [**Try it out**](https://co-draft.eu)
+
 [![Licence](https://img.shields.io/badge/licence-Apache%202.0-blue)](LICENSE)
 [![Built with](https://img.shields.io/badge/React%20·%20TypeScript%20·%20Vite-black)](#tech-stack)
 
@@ -18,7 +20,8 @@ Design underfloor (radiant floor) heating circuits **and** ventilation duct layo
 the browser, in one tool: import a floor plan, draw your rooms, and get real pipe or
 duct routing with length, heat-output and airflow numbers you can actually build from.
 
-**No install, no account, nothing uploaded** — everything runs entirely client-side.
+**No install, no account, nothing uploaded** — You can try it out on [co-draft.eu](https://co-draft.eu).
+
 Free and open source, built on top of [Arend Jan Kramer's Underfloor Heating
 Designer](https://github.com/ArendJanKramer/underfloor-heating-designer) (see
 [Origin](#origin) below).
