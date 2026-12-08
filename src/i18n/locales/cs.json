@@ -582,7 +582,7 @@
       },
       "schedule": {
         "title": "Tabulka topných okruhů",
-        "circuit": "Okruh",
+        "circuit": "Okr.",
         "room": "Místnost",
         "area": "Plocha",
         "spacing": "Rozteč",
@@ -592,6 +592,31 @@
         "total": "Celkem",
         "notes": "Teplotní spád {{supply}}/{{return}} °C · potrubí {{pipe}} · objem vody {{volume}} l"
       }
+    }
+  },
+  "exportDrawing": {
+    "open": "Exportovat výkres",
+    "title": "Export výkresu",
+    "close": "Zavřít",
+    "sheet": "Výkres",
+    "paper": "Formát",
+    "paperA3": "A3 na šířku",
+    "paperA4": "A4 na šířku",
+    "scale": "Měřítko",
+    "scaleAuto": "Automaticky (1:{{scale}})",
+    "color": "Barevně (materiály a systémy v barvě)",
+    "titleBlock": "Razítko",
+    "titleBlockNote": "Ukládá se s projektem.",
+    "nothingToDraw": "Zatím není co kreslit: nejprve přidejte stěny nebo topná pole.",
+    "doesNotFit": "Výkres se nevejde na {{paper}} v měřítku 1:{{scale}}. Zvolte menší měřítko nebo větší formát.",
+    "layoutIssues_one": "{{count}} problém s rozvržením výkresu",
+    "layoutIssues_few": "{{count}} problémy s rozvržením výkresu",
+    "layoutIssues_other": "{{count}} problémů s rozvržením výkresu",
+    "printNote": "Tiskněte ve 100 % (bez přizpůsobení), aby výkres zůstal v měřítku.",
+    "downloadSvg": "Stáhnout SVG",
+    "print": "Tisk / PDF",
+    "fileName": {
+      "heating": "vytapeni-pudorys"
     }
   }
 }

@@ -558,7 +558,7 @@
       },
       "schedule": {
         "title": "Heizkreistabelle",
-        "circuit": "Kreis",
+        "circuit": "Kr.",
         "room": "Raum",
         "area": "Fläche",
         "spacing": "Abstand",
@@ -568,6 +568,30 @@
         "total": "Summe",
         "notes": "Vor-/Rücklauf {{supply}}/{{return}} °C · Rohr {{pipe}} · Wasserinhalt {{volume}} l"
       }
+    }
+  },
+  "exportDrawing": {
+    "open": "Plan exportieren",
+    "title": "Plan exportieren",
+    "close": "Schließen",
+    "sheet": "Plan",
+    "paper": "Format",
+    "paperA3": "A3 quer",
+    "paperA4": "A4 quer",
+    "scale": "Maßstab",
+    "scaleAuto": "Automatisch (1:{{scale}})",
+    "color": "Farbig (Materialien und Systeme in Farbe)",
+    "titleBlock": "Schriftfeld",
+    "titleBlockNote": "Wird mit dem Projekt gespeichert.",
+    "nothingToDraw": "Noch nichts zu zeichnen: zuerst Wände oder Heizflächen anlegen.",
+    "doesNotFit": "Der Plan passt bei 1:{{scale}} nicht auf {{paper}}. Kleineren Maßstab oder größeres Format wählen.",
+    "layoutIssues_one": "{{count}} Layoutproblem auf diesem Plan",
+    "layoutIssues_other": "{{count}} Layoutprobleme auf diesem Plan",
+    "printNote": "Mit 100 % (ohne Skalierung) drucken, damit der Plan maßstäblich bleibt.",
+    "downloadSvg": "SVG herunterladen",
+    "print": "Drucken / PDF",
+    "fileName": {
+      "heating": "fussbodenheizung-grundriss"
     }
   }
 }

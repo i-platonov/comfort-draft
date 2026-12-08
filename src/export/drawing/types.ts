@@ -2,8 +2,10 @@ import type {
   ElectricalCircuit,
   ElectricalDevice,
   Manifold,
+  DrawingSheetSettings,
   Opening,
   Point,
+  TitleBlockFields,
   VentDeflector,
   VentDistributionBox,
   VentZone,
@@ -19,7 +21,7 @@ import type {
  * scale. Sheet furniture (text, frames, tables) is sized in paper mm and multiplied by the
  * scale on its way into user units — see `DrawContext.p`.
  */
-export type { Point };
+export type { Point, TitleBlockFields };
 
 export interface Box {
   x: number;
@@ -45,17 +47,6 @@ export interface DrawingSource {
   electricalCircuits: ElectricalCircuit[];
 }
 
-/** The title block ("razítko") fields the user fills in; saved with the project. */
-export interface TitleBlockFields {
-  drawnBy: string;
-  checkedBy: string;
-  investor: string;
-  project: string;
-  jobNumber: string;
-  drawingNumber: string;
-  copyNumber: string;
-}
-
 export const EMPTY_TITLE_BLOCK: TitleBlockFields = {
   drawnBy: '',
   checkedBy: '',
@@ -67,7 +58,7 @@ export const EMPTY_TITLE_BLOCK: TitleBlockFields = {
 };
 
 export type SheetKind = 'heating';
-export type PaperSize = 'A4' | 'A3';
+export type PaperSize = DrawingSheetSettings['paper'];
 
 /** Drawing scales offered, as the denominator of 1:N. */
 export const STANDARD_SCALES = [20, 25, 50, 75, 100, 200] as const;
@@ -93,6 +84,8 @@ export interface RenderedSheet {
   svg: string;
   /** The 1:N scale actually used. */
   scale: number;
+  /** Whether the drawing and its tables fit the paper at that scale. */
+  fits: boolean;
   paperWidthMm: number;
   paperHeightMm: number;
   /**

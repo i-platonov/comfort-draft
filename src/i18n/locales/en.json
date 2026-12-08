@@ -569,5 +569,29 @@
         "notes": "Flow/return {{supply}}/{{return}} °C · pipe {{pipe}} · water volume {{volume}} l"
       }
     }
+  },
+  "exportDrawing": {
+    "open": "Export drawing",
+    "title": "Export drawing",
+    "close": "Close",
+    "sheet": "Sheet",
+    "paper": "Paper",
+    "paperA3": "A3 landscape",
+    "paperA4": "A4 landscape",
+    "scale": "Scale",
+    "scaleAuto": "Auto (1:{{scale}})",
+    "color": "Colour (materials and systems in colour)",
+    "titleBlock": "Title block",
+    "titleBlockNote": "Saved with the project.",
+    "nothingToDraw": "Nothing to draw yet: add walls or heating zones first.",
+    "doesNotFit": "The drawing does not fit {{paper}} at 1:{{scale}}. Choose a smaller scale or larger paper.",
+    "layoutIssues_one": "{{count}} layout problem on this sheet",
+    "layoutIssues_other": "{{count}} layout problems on this sheet",
+    "printNote": "Print at 100 % (no scaling) to keep the drawing to scale.",
+    "downloadSvg": "Download SVG",
+    "print": "Print / PDF",
+    "fileName": {
+      "heating": "heating-plan"
+    }
   }
 }

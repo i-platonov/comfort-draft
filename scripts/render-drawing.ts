@@ -3,15 +3,17 @@
  *
  *   npx vite-node scripts/render-drawing.ts [outDir]
  *
- * PNGs come from the installed Chrome in headless mode (set CHROME_PATH to override).
+ * PNGs come from the installed Chrome in headless mode (set CHROME_PATH to override), and
+ * so does a PDF of each sheet printed through the same print document the app uses; its
+ * page size is checked against the paper, since that is what keeps a print to scale.
  * Each sheet's layout issues (overlapping or clipped text) are printed too; a clean sheet
  * prints none. Output defaults to ./drawing-renders, which git ignores.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { renderDrawingSheet } from '../src/export/drawing';
+import { buildPrintDocument, renderDrawingSheet } from '../src/export/drawing';
 import type { SheetOptions } from '../src/export/drawing';
 import { loadSampleProject, sampleTranslator } from '../src/export/drawing/fixtures/sampleProject';
 import { EMPTY_TITLE_BLOCK } from '../src/export/drawing/types';
@@ -75,6 +77,14 @@ for (const variant of variants) {
     `--screenshot=${pngPath}`,
     pathToFileURL(htmlPath).href,
   ], { stdio: 'ignore' });
+  const printPath = join(outDir, `${variant.name}.print.html`);
+  const pdfPath = join(outDir, `${variant.name}.pdf`);
+  writeFileSync(printPath, buildPrintDocument(sheet, variant.name));
+  execFileSync(chrome, ['--headless=new', '--disable-gpu', '--no-pdf-header-footer', `--print-to-pdf=${pdfPath}`, pathToFileURL(printPath).href], { stdio: 'ignore' });
   console.log(`${variant.name}: 1:${sheet.scale} → ${pngPath}`);
+  const mediaBox = /\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)\s*\]/.exec(readFileSync(pdfPath, 'latin1'));
+  const pageMm = mediaBox ? [Number(mediaBox[1]), Number(mediaBox[2])].map((pt) => (pt * 25.4) / 72) : null;
+  const pageOk = pageMm !== null && Math.abs(pageMm[0] - sheet.paperWidthMm) < 0.5 && Math.abs(pageMm[1] - sheet.paperHeightMm) < 0.5;
+  console.log(`  PDF page ${pageMm ? pageMm.map((mm) => mm.toFixed(1)).join(' × ') : '?'} mm ${pageOk ? 'matches' : 'DOES NOT MATCH'} the paper → ${pdfPath}`);
   for (const issue of sheet.issues) console.log(`  ! ${issue}`);
 }

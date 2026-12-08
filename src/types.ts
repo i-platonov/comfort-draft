@@ -627,3 +627,23 @@ export interface ProfileStockChoice {
   enabledLengthsMm: number[];
   manualQuantities: Record<string, number> | null;
 }
+
+/** The title block ("razítko") fields of exported drawing sheets, saved with the project. */
+export interface TitleBlockFields {
+  drawnBy: string;
+  checkedBy: string;
+  investor: string;
+  project: string;
+  jobNumber: string;
+  drawingNumber: string;
+  copyNumber: string;
+}
+
+/** Drawing-sheet export settings, remembered with the project so a re-export matches the last one. */
+export interface DrawingSheetSettings {
+  titleBlock: TitleBlockFields;
+  paper: 'A4' | 'A3';
+  /** 1:N, or `'auto'` for the largest standard scale that fits. */
+  scale: number | 'auto';
+  color: boolean;
+}

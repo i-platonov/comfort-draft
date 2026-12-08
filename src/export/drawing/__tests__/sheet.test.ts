@@ -12,10 +12,14 @@ const base: SheetOptions = { kind: 'heating', paper: 'A3', scale: 'auto', color:
 describe('heating sheet', () => {
   const source = loadSampleProject();
 
-  it('lays out the sample project with no overlapping or clipped text', () => {
-    for (const options of [base, { ...base, color: true }, { ...base, paper: 'A4' as const, locale: 'en' }]) {
-      const sheet = renderDrawingSheet(source, options, sampleTranslator(options.locale as 'cs' | 'en'));
-      expect(sheet.issues).toEqual([]);
+  it('lays out the sample project with no overlapping, clipped or shortened text in every language and size', () => {
+    for (const locale of ['cs', 'en', 'de'] as const) {
+      for (const paper of ['A3', 'A4'] as const) {
+        for (const color of [false, true]) {
+          const sheet = renderDrawingSheet(source, { ...base, locale, paper, color, date: '8. 12. 2026' }, sampleTranslator(locale));
+          expect({ locale, paper, color, issues: sheet.issues }).toEqual({ locale, paper, color, issues: [] });
+        }
+      }
     }
   });
 

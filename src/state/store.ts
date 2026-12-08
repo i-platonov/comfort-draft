@@ -8,6 +8,7 @@ import {
   CeilingZone,
   CwProfileSize,
   DesignMode,
+  DrawingSheetSettings,
   DuctRoutingState,
   ElectricalCircuit,
   ElectricalDevice,
@@ -27,6 +28,7 @@ import {
   SewerConnection,
   SpiralStartDirection,
   TileLayout,
+  TitleBlockFields,
   TileZone,
   ToolMode,
   VentDeflector,
@@ -682,6 +684,10 @@ interface StoreState {
   finishDrawWall: (pt: Point) => void;
   /** Add a door or window to the middle of an existing wall — the manual counterpart of an extracted opening. */
   addOpening: (wallId: string, kind: OpeningKind) => void;
+
+  /** Title block and last-used options of the drawing-sheet export. */
+  drawingSheet: DrawingSheetSettings;
+  updateDrawingSheet: (patch: DrawingSheetPatch) => void;
   deleteOpening: (id: string) => void;
   selectOpening: (id: string | null) => void;
   /** Slide an opening along its wall (0 at `a`, 1 at `b`) — dragging its marker on canvas. */
@@ -779,6 +785,8 @@ export interface PersistedStoreState {
   profileStock: Partial<Record<ProfileKey, ProfileStockChoice>>;
   walls: Wall[];
   openings: Opening[];
+  /** Optional: projects saved before drawing export have none, and get the defaults. */
+  drawingSheet?: DrawingSheetSettings;
 }
 
 export type CeilingZonePatch = Partial<Omit<CeilingZone, 'id' | 'polygon'>>;
@@ -1824,6 +1832,35 @@ function getNextCeilingZoneCounter(zones: CeilingZone[]): number {
   return Math.max(zones.length + 1, highest + 1, 1);
 }
 
+export type DrawingSheetPatch = Partial<Omit<DrawingSheetSettings, 'titleBlock'>> & {
+  titleBlock?: Partial<TitleBlockFields>;
+};
+
+const TITLE_BLOCK_KEYS: (keyof TitleBlockFields)[] = ['drawnBy', 'checkedBy', 'investor', 'project', 'jobNumber', 'drawingNumber', 'copyNumber'];
+
+export const DEFAULT_DRAWING_SHEET: DrawingSheetSettings = {
+  titleBlock: { drawnBy: '', checkedBy: '', investor: '', project: '', jobNumber: '', drawingNumber: '', copyNumber: '' },
+  paper: 'A3',
+  scale: 'auto',
+  color: false,
+};
+
+function hydrateDrawingSheet(raw: unknown): DrawingSheetSettings {
+  if (!raw || typeof raw !== 'object') return DEFAULT_DRAWING_SHEET;
+  const value = raw as Partial<Record<keyof DrawingSheetSettings, unknown>>;
+  const rawTitle = value.titleBlock && typeof value.titleBlock === 'object' ? (value.titleBlock as Record<string, unknown>) : {};
+  const titleBlock = { ...DEFAULT_DRAWING_SHEET.titleBlock };
+  for (const key of TITLE_BLOCK_KEYS) {
+    if (typeof rawTitle[key] === 'string') titleBlock[key] = rawTitle[key] as string;
+  }
+  return {
+    titleBlock,
+    paper: value.paper === 'A4' || value.paper === 'A3' ? value.paper : DEFAULT_DRAWING_SHEET.paper,
+    scale: value.scale === 'auto' || (typeof value.scale === 'number' && value.scale > 0) ? value.scale : DEFAULT_DRAWING_SHEET.scale,
+    color: typeof value.color === 'boolean' ? value.color : DEFAULT_DRAWING_SHEET.color,
+  };
+}
+
 function hydrateProfileStock(raw: unknown): Partial<Record<ProfileKey, ProfileStockChoice>> {
   if (!raw || typeof raw !== 'object') return {};
   const result: Partial<Record<ProfileKey, ProfileStockChoice>> = {};
@@ -2141,6 +2178,7 @@ export function partializeStoreState(state: StoreState): PersistedStoreState {
     profileStock: state.profileStock,
     walls: state.walls,
     openings: state.openings,
+    drawingSheet: state.drawingSheet,
   };
 }
 
@@ -2254,6 +2292,7 @@ export function mergePersistedStoreState(
     profileStock: hydrateProfileStock(persisted.profileStock),
     walls: hydratedWalls,
     openings: hydratedOpenings,
+    drawingSheet: hydrateDrawingSheet(persisted.drawingSheet),
   };
   const zones = recomputeZones(merged.zones, merged.manifolds);
   const deflectors = recomputeDeflectors(merged.deflectors, merged.distributionBoxes);
@@ -2418,6 +2457,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   toggleCeilingGrid: () => set((state) => ({ showCeilingGrid: !state.showCeilingGrid })),
   walls: [],
   openings: [],
+  drawingSheet: DEFAULT_DRAWING_SHEET,
   defaultColdDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotReturnDiameterMm: DEFAULT_HOT_RETURN_DIAMETER_MM,
@@ -4515,6 +4555,17 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
       // as one continuous click-click-click rather than re-arming the tool each segment.
       drawWallStart: pt,
       selectedWallId: id,
+    });
+  },
+
+  updateDrawingSheet: (patch) => {
+    const current = get().drawingSheet;
+    set({
+      drawingSheet: {
+        ...current,
+        ...patch,
+        titleBlock: { ...current.titleBlock, ...patch.titleBlock },
+      },
     });
   },
 

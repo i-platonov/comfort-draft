@@ -349,5 +349,5 @@ export function composePlanSheet(plan: PlanSheet, options: SheetOptions, t: Tran
     ],
   );
 
-  return { svg, scale, paperWidthMm: paper.w, paperHeightMm: paper.h, issues };
+  return { svg, scale, fits: !issue, paperWidthMm: paper.w, paperHeightMm: paper.h, issues };
 }

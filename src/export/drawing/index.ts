@@ -6,6 +6,7 @@ import type { DrawingSource, RenderedSheet, SheetOptions, Translate } from './ty
 
 export type { DrawingSource, RenderedSheet, SheetKind, SheetOptions, TitleBlockFields, PaperSize } from './types';
 export { EMPTY_TITLE_BLOCK, STANDARD_SCALES } from './types';
+export { buildPrintDocument } from './print';
 
 /**
  * Render one drawing sheet of the current design as a standalone SVG document.
