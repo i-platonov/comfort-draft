@@ -31,8 +31,16 @@ const ElectricalDeviceCard = forwardRef<HTMLDivElement, Props>(
             updateSocketCount,
             updateSwitchType,
             setMasterSwitch,
+            updateElectricalDeviceRoom,
             electricalDevices,
+            zones,
         } = useStore();
+
+        // Suggest zone names plus rooms already typed on other devices, so spelling stays consistent.
+        const roomSuggestions = Array.from(
+            new Set([...zones.map((z) => z.name), ...electricalDevices.map((d) => d.roomName ?? '')].filter((n) => n.trim() !== '')),
+        ).sort((a, b) => a.localeCompare(b));
+        const roomListId = `electrical-room-options-${device.id}`;
 
         const switches = electricalDevices.filter((d) => d.kind === 'switch');
         const masterSwitches = switches.filter((s) => s.switchType !== 'slave');
@@ -189,6 +197,25 @@ const ElectricalDeviceCard = forwardRef<HTMLDivElement, Props>(
                                 <option key={s.id} value={s.id}>{s.name}</option>
                             ))}
                         </select>
+                    </div>
+                )}
+                {(device.kind === 'light' || device.kind === 'socket') && (
+                    <div className="setting-row">
+                        <label>{t('electricalDeviceCard.roomName')}</label>
+                        <input
+                            type="text"
+                            list={roomListId}
+                            value={device.roomName ?? ''}
+                            placeholder={t('electricalDeviceCard.roomNamePlaceholder')}
+                            onChange={(e) => updateElectricalDeviceRoom(device.id, e.target.value)}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{ width: '120px' }}
+                        />
+                        <datalist id={roomListId}>
+                            {roomSuggestions.map((name) => (
+                                <option key={name} value={name} />
+                            ))}
+                        </datalist>
                     </div>
                 )}
                 {device.kind === 'socket' && (

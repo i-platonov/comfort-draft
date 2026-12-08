@@ -653,6 +653,10 @@ input {
   flex: 0 0 62px;
 }
 
+.zone-spacing-wide label {
+  flex-basis: 110px;
+}
+
 .spacing-presets {
   display: flex;
   align-items: center;
@@ -808,4 +812,121 @@ input {
 @keyframes spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
+}
+
+/* ---- Drywall ceiling ---- */
+
+.ceiling-zone-summary {
+  margin-top: 8px;
+  padding: 8px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  display: grid;
+  gap: 3px;
+  font-size: 11px;
+}
+
+.ceiling-zone-summary div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-muted);
+}
+
+.ceiling-zone-summary strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ceiling-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.ceiling-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ceiling-legend i {
+  display: inline-block;
+  width: 16px;
+  height: 3px;
+  border-radius: 1px;
+}
+
+.ceiling-legend i.dashed {
+  height: 0;
+  border-top: 3px dashed;
+  background: none;
+}
+
+.ceiling-legend i.square {
+  width: 7px;
+  height: 7px;
+}
+
+.ceiling-legend i.board {
+  width: 14px;
+  height: 10px;
+  border: 1px solid var(--text-muted);
+}
+
+.materials-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+.materials-table th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.materials-table td {
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.materials-table td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.materials-table tr:last-child td {
+  border-bottom: none;
+}
+
+.materials-table tr.muted td {
+  color: var(--text-muted);
+  opacity: 0.6;
+}
+
+.stock-table input[type='number'] {
+  width: 56px;
+  padding: 3px 5px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.stock-mode-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
 }

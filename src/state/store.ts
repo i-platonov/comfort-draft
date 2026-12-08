@@ -4,6 +4,9 @@ import {
   AirflowLabelPosition,
   Background,
   CalibrationState,
+  CeilingSystem,
+  CeilingZone,
+  CwProfileSize,
   DesignMode,
   DuctRoutingState,
   ElectricalCircuit,
@@ -19,6 +22,7 @@ import {
   PlumbingLineType,
   PlumbingRoutingState,
   Point,
+  ProfileStockChoice,
   Polygon,
   SewerConnection,
   SpiralStartDirection,
@@ -48,7 +52,22 @@ import {
 } from '../geometry/manifoldRouting';
 import { isAxisAlignedRect, resizeRectFromCorner } from '../geometry/rect';
 import { polygonBoundsMm } from '../geometry/tileGrid';
-import { DEFAULT_PIPE_OUTER_DIAMETER_MM } from '../geometry/heat';
+import {
+  PROFILE_CATALOG,
+  type ProfileKey,
+  defaultGridRotationDeg,
+  defaultJointStaggerMm,
+} from '../geometry/drywallCeiling';
+import {
+  DEFAULT_DESIGN_INDOOR_TEMP_C,
+  DEFAULT_FLOOR_HEATING_SHARE_PCT,
+  DEFAULT_HEAT_LOSS_WEIGHT,
+  DEFAULT_OUTDOOR_DESIGN_TEMP_C,
+  DEFAULT_PIPE_OUTER_DIAMETER_MM,
+  DEFAULT_TARGET_ROOM_TEMP_C,
+  allocateRequiredHeatW,
+  requiredFlowLpmPer100m,
+} from '../geometry/heat';
 import { dxfBoundingBox } from '../geometry/dxfHelpers';
 import { ZONE_COLORS } from '../theme';
 import {
@@ -148,6 +167,14 @@ interface StoreState {
   supplyTempC: number;
   /** Flow-water return temperature at the manifold, °C. */
   returnTempC: number;
+  /** Outdoor design temperature for heat-loss sizing, °C. */
+  outdoorDesignTempC: number;
+  /** Whole-house heat loss at design conditions, W. 0 = not entered yet. */
+  houseHeatLossW: number;
+  /** Indoor temperature the house heat-loss figure was calculated for, °C. */
+  designIndoorTempC: number;
+  /** Percentage of the house heat loss the underfloor heating covers. */
+  floorHeatingSharePct: number;
   /** Default loop flow rate for newly-created zones, in L/min per 100m of pipe — each zone can be tuned individually afterward. */
   defaultFlowLpmPer100m: number;
   /** Outside diameter of the loop tube, mm. The wall is taken as 2 mm, as on the common sizes. */
@@ -229,6 +256,23 @@ interface StoreState {
   /** Incremented each time the selected tile zone changes so the side panel can scroll it into view. */
   tileZoneFocusNonce: number;
 
+  /** Drywall ceiling zones — each a drawn boundary plus its Knauf substructure/board parameters. */
+  ceilingZones: CeilingZone[];
+  selectedCeilingZoneId: string | null;
+  /** Incremented each time the selected ceiling zone changes so the side panel can scroll it into view. */
+  ceilingZoneFocusNonce: number;
+  /**
+   * Which stock lengths of each profile type to buy for the ceiling shopping list — only
+   * the user's choices are kept; the quantities themselves are derived (see `planProfileStock`).
+   * A profile with no entry uses every catalogue length, auto-picked.
+   */
+  profileStock: Partial<Record<ProfileKey, ProfileStockChoice>>;
+  /** Whether the ceiling plan shows the plasterboard layout / the profile grid (view-only, not saved). */
+  showCeilingBoards: boolean;
+  showCeilingGrid: boolean;
+  toggleCeilingBoards: () => void;
+  toggleCeilingGrid: () => void;
+
   /**
    * Structural walls and door/window openings — drawn by hand or, more often, produced in
    * one batch by the vision-LLM floor-plan importer (see `src/llm/floorPlanVision.ts`).
@@ -282,6 +326,12 @@ interface StoreState {
   updateZoneSpacing: (id: string, spacingMm: number) => void;
   updateZonePadding: (id: string, paddingMm: number) => void;
   updateZoneFlowLpmPer100m: (id: string, lpm: number) => void;
+  updateZoneHeatDemand: (
+    id: string,
+    patch: Partial<Pick<Zone, 'targetRoomTempC' | 'heatLossWeight'>>,
+  ) => void;
+  /** Writes the flow rate needed to meet each zone's target into `flowLpmPer100m`. `null` = every zone. */
+  applyRequiredFlow: (ids: string[] | null) => void;
   updateZoneConnectionCorner: (id: string, corner: ZoneConnectionCorner) => void;
   updateZoneStartDirection: (id: string, direction: SpiralStartDirection) => void;
   updateZoneName: (id: string, name: string) => void;
@@ -358,6 +408,10 @@ interface StoreState {
   setDefaultSpacing: (mm: number) => void;
   setSupplyTempC: (celsius: number) => void;
   setReturnTempC: (celsius: number) => void;
+  setOutdoorDesignTempC: (celsius: number) => void;
+  setHouseHeatLossW: (watts: number) => void;
+  setDesignIndoorTempC: (celsius: number) => void;
+  setFloorHeatingSharePct: (pct: number) => void;
   setDefaultFlowLpmPer100m: (lpm: number) => void;
   setPipeOuterDiameter: (mm: number) => void;
   /**
@@ -509,6 +563,8 @@ interface StoreState {
   deleteElectricalDevice: (id: string) => void;
   selectElectricalDevice: (id: string | null) => void;
   updateElectricalDeviceName: (id: string, name: string) => void;
+  /** Sets the room a light/socket is in; an empty/blank name clears it. */
+  updateElectricalDeviceRoom: (id: string, roomName: string) => void;
   updateElectricalDevicePosition: (id: string, pos: Point) => void;
   updateElectricalDeviceRotation: (id: string, rotationDeg: number) => void;
   /** Set a device's mounting height above the floor, mm. */
@@ -566,6 +622,26 @@ interface StoreState {
   /** Rotate the tile grid, independent of the zone boundary — dragging the grid's rotation handle. */
   setTileGridRotation: (id: string, rotationDeg: number) => void;
 
+  /** Finish a ceiling zone's freehand boundary (the ceiling counterpart of `closeZone`). */
+  closeCeilingZone: () => void;
+  /** Finish a ceiling zone's rectangle boundary (the ceiling counterpart of `finishDrawRect`). */
+  finishDrawCeilingRect: (pt: Point) => void;
+  deleteCeilingZone: (id: string) => void;
+  selectCeilingZone: (id: string | null) => void;
+  /** Update any of a ceiling zone's own parameters (not its id or polygon); values are sanitized. */
+  updateCeilingZone: (id: string, patch: CeilingZonePatch) => void;
+  updateCeilingZoneVertex: (zoneId: string, vertexIdx: number, pt: Point) => void;
+  insertCeilingZoneVertex: (zoneId: string, afterIndex: number, pt: Point) => void;
+  /** Allow or exclude one stock length of a profile type from the auto-picked shopping list. */
+  toggleProfileStockLength: (key: ProfileKey, lengthMm: number, enabled: boolean) => void;
+  /**
+   * Hand-set how many bars of one stock length to buy. The first edit switches that profile
+   * to a manual mix, seeded with `seed` (the auto-picked quantities it's replacing).
+   */
+  setProfileStockQuantity: (key: ProfileKey, lengthMm: number, quantity: number, seed: Record<number, number>) => void;
+  /** Drop a profile's hand-picked quantities and go back to auto-picking. */
+  resetProfileStock: (key: ProfileKey) => void;
+
   /**
    * Replace the current walls/openings with a freshly extracted floor plan — one call
    * per extraction run, since the model returns the whole plan at once rather than one
@@ -604,6 +680,8 @@ export type PersistedZone = Pick<
   | 'spacingMm'
   | 'paddingMm'
   | 'flowLpmPer100m'
+  | 'targetRoomTempC'
+  | 'heatLossWeight'
   | 'connectionCorner'
   | 'startDirection'
   | 'spiralOverride'
@@ -650,6 +728,10 @@ export interface PersistedStoreState {
   defaultSpacingMm: number;
   supplyTempC: number;
   returnTempC: number;
+  outdoorDesignTempC: number;
+  houseHeatLossW: number;
+  designIndoorTempC: number;
+  floorHeatingSharePct: number;
   defaultFlowLpmPer100m: number;
   pipeOuterDiameterMm: number;
   background: Background | null;
@@ -671,9 +753,13 @@ export interface PersistedStoreState {
   electricalCircuits: ElectricalCircuit[];
   defaultDeviceHeightMm: Record<ElectricalDeviceKind, number>;
   tileZones: TileZone[];
+  ceilingZones: CeilingZone[];
+  profileStock: Partial<Record<ProfileKey, ProfileStockChoice>>;
   walls: Wall[];
   openings: Opening[];
 }
+
+export type CeilingZonePatch = Partial<Omit<CeilingZone, 'id' | 'polygon'>>;
 
 export const UFH_STORE_STORAGE_KEY = 'ufh-designer-store';
 
@@ -688,6 +774,7 @@ let fixtureCounter = 1;
 let electricalDeviceCounter = 1;
 let electricalCircuitCounter = 1;
 let tileZoneCounter = 1;
+let ceilingZoneCounter = 1;
 let manualWallCounter = 1;
 let manualOpeningCounter = 1;
 /** Minimum wall length, mm — below this a hand-drawn click-pair is treated as a misclick, not a wall. */
@@ -714,6 +801,8 @@ function createTransientState(): Pick<
   | 'selectedElectricalCircuitId'
   | 'selectedTileZoneId'
   | 'tileZoneFocusNonce'
+  | 'selectedCeilingZoneId'
+  | 'ceilingZoneFocusNonce'
   | 'selectedWallId'
   | 'selectedOpeningId'
   | 'toolMode'
@@ -744,6 +833,8 @@ function createTransientState(): Pick<
     selectedElectricalCircuitId: null,
     selectedTileZoneId: null,
     tileZoneFocusNonce: 0,
+    selectedCeilingZoneId: null,
+    ceilingZoneFocusNonce: 0,
     selectedWallId: null,
     selectedOpeningId: null,
     toolMode: 'select',
@@ -960,6 +1051,7 @@ function getDrawingBoundsMm(
     | 'waterSources'
     | 'sewerConnections'
     | 'fixtures'
+    | 'ceilingZones'
   >,
 ): { minX: number; minY: number; maxX: number; maxY: number } | null {
   const points: Point[] = [];
@@ -972,6 +1064,7 @@ function getDrawingBoundsMm(
   for (const source of state.waterSources) pushPointEntityBounds(points, source.position);
   for (const connection of state.sewerConnections) pushPointEntityBounds(points, connection.position);
   for (const fixture of state.fixtures) pushPointEntityBounds(points, fixture.position);
+  for (const ceilingZone of state.ceilingZones) points.push(...ceilingZone.polygon.points);
 
   const { background } = state;
   if (background?.kind === 'image') {
@@ -1204,6 +1297,8 @@ function toPersistedZone(zone: Zone): PersistedZone {
     spacingMm: zone.spacingMm,
     paddingMm: zone.paddingMm,
     flowLpmPer100m: zone.flowLpmPer100m,
+    targetRoomTempC: zone.targetRoomTempC,
+    heatLossWeight: zone.heatLossWeight,
     connectionCorner: zone.connectionCorner,
     startDirection: zone.startDirection,
     spiralOverride: zone.spiralOverride,
@@ -1244,6 +1339,13 @@ function hydrateZone(
     ...getZoneElevation(zone),
     paddingMm: getZonePaddingMm(zone),
     flowLpmPer100m: getZoneFlowLpmPer100m(zone, legacyFlowLpmPer100m),
+    targetRoomTempC: Number.isFinite(zone.targetRoomTempC)
+      ? (zone.targetRoomTempC as number)
+      : DEFAULT_TARGET_ROOM_TEMP_C,
+    heatLossWeight:
+      Number.isFinite(zone.heatLossWeight) && (zone.heatLossWeight as number) >= 0
+        ? (zone.heatLossWeight as number)
+        : DEFAULT_HEAT_LOSS_WEIGHT,
     connectionCorner: getZoneConnectionCorner(zone),
     startDirection: getZoneStartDirection(zone),
     spacingMm: zone.spacingMm,
@@ -1557,6 +1659,7 @@ function hydrateElectricalDevice(device: Partial<ElectricalDevice> & { position:
     circuitId: typeof device.circuitId === 'string' ? device.circuitId : null,
     controlledBySwitchId: typeof device.controlledBySwitchId === 'string' ? device.controlledBySwitchId : null,
     socketCount: kind === 'socket' ? (typeof device.socketCount === 'number' ? device.socketCount : 1) : undefined,
+    roomName: (kind === 'light' || kind === 'socket') && typeof device.roomName === 'string' ? device.roomName : undefined,
     switchType: kind === 'switch' ? (device.switchType === 'slave' ? 'slave' : 'master') : undefined,
     masterSwitchId: kind === 'switch' ? (typeof device.masterSwitchId === 'string' ? device.masterSwitchId : null) : undefined,
     heightFromFloorMm:
@@ -1604,6 +1707,109 @@ function hydrateTileZone(zone: Partial<TileZone> & { polygon: Polygon }, index: 
     brickOffsetPercent: typeof zone.brickOffsetPercent === 'number' ? zone.brickOffsetPercent : 50,
     ...getZoneElevation(zone),
   };
+}
+
+const CW_SIZES: CwProfileSize[] = [50, 75, 100];
+
+function positiveOr(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+/** Defaults for a new ceiling zone drawn as `polygon` — Knauf D112 standard spacings, 12.5 mm board. */
+function createCeilingZone(polygon: Polygon, index: number, counter: number): CeilingZone {
+  const battenSpacingMm = 500;
+  return {
+    id: `ceiling-zone-${Date.now()}-${counter}`,
+    name: `Ceiling ${counter}`,
+    color: ZONE_COLORS[index % ZONE_COLORS.length],
+    polygon,
+    system: 'cd-ud',
+    battenSpacingMm,
+    mainProfileSpacingMm: 1000,
+    hangerSpacingMm: 900,
+    cwSize: 75,
+    cwDoubled: false,
+    boardLengthMm: 2000,
+    boardWidthMm: 1250,
+    boardThicknessMm: 12.5,
+    boardType: 'GKB',
+    jointStaggerMm: defaultJointStaggerMm(battenSpacingMm),
+    gridRotationDeg: defaultGridRotationDeg(polygon.points),
+    floorElevationMm: DEFAULT_FLOOR_ELEVATION_MM,
+    ceilingHeightMm: DEFAULT_CEILING_HEIGHT_MM,
+  };
+}
+
+/** Clamp/validate whichever ceiling-zone fields are present — shared by hydration and edits. */
+function sanitizeCeilingPatch(patch: Record<string, unknown>, current: CeilingZone): CeilingZone {
+  const system: CeilingSystem =
+    patch.system === 'cw-uw' || patch.system === 'cd-ud' || patch.system === 'cd-single' ? patch.system : current.system;
+  const cwSize = CW_SIZES.includes(patch.cwSize as CwProfileSize) ? (patch.cwSize as CwProfileSize) : current.cwSize;
+  return {
+    ...current,
+    name: typeof patch.name === 'string' ? patch.name : current.name,
+    color: typeof patch.color === 'string' ? patch.color : current.color,
+    system,
+    battenSpacingMm: positiveOr(patch.battenSpacingMm, current.battenSpacingMm),
+    mainProfileSpacingMm: positiveOr(patch.mainProfileSpacingMm, current.mainProfileSpacingMm),
+    hangerSpacingMm: positiveOr(patch.hangerSpacingMm, current.hangerSpacingMm),
+    cwSize,
+    cwDoubled: typeof patch.cwDoubled === 'boolean' ? patch.cwDoubled : current.cwDoubled,
+    boardLengthMm: positiveOr(patch.boardLengthMm, current.boardLengthMm),
+    boardWidthMm: positiveOr(patch.boardWidthMm, current.boardWidthMm),
+    boardThicknessMm: positiveOr(patch.boardThicknessMm, current.boardThicknessMm),
+    boardType: patch.boardType === 'GKBI' || patch.boardType === 'GKB' ? patch.boardType : current.boardType,
+    jointStaggerMm:
+      typeof patch.jointStaggerMm === 'number' && Number.isFinite(patch.jointStaggerMm) && patch.jointStaggerMm >= 0
+        ? patch.jointStaggerMm
+        : current.jointStaggerMm,
+    gridRotationDeg:
+      typeof patch.gridRotationDeg === 'number' && Number.isFinite(patch.gridRotationDeg)
+        ? normalizeRotation(patch.gridRotationDeg)
+        : current.gridRotationDeg,
+    floorElevationMm:
+      typeof patch.floorElevationMm === 'number' && Number.isFinite(patch.floorElevationMm)
+        ? patch.floorElevationMm
+        : current.floorElevationMm,
+    ceilingHeightMm: positiveOr(patch.ceilingHeightMm, current.ceilingHeightMm),
+  };
+}
+
+function hydrateCeilingZone(zone: Partial<CeilingZone> & { polygon: Polygon }, index: number): CeilingZone {
+  const base = createCeilingZone(zone.polygon, index, index + 1);
+  return sanitizeCeilingPatch(zone as Record<string, unknown>, {
+    ...base,
+    id: typeof zone.id === 'string' ? zone.id : `ceiling-zone-${index + 1}`,
+  });
+}
+
+function getNextCeilingZoneCounter(zones: CeilingZone[]): number {
+  const highest = zones.reduce((max, z) => {
+    const m = z.name.match(/^Ceiling (\d+)$/);
+    return m ? Math.max(max, Number(m[1])) : max;
+  }, 0);
+  return Math.max(zones.length + 1, highest + 1, 1);
+}
+
+function hydrateProfileStock(raw: unknown): Partial<Record<ProfileKey, ProfileStockChoice>> {
+  if (!raw || typeof raw !== 'object') return {};
+  const result: Partial<Record<ProfileKey, ProfileStockChoice>> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!(key in PROFILE_CATALOG) || !value || typeof value !== 'object') continue;
+    const choice = value as Partial<ProfileStockChoice>;
+    const enabledLengthsMm = Array.isArray(choice.enabledLengthsMm)
+      ? choice.enabledLengthsMm.filter((l): l is number => typeof l === 'number' && l > 0)
+      : [...PROFILE_CATALOG[key as ProfileKey].stockLengthsMm];
+    let manualQuantities: Record<string, number> | null = null;
+    if (choice.manualQuantities && typeof choice.manualQuantities === 'object') {
+      manualQuantities = {};
+      for (const [length, qty] of Object.entries(choice.manualQuantities)) {
+        if (typeof qty === 'number' && qty >= 0) manualQuantities[length] = Math.floor(qty);
+      }
+    }
+    result[key as ProfileKey] = { enabledLengthsMm, manualQuantities };
+  }
+  return result;
 }
 
 /**
@@ -1873,6 +2079,10 @@ export function partializeStoreState(state: StoreState): PersistedStoreState {
     defaultSpacingMm: state.defaultSpacingMm,
     supplyTempC: state.supplyTempC,
     returnTempC: state.returnTempC,
+    outdoorDesignTempC: state.outdoorDesignTempC,
+    houseHeatLossW: state.houseHeatLossW,
+    designIndoorTempC: state.designIndoorTempC,
+    floorHeatingSharePct: state.floorHeatingSharePct,
     defaultFlowLpmPer100m: state.defaultFlowLpmPer100m,
     pipeOuterDiameterMm: state.pipeOuterDiameterMm,
     background: state.background,
@@ -1894,6 +2104,8 @@ export function partializeStoreState(state: StoreState): PersistedStoreState {
     electricalCircuits: state.electricalCircuits,
     defaultDeviceHeightMm: state.defaultDeviceHeightMm,
     tileZones: state.tileZones,
+    ceilingZones: state.ceilingZones,
+    profileStock: state.profileStock,
     walls: state.walls,
     openings: state.openings,
   };
@@ -1951,6 +2163,11 @@ export function mergePersistedStoreState(
   const hydratedTileZones = Array.isArray(persisted.tileZones)
     ? persisted.tileZones.map((zone, index) => hydrateTileZone(zone, index))
     : currentState.tileZones;
+  const hydratedCeilingZones = Array.isArray(persisted.ceilingZones)
+    ? persisted.ceilingZones
+        .filter((zone) => zone && Array.isArray(zone.polygon?.points))
+        .map((zone, index) => hydrateCeilingZone(zone, index))
+    : currentState.ceilingZones;
   const hydratedWalls = Array.isArray(persisted.walls) ? persisted.walls : currentState.walls;
   const hydratedOpenings = Array.isArray(persisted.openings) ? persisted.openings : currentState.openings;
   const merged = {
@@ -2000,6 +2217,8 @@ export function mergePersistedStoreState(
     electricalCircuits: hydratedElectricalCircuits,
     defaultDeviceHeightMm: getDefaultDeviceHeightMm(persisted.defaultDeviceHeightMm),
     tileZones: hydratedTileZones,
+    ceilingZones: hydratedCeilingZones,
+    profileStock: hydrateProfileStock(persisted.profileStock),
     walls: hydratedWalls,
     openings: hydratedOpenings,
   };
@@ -2018,6 +2237,7 @@ export function mergePersistedStoreState(
   electricalDeviceCounter = getNextElectricalDeviceCounter(hydratedElectricalDevices);
   electricalCircuitCounter = getNextElectricalCircuitCounter(hydratedElectricalCircuits);
   tileZoneCounter = getNextTileZoneCounter(hydratedTileZones);
+  ceilingZoneCounter = getNextCeilingZoneCounter(hydratedCeilingZones);
 
   return {
     ...merged,
@@ -2068,6 +2288,10 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
   defaultSpacingMm: 150,
   supplyTempC: 40,
   returnTempC: 35,
+  outdoorDesignTempC: DEFAULT_OUTDOOR_DESIGN_TEMP_C,
+  houseHeatLossW: 0,
+  designIndoorTempC: DEFAULT_DESIGN_INDOOR_TEMP_C,
+  floorHeatingSharePct: DEFAULT_FLOOR_HEATING_SHARE_PCT,
   defaultFlowLpmPer100m: DEFAULT_ZONE_FLOW_LPM_PER_100M,
   pipeOuterDiameterMm: DEFAULT_PIPE_OUTER_DIAMETER_MM,
   background: null,
@@ -2086,6 +2310,12 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
   showElectricalWires: true,
   defaultDeviceHeightMm: { ...FACTORY_DEFAULT_DEVICE_HEIGHT_MM },
   tileZones: [],
+  ceilingZones: [],
+  profileStock: {},
+  showCeilingBoards: true,
+  showCeilingGrid: true,
+  toggleCeilingBoards: () => set((state) => ({ showCeilingBoards: !state.showCeilingBoards })),
+  toggleCeilingGrid: () => set((state) => ({ showCeilingGrid: !state.showCeilingGrid })),
   walls: [],
   openings: [],
   defaultColdDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
@@ -2150,6 +2380,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       selectedElectricalDeviceId: null,
       selectedElectricalCircuitId: null,
       selectedTileZoneId: null,
+      selectedCeilingZoneId: null,
     }),
 
   placeManifoldAt: (pt) => {
@@ -2474,6 +2705,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       spacingMm: defaultSpacingMm,
       paddingMm: DEFAULT_ZONE_PADDING_MM,
       flowLpmPer100m: defaultFlowLpmPer100m,
+      targetRoomTempC: DEFAULT_TARGET_ROOM_TEMP_C,
+      heatLossWeight: DEFAULT_HEAT_LOSS_WEIGHT,
       connectionCorner: DEFAULT_ZONE_CONNECTION_CORNER,
       startDirection: DEFAULT_ZONE_START_DIRECTION,
       spiral: null,
@@ -2521,6 +2754,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       spacingMm: defaultSpacingMm,
       paddingMm: DEFAULT_ZONE_PADDING_MM,
       flowLpmPer100m: defaultFlowLpmPer100m,
+      targetRoomTempC: DEFAULT_TARGET_ROOM_TEMP_C,
+      heatLossWeight: DEFAULT_HEAT_LOSS_WEIGHT,
       connectionCorner: DEFAULT_ZONE_CONNECTION_CORNER,
       startDirection: DEFAULT_ZONE_START_DIRECTION,
       spiral: null,
@@ -2584,6 +2819,51 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       ),
     }));
   },
+
+  updateZoneHeatDemand: (id, patch) =>
+    set((state) => ({
+      zones: state.zones.map((zone) =>
+        zone.id === id
+          ? {
+              ...zone,
+              ...(patch.targetRoomTempC !== undefined && Number.isFinite(patch.targetRoomTempC)
+                ? { targetRoomTempC: patch.targetRoomTempC }
+                : {}),
+              ...(patch.heatLossWeight !== undefined && Number.isFinite(patch.heatLossWeight)
+                ? { heatLossWeight: Math.max(0, patch.heatLossWeight) }
+                : {}),
+            }
+          : zone,
+      ),
+    })),
+
+  applyRequiredFlow: (ids) =>
+    set((state) => {
+      // The house figure is shared across *all* zones, not just the ones being applied.
+      const required = allocateRequiredHeatW(
+        state.zones.map((zone) => ({
+          areaM2: zone.areaMm2 / 1e6,
+          weight: zone.heatLossWeight,
+          targetRoomTempC: zone.targetRoomTempC,
+        })),
+        state,
+      );
+      return {
+      zones: state.zones.map((zone, index) => {
+        if (ids && !ids.includes(zone.id)) return zone;
+        const requiredW = required[index];
+        if (requiredW <= 0) return zone;
+        const rate = requiredFlowLpmPer100m(
+          requiredW,
+          (zone.spiralLengthMm + zone.leaderLengthMm) / 1000,
+          state.supplyTempC,
+          state.returnTempC,
+        );
+        if (rate === null) return zone;
+        return { ...zone, flowLpmPer100m: Math.max(0.1, Math.round(rate * 100) / 100) };
+      }),
+      };
+    }),
 
   updateZoneConnectionCorner: (id, corner) =>
     set((state) => {
@@ -2903,6 +3183,14 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
   setSupplyTempC: (celsius) => set({ supplyTempC: celsius }),
 
   setReturnTempC: (celsius) => set({ returnTempC: celsius }),
+
+  setOutdoorDesignTempC: (celsius) => set({ outdoorDesignTempC: celsius }),
+
+  setHouseHeatLossW: (watts) => set({ houseHeatLossW: Math.max(0, watts) }),
+
+  setDesignIndoorTempC: (celsius) => set({ designIndoorTempC: celsius }),
+
+  setFloorHeatingSharePct: (pct) => set({ floorHeatingSharePct: Math.min(100, Math.max(0, pct)) }),
 
   setDefaultFlowLpmPer100m: (lpm) => set({ defaultFlowLpmPer100m: lpm }),
 
@@ -3528,6 +3816,15 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
     set({ electricalDevices: electricalDevices.map((d) => (d.id === id ? { ...d, name } : d)) });
   },
 
+  updateElectricalDeviceRoom: (id, roomName) => {
+    const { electricalDevices } = get();
+    set({
+      electricalDevices: electricalDevices.map((d) =>
+        d.id === id ? { ...d, roomName: roomName.trim() === '' ? undefined : roomName } : d,
+      ),
+    });
+  },
+
   updateElectricalDevicePosition: (id, position) => {
     const { electricalDevices } = get();
     set({ electricalDevices: electricalDevices.map((d) => (d.id === id ? { ...d, position } : d)) });
@@ -3929,6 +4226,116 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       ),
     });
   },
+
+  closeCeilingZone: () => {
+    const { drawingPoints, ceilingZones } = get();
+    if (drawingPoints.length < 3) {
+      set({ drawingPoints: [] });
+      return;
+    }
+    const zone = createCeilingZone({ points: drawingPoints }, ceilingZones.length, ceilingZoneCounter++);
+    set({
+      ceilingZones: [...ceilingZones, zone],
+      drawingPoints: [],
+      toolMode: 'select',
+      selectedCeilingZoneId: zone.id,
+    });
+  },
+
+  finishDrawCeilingRect: (pt) => {
+    const { drawRectStart, ceilingZones } = get();
+    if (!drawRectStart) return;
+    if (Math.abs(pt.x - drawRectStart.x) < 2 || Math.abs(pt.y - drawRectStart.y) < 2) {
+      set({ drawRectStart: null, toolMode: 'select' });
+      return;
+    }
+    const zone = createCeilingZone(rectPolygon(drawRectStart, pt), ceilingZones.length, ceilingZoneCounter++);
+    set({
+      ceilingZones: [...ceilingZones, zone],
+      drawRectStart: null,
+      toolMode: 'select',
+      selectedCeilingZoneId: zone.id,
+    });
+  },
+
+  deleteCeilingZone: (id) =>
+    set((state) => ({
+      ceilingZones: state.ceilingZones.filter((zone) => zone.id !== id),
+      selectedCeilingZoneId: state.selectedCeilingZoneId === id ? null : state.selectedCeilingZoneId,
+    })),
+
+  selectCeilingZone: (id) =>
+    set((state) => ({
+      selectedCeilingZoneId: id,
+      ceilingZoneFocusNonce: id ? state.ceilingZoneFocusNonce + 1 : state.ceilingZoneFocusNonce,
+    })),
+
+  updateCeilingZone: (id, patch) =>
+    set((state) => ({
+      ceilingZones: state.ceilingZones.map((zone) =>
+        zone.id === id ? sanitizeCeilingPatch(patch as Record<string, unknown>, zone) : zone,
+      ),
+    })),
+
+  updateCeilingZoneVertex: (zoneId, vertexIdx, pt) =>
+    set((state) => ({
+      ceilingZones: state.ceilingZones.map((zone) => {
+        if (zone.id !== zoneId) return zone;
+        const originalPoints = zone.polygon.points;
+        const points = isAxisAlignedRect(originalPoints)
+          ? resizeRectFromCorner(originalPoints, vertexIdx, pt)
+          : originalPoints.map((point, i) => (i === vertexIdx ? pt : point));
+        return { ...zone, polygon: { points } };
+      }),
+    })),
+
+  insertCeilingZoneVertex: (zoneId, afterIndex, pt) =>
+    set((state) => ({
+      ceilingZones: state.ceilingZones.map((zone) => {
+        if (zone.id !== zoneId) return zone;
+        const points = [...zone.polygon.points];
+        points.splice(afterIndex + 1, 0, pt);
+        return { ...zone, polygon: { points } };
+      }),
+    })),
+
+  toggleProfileStockLength: (key, lengthMm, enabled) =>
+    set((state) => {
+      const current = state.profileStock[key] ?? {
+        enabledLengthsMm: [...PROFILE_CATALOG[key].stockLengthsMm],
+        manualQuantities: null,
+      };
+      const without = current.enabledLengthsMm.filter((l) => l !== lengthMm);
+      const enabledLengthsMm = enabled ? [...without, lengthMm].sort((a, b) => a - b) : without;
+      // Never let the last length be switched off — there'd be nothing left to buy.
+      if (enabledLengthsMm.length === 0) return {};
+      return { profileStock: { ...state.profileStock, [key]: { ...current, enabledLengthsMm } } };
+    }),
+
+  setProfileStockQuantity: (key, lengthMm, quantity, seed) =>
+    set((state) => {
+      const current = state.profileStock[key] ?? {
+        enabledLengthsMm: [...PROFILE_CATALOG[key].stockLengthsMm],
+        manualQuantities: null,
+      };
+      const base: Record<string, number> =
+        current.manualQuantities ??
+        Object.fromEntries(Object.entries(seed).map(([length, qty]) => [String(length), qty]));
+      const qty = Number.isFinite(quantity) ? Math.max(0, Math.floor(quantity)) : 0;
+      return {
+        profileStock: {
+          ...state.profileStock,
+          [key]: { ...current, manualQuantities: { ...base, [String(lengthMm)]: qty } },
+        },
+      };
+    }),
+
+  resetProfileStock: (key) =>
+    set((state) => {
+      const current = state.profileStock[key];
+      if (!current) return {};
+      return { profileStock: { ...state.profileStock, [key]: { ...current, manualQuantities: null } } };
+    }),
 
   importExtractedFloorPlan: (raw) => {
     const { background } = get();

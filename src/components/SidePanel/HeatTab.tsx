@@ -1,8 +1,26 @@
-import { Flame, Thermometer, TriangleAlert } from 'lucide-react';
+import { Flame, Home, Thermometer, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from '../../state/store';
-import { PIPE_WALL_MM, pipeLitresPerMetre, pipeVolumeLitres, zoneFlowLpm, zoneHeatOutputW } from '../../geometry/heat';
+import {
+  MAX_FLOOR_OUTPUT_W_PER_M2,
+  MAX_PRACTICAL_FLOW_LPM_PER_100M,
+  MIN_PRACTICAL_FLOW_LPM_PER_100M,
+  PIPE_WALL_MM,
+  pipeLitresPerMetre,
+  pipeVolumeLitres,
+  requiredFlowLpmPer100m,
+  allocateRequiredHeatW,
+  zoneFlowLpm,
+  zoneHeatOutputW,
+} from '../../geometry/heat';
 import { mm2ToSquareMeters, mmToMeters } from '../../geometry/length';
+import EditableSelect from './EditableSelect';
+
+const TARGET_TEMP_PRESETS = [18, 19, 20, 21, 22, 24];
+const WEIGHT_PRESETS = [0.7, 1, 1.3, 1.5];
+const HOUSE_LOSS_PRESETS = [3000, 5000, 8000, 10000, 15000];
+const SHARE_PRESETS = [25, 50, 75, 100];
+const DESIGN_INDOOR_PRESETS = [20, 21, 22];
 
 export default function HeatTab() {
   const { t } = useTranslation();
@@ -10,15 +28,33 @@ export default function HeatTab() {
     zones,
     supplyTempC,
     returnTempC,
+    outdoorDesignTempC,
+    houseHeatLossW,
+    designIndoorTempC,
+    floorHeatingSharePct,
     pipeOuterDiameterMm,
     setSupplyTempC,
     setReturnTempC,
+    setOutdoorDesignTempC,
+    setHouseHeatLossW,
+    setDesignIndoorTempC,
+    setFloorHeatingSharePct,
+    updateZoneHeatDemand,
+    applyRequiredFlow,
   } = useStore();
 
   const deltaT = Math.max(0, supplyTempC - returnTempC);
   const totalHeatW = zones.reduce(
     (sum, zone) => sum + zoneHeatOutputW(mmToMeters(zone.spiralLengthMm+zone.leaderLengthMm), zone.flowLpmPer100m, supplyTempC, returnTempC),
     0,
+  );
+  const requiredByZone = allocateRequiredHeatW(
+    zones.map((zone) => ({
+      areaM2: mm2ToSquareMeters(zone.areaMm2),
+      weight: zone.heatLossWeight,
+      targetRoomTempC: zone.targetRoomTempC,
+    })),
+    { houseHeatLossW, floorHeatingSharePct, designIndoorTempC, outdoorDesignTempC },
   );
   const totalFlowLpm = zones.reduce((sum, zone) => sum + zoneFlowLpm(mmToMeters(zone.spiralLengthMm+zone.leaderLengthMm), zone.flowLpmPer100m), 0);
   // System volume counts every metre of tube: the loops plus the leaders, which already
@@ -63,6 +99,114 @@ export default function HeatTab() {
 
         {deltaT === 0 && <p className="warning"><TriangleAlert /> {t('heatTab.returnBelowSupplyWarning')}</p>}
         <p className="info">{t('heatTab.deltaFormula', { deltaT: deltaT.toFixed(1) })}</p>
+      </section>
+
+      <section className="panel-section">
+        <h2><Home /> {t('heatTab.requiredFlow')}</h2>
+        <p className="info">{t('heatTab.requiredFlowNote')}</p>
+
+        <div className="slider-row">
+          <div className="slider-row-label">
+            <label>{t('heatTab.outdoorDesignTemp')}</label>
+            <span className="slider-value">{outdoorDesignTempC.toFixed(0)}°C</span>
+          </div>
+          <input
+            type="range"
+            min={-30}
+            max={10}
+            step={1}
+            value={outdoorDesignTempC}
+            onChange={(event) => setOutdoorDesignTempC(Number(event.target.value))}
+          />
+        </div>
+
+        <div className="zone-spacing zone-spacing-wide">
+          <label>{t('heatTab.houseHeatLoss')}</label>
+          <div className="spacing-presets">
+            <EditableSelect value={houseHeatLossW} presets={HOUSE_LOSS_PRESETS} min={0} max={100000} onChange={setHouseHeatLossW} />
+            <span>W</span>
+          </div>
+        </div>
+        <div className="zone-spacing zone-spacing-wide">
+          <label>{t('heatTab.designIndoorTemp')}</label>
+          <div className="spacing-presets">
+            <EditableSelect value={designIndoorTempC} presets={DESIGN_INDOOR_PRESETS} min={10} max={30} onChange={setDesignIndoorTempC} />
+            <span>°C</span>
+          </div>
+        </div>
+        <div className="zone-spacing zone-spacing-wide">
+          <label>{t('heatTab.floorHeatingShare')}</label>
+          <div className="spacing-presets">
+            <EditableSelect value={floorHeatingSharePct} presets={SHARE_PRESETS} min={0} max={100} onChange={setFloorHeatingSharePct} />
+            <span>%</span>
+          </div>
+        </div>
+        {houseHeatLossW <= 0 && <p className="info">{t('heatTab.enterHouseHeatLoss')}</p>}
+
+        <div className="zone-list">
+          {zones.map((zone, index) => {
+            const lengthM = mmToMeters(zone.spiralLengthMm + zone.leaderLengthMm);
+            const areaM2 = mm2ToSquareMeters(zone.areaMm2);
+            const requiredW = requiredByZone[index];
+            const requiredWPerM2 = areaM2 > 0 ? requiredW / areaM2 : 0;
+            const rate = requiredW > 0 ? requiredFlowLpmPer100m(requiredW, lengthM, supplyTempC, returnTempC) : null;
+            const outOfRange =
+              rate !== null && (rate < MIN_PRACTICAL_FLOW_LPM_PER_100M || rate > MAX_PRACTICAL_FLOW_LPM_PER_100M);
+            const tooHot = requiredWPerM2 > MAX_FLOOR_OUTPUT_W_PER_M2;
+            const inSync = rate !== null && Math.abs(rate - zone.flowLpmPer100m) < 0.01;
+            return (
+              <div key={zone.id} className="zone-card" style={{ borderLeftColor: zone.color, cursor: 'default' }}>
+                <div className="zone-card-header">
+                  <span className="zone-name">{zone.name}</span>
+                  <span className="zone-name">{requiredW.toFixed(0)} W</span>
+                </div>
+                <div className="zone-spacing zone-spacing-wide">
+                  <label>{t('heatTab.targetRoomTemp')}</label>
+                  <div className="spacing-presets">
+                    <EditableSelect
+                      value={zone.targetRoomTempC}
+                      presets={TARGET_TEMP_PRESETS}
+                      min={5}
+                      max={30}
+                      onChange={(value) => updateZoneHeatDemand(zone.id, { targetRoomTempC: value })}
+                    />
+                    <span>°C</span>
+                  </div>
+                </div>
+                <div className="zone-spacing zone-spacing-wide">
+                  <label>{t('heatTab.heatLossWeight')}</label>
+                  <div className="spacing-presets">
+                    <EditableSelect
+                      value={zone.heatLossWeight}
+                      presets={WEIGHT_PRESETS}
+                      min={0}
+                      max={5}
+                      onChange={(value) => updateZoneHeatDemand(zone.id, { heatLossWeight: value })}
+                    />
+                    <span>×</span>
+                  </div>
+                </div>
+                <span className="info">
+                  {rate === null
+                    ? t('heatTab.requiredFlowUnavailable')
+                    : t('heatTab.requiredFlowSummary', {
+                        wPerM2: requiredWPerM2.toFixed(0),
+                        rate: rate.toFixed(2),
+                        current: zone.flowLpmPer100m.toFixed(2),
+                      })}
+                </span>
+                {tooHot && <p className="warning"><TriangleAlert /> {t('heatTab.requiredOutputTooHigh', { max: MAX_FLOOR_OUTPUT_W_PER_M2 })}</p>}
+                {outOfRange && <p className="warning"><TriangleAlert /> {t('heatTab.requiredFlowOutOfRange', { min: MIN_PRACTICAL_FLOW_LPM_PER_100M, max: MAX_PRACTICAL_FLOW_LPM_PER_100M })}</p>}
+                <button className="btn btn-primary" disabled={rate === null || inSync} onClick={() => applyRequiredFlow([zone.id])}>
+                  {t('heatTab.applyFlow')}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        {zones.length > 1 && (
+          <button className="btn btn-secondary" onClick={() => applyRequiredFlow(null)}>{t('heatTab.applyFlowAll')}</button>
+        )}
       </section>
 
       <section className="panel-section">

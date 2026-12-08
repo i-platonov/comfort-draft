@@ -128,6 +128,22 @@ export const canvas = {
 
   /** Tile grout lines — neutral, so the grid reads as structure rather than another coloured zone. */
   tileGridLine: palette.slate600,
+
+  /** Drywall ceiling: whole boards, cut pieces (tinted so offcuts stand out), and their joints. */
+  ceilingBoardFull: 'rgba(241, 245, 249, 0.75)',
+  ceilingBoardCut: 'rgba(251, 191, 36, 0.28)',
+  ceilingBoardJoint: palette.slate500,
+  /** Impregnated (GKBI) boards are green in real life — tint them so wet rooms stand out on the plan. */
+  ceilingBoardFullWet: 'rgba(16, 185, 129, 0.16)',
+  ceilingBoardCutWet: 'rgba(16, 185, 129, 0.34)',
+  /** Battens (CD montážní / CW) — what the boards are screwed to. */
+  ceilingBatten: palette.blue600,
+  /** Main (bearing) CD profiles, drawn dashed above the battens. */
+  ceilingMain: palette.orange500,
+  /** UD/UW perimeter track. */
+  ceilingPerimeter: palette.slate700,
+  /** Direct hangers. */
+  ceilingHanger: palette.red600,
 } as const;
 
 /** Zone colours, cycled as zones are added. Mid-weight hues, all legible on white. */

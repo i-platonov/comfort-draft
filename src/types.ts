@@ -49,6 +49,14 @@ export interface Zone {
   paddingMm: number;
   /** This zone's own loop flow rate, in L/min per 100m of pipe — scales its flow by its own circuit length. */
   flowLpmPer100m: number;
+  /** Desired room air temperature for this zone, °C. Drives the required-flow suggestion in the Heat tab. */
+  targetRoomTempC: number;
+  /**
+   * Relative heat loss per m² of this zone versus the average (1 = average). The
+   * whole-house heat loss is shared out by area x weight, so a bathroom or a room with
+   * lots of glazing gets >1 and an inner room <1.
+   */
+  heatLossWeight: number;
   connectionCorner: ZoneConnectionCorner;
   startDirection: SpiralStartDirection;
   spiral: PipePath | null;
@@ -214,10 +222,16 @@ export type ToolMode =
   /** Drag a tile zone's corners — the tiling counterpart of `editBoundary`. */
   | 'editTileZoneBoundary'
   /** Click two points to draw a wall segment — stays active so several can be drawn in a row. */
-  | 'drawWall';
+  | 'drawWall'
+  /** Draw a drywall ceiling zone's boundary point by point — the ceiling counterpart of `drawZone`. */
+  | 'drawCeilingZone'
+  /** Draw a drywall ceiling zone's boundary as a rectangle — the ceiling counterpart of `drawRect`. */
+  | 'drawCeilingRect'
+  /** Drag a drywall ceiling zone's corners — the ceiling counterpart of `editBoundary`. */
+  | 'editCeilingZoneBoundary';
 
 /** Which workspace is active: which system's geometry is shown and can be edited. */
-export type DesignMode = 'heating' | 'ventilation' | 'plumbing' | 'electrical' | 'tiles';
+export type DesignMode = 'heating' | 'ventilation' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling';
 
 /**
  * In-progress manual leader routing session for a single zone. The user draws
@@ -444,6 +458,8 @@ export interface ElectricalDevice {
   controlledBySwitchId: string | null;
   /** For sockets: how many socket units this device represents (e.g., double socket = 2). */
   socketCount?: number;
+  /** For lights and sockets: free-text name of the room the device is in (e.g. "Kitchen"). */
+  roomName?: string;
   /** For switches: whether this is a master or slave switch. Defaults to 'master'. */
   switchType?: SwitchType;
   /** For slave switches: which master switch this belongs to. */
@@ -521,4 +537,86 @@ export interface TileZone {
   floorElevationMm: number;
   /** Floor-to-ceiling height of this zone, mm — see `Zone.ceilingHeightMm`. */
   ceilingHeightMm: number;
+}
+
+/**
+ * Which Knauf suspended-ceiling substructure a ceiling zone is built from.
+ * - `cd-ud`: Knauf D112 — a two-level grid of CD 60/27 profiles (main/bearing profiles hung
+ *   from the slab on direct hangers, battens clipped underneath with cross connectors),
+ *   with a UD 28/27 perimeter track.
+ * - `cd-single`: a single layer of CD 60/27 profiles hung straight from the slab on direct
+ *   hangers, boards screwed to them — no main profiles above and no cross connectors.
+ *   UD 28/27 perimeter track.
+ * - `cw-uw`: Knauf D131-style self-supporting ceiling — CW profiles spanning wall to wall
+ *   between UW tracks, with no hangers. Only practical for short spans (corridors, bathrooms).
+ */
+export type CeilingSystem = 'cd-ud' | 'cd-single' | 'cw-uw';
+
+/**
+ * Plasterboard type (EN 520 / DIN 18180 designations used by Knauf):
+ * - `GKB`: standard board (type A).
+ * - `GKBI`: impregnated, moisture-resistant board (type H2, green) — for wet rooms such as
+ *   bathrooms and kitchens.
+ */
+export type BoardType = 'GKB' | 'GKBI';
+
+/** Web depth of the CW/UW profiles used by a `cw-uw` ceiling, mm. */
+export type CwProfileSize = 50 | 75 | 100;
+
+/**
+ * A drywall (plasterboard) ceiling zone: a drawn boundary plus the parameters its Knauf
+ * substructure and board layout are generated from. The grid, hangers and board pieces are
+ * never stored — they're derived from these fields on every render (see
+ * `computeCeilingLayout` in `geometry/drywallCeiling.ts`).
+ *
+ * Naming follows Knauf: in the grid's local frame the *battens* (CD montážní profily, or
+ * the CW profiles of a self-supporting ceiling — the ones the boards are screwed to) run
+ * along local y; the *main* CD profiles run across them along local x.
+ */
+export interface CeilingZone {
+  id: string;
+  name: string;
+  color: string;
+  polygon: Polygon;
+  system: CeilingSystem;
+  /** Axis spacing of the battens / CW profiles the boards are screwed to, mm (Knauf "b"). */
+  battenSpacingMm: number;
+  /** Axis spacing of the main (bearing) CD profiles, mm (Knauf "c"). CD/UD only. */
+  mainProfileSpacingMm: number;
+  /** Spacing of the direct hangers along each hung profile, mm (Knauf "a") — the main profiles
+   *  of a two-level grid, or the CD profiles themselves of a single grid. CD systems only. */
+  hangerSpacingMm: number;
+  /** CW/UW web depth. CW/UW only. */
+  cwSize: CwProfileSize;
+  /** Back-to-back doubled CW profiles, for a longer allowable span. CW/UW only. */
+  cwDoubled: boolean;
+  /**
+   * Plasterboard length, mm. Boards always run across the battens (Knauf: ceilings must be
+   * boarded transversely), so this is the dimension that spans them.
+   */
+  boardLengthMm: number;
+  /** Plasterboard width, mm. */
+  boardWidthMm: number;
+  /** Plasterboard thickness, mm — drives the maximum batten spacing Knauf allows. */
+  boardThicknessMm: number;
+  /** Standard or impregnated (wet-room) board. */
+  boardType: BoardType;
+  /** How far each board row's end joints shift from the row before it, mm (Knauf: ≥ 400). */
+  jointStaggerMm: number;
+  /** Grid rotation, degrees, normalized to [0, 360). 0 = battens run along drawing y. */
+  gridRotationDeg: number;
+  /** Height of this zone's floor above the building's reference datum, mm — see `Zone.floorElevationMm`. */
+  floorElevationMm: number;
+  /** Floor-to-ceiling height of this zone, mm — see `Zone.ceilingHeightMm`. */
+  ceilingHeightMm: number;
+}
+
+/**
+ * Which stock lengths the user wants to buy for one profile type. `manualQuantities` is
+ * null while the app picks the quantities itself (from `enabledLengthsMm`); once the user
+ * types a quantity it holds the full hand-picked mix, keyed by length in mm.
+ */
+export interface ProfileStockChoice {
+  enabledLengthsMm: number[];
+  manualQuantities: Record<string, number> | null;
 }

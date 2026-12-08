@@ -1,12 +1,13 @@
 import { useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Box, Lightbulb, Plug, Plus, ToggleLeft } from 'lucide-react';
+import { Box, Download, Lightbulb, Plug, Plus, ToggleLeft } from 'lucide-react';
 import { useStore } from '../../state/store';
 import ElectricalCircuitCard from './ElectricalCircuitCard';
 import ElectricalDeviceCard from './ElectricalDeviceCard';
+import { buildCircuitTableCsv } from '../../export/electricalCircuitsTable';
 
 export default function ElectricalTab() {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const {
         electricalDevices,
         electricalCircuits,
@@ -22,6 +23,31 @@ export default function ElectricalTab() {
         if (!selectedElectricalDeviceId) return;
         deviceCardRefs.current[selectedElectricalDeviceId]?.scrollIntoView({ block: 'nearest' });
     }, [electricalDeviceFocusNonce, selectedElectricalDeviceId]);
+
+    const handleExportTable = () => {
+        // Excel in comma-decimal locales (cs, de) splits CSV on ';', not ','.
+        const lang = (i18n.resolvedLanguage ?? i18n.language ?? 'en').slice(0, 2);
+        const csv = buildCircuitTableCsv(
+            electricalCircuits,
+            electricalDevices,
+            {
+                circuit: t('electricalTab.exportCircuit'),
+                rooms: t('electricalTab.exportRooms'),
+                devices: t('electricalTab.exportDevices'),
+                sockets: t('electricalTab.exportSockets'),
+                unassigned: t('electricalTab.exportUnassigned'),
+            },
+            lang === 'en' ? ',' : ';',
+        );
+        // BOM so Excel reads the file as UTF-8 (diacritics in names).
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${t('electricalTab.exportFileName')}-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    };
 
     return (
         <div className="side-panel-tab-content">
@@ -43,6 +69,11 @@ export default function ElectricalTab() {
                 <button className="btn" style={{ marginTop: '4px' }} onClick={addElectricalCircuit}>
                     <Plus /> {t('electricalTab.addCircuit')}
                 </button>
+                {electricalCircuits.length > 0 && (
+                    <button className="btn" style={{ marginTop: '4px' }} onClick={handleExportTable}>
+                        <Download /> {t('electricalTab.exportTable')}
+                    </button>
+                )}
             </section>
 
             <section className="panel-section">

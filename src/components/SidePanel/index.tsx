@@ -9,6 +9,7 @@ import {
     Grid3x3,
     Home,
     Flame,
+    Layers,
     Map,
     Move,
     Plus,
@@ -16,6 +17,7 @@ import {
     Ruler,
     Save,
     Settings,
+    ShoppingCart,
     Trash2,
     Upload,
     Wind,
@@ -31,6 +33,8 @@ import VentZonesTab from './VentZonesTab';
 import PlumbingTab from './PlumbingTab';
 import ElectricalTab from './ElectricalTab';
 import TileZonesTab from './TileZonesTab';
+import CeilingZonesTab from './CeilingZonesTab';
+import CeilingMaterialsTab from './CeilingMaterialsTab';
 import { COMMON_PIPE_OUTER_DIAMETERS_MM, PIPE_WALL_MM } from '../../geometry/heat';
 import { COMMON_DUCT_DIAMETERS_MM } from '../../geometry/ductRouting';
 import { COMMON_DRAIN_PIPE_DIAMETERS_MM, COMMON_SUPPLY_PIPE_DIAMETERS_MM } from '../../geometry/plumbingRouting';
@@ -71,6 +75,9 @@ export default function SidePanel() {
         setDefaultDeviceHeight,
         resetElectricalDeviceHeights,
         tileZones,
+        ceilingZones,
+        selectedCeilingZoneId,
+        ceilingZoneFocusNonce,
         calibration,
         maxCircuitLengthM,
         defaultSpacingMm,
@@ -108,7 +115,9 @@ export default function SidePanel() {
     const [calibrationDistance, setCalibrationDistance] = useState('1000');
     const [importError, setImportError] = useState<string | null>(null);
     const [projectError, setProjectError] = useState<string | null>(null);
-    const [activeTab, setActiveTab] = useState<'setup' | 'zones' | 'heat' | 'vent' | 'plumbing' | 'electrical' | 'tiles'>('setup');
+    const [activeTab, setActiveTab] = useState<
+        'setup' | 'zones' | 'heat' | 'vent' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling' | 'ceilingMaterials'
+    >('setup');
 
     // The tab bar's own options depend on which workspace is active (see below) — jump back
     // to Setup on a switch rather than leaving the panel on a tab that no longer has a button.
@@ -140,6 +149,11 @@ export default function SidePanel() {
     useEffect(() => {
         if (selectedElectricalDeviceId) setActiveTab('electrical');
     }, [electricalDeviceFocusNonce, selectedElectricalDeviceId]);
+
+    // Same reasoning, for a ceiling zone selected on the canvas.
+    useEffect(() => {
+        if (selectedCeilingZoneId) setActiveTab('ceiling');
+    }, [ceilingZoneFocusNonce, selectedCeilingZoneId]);
 
     const handleSaveProject = () => {
         const persisted = partializeStoreState(useStore.getState());
@@ -310,6 +324,12 @@ export default function SidePanel() {
                 >
                     <Grid3x3 /> {t('designMode.tiles')}
                 </button>
+                <button
+                    className={`design-mode-btn ${designMode === 'ceiling' ? 'active' : ''}`}
+                    onClick={() => setDesignMode('ceiling')}
+                >
+                    <Layers /> {t('designMode.ceiling')}
+                </button>
             </div>
 
             <div className="side-panel-tabs">
@@ -374,6 +394,22 @@ export default function SidePanel() {
                     >
                         <Grid3x3 /> {t('tabs.tiles')} {tileZones.length > 0 && <><br/><span className="zone-count">{tileZones.length}</span></>}
                     </button>
+                )}
+                {designMode === 'ceiling' && (
+                    <>
+                        <button
+                            className={`side-panel-tab ${activeTab === 'ceiling' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('ceiling')}
+                        >
+                            <Layers /> {t('tabs.ceiling')} {ceilingZones.length > 0 && <><br/><span className="zone-count">{ceilingZones.length}</span></>}
+                        </button>
+                        <button
+                            className={`side-panel-tab ${activeTab === 'ceilingMaterials' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('ceilingMaterials')}
+                        >
+                            <ShoppingCart /> {t('tabs.ceilingMaterials')}
+                        </button>
+                    </>
                 )}
             </div>
 
@@ -706,6 +742,8 @@ export default function SidePanel() {
             {activeTab === 'plumbing' && <PlumbingTab />}
             {activeTab === 'electrical' && <ElectricalTab />}
             {activeTab === 'tiles' && <TileZonesTab />}
+            {activeTab === 'ceiling' && <CeilingZonesTab />}
+            {activeTab === 'ceilingMaterials' && <CeilingMaterialsTab />}
         </div>
     );
 }

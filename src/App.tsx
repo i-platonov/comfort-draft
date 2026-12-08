@@ -14,6 +14,7 @@ export default function App() {
   const closeZone = useStore((state) => state.closeZone);
   const closeVentZone = useStore((state) => state.closeVentZone);
   const closeTileZone = useStore((state) => state.closeTileZone);
+  const closeCeilingZone = useStore((state) => state.closeCeilingZone);
   const cancelDrawing = useStore((state) => state.cancelDrawing);
   const cancelRouting = useStore((state) => state.cancelRouting);
   const finishRoutingAtPoint = useStore((state) => state.finishRoutingAtPoint);
@@ -41,6 +42,10 @@ export default function App() {
 
       if (event.key === 'Enter' && toolMode === 'drawTileZone') {
         closeTileZone();
+      }
+
+      if (event.key === 'Enter' && toolMode === 'drawCeilingZone') {
+        closeCeilingZone();
       }
 
       if (event.key === 'Enter' && toolMode === 'routeLeader' && routing) {
@@ -85,6 +90,7 @@ export default function App() {
       closeZone,
       closeVentZone,
       closeTileZone,
+      closeCeilingZone,
       ductRouting,
       finishDuctRoutingAtPoint,
       finishPlumbingRoutingAtPoint,

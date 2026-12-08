@@ -66,6 +66,13 @@ const TILE_TOOL_OPTIONS: ToolOption[] = [
   { mode: 'measure', labelKey: 'toolbar.measure', Icon: RulerDimensionLine },
 ];
 
+const CEILING_TOOL_OPTIONS: ToolOption[] = [
+  { mode: 'select', labelKey: 'toolbar.select', Icon: MousePointer2 },
+  { mode: 'drawCeilingZone', labelKey: 'toolbar.polygonZone', Icon: Waypoints },
+  { mode: 'drawCeilingRect', labelKey: 'toolbar.rectZone', Icon: RectangleHorizontal },
+  { mode: 'measure', labelKey: 'toolbar.measure', Icon: RulerDimensionLine },
+];
+
 export default function Toolbar() {
   const { t } = useTranslation();
   const toolMode = useStore((state) => state.toolMode);
@@ -81,7 +88,9 @@ export default function Toolbar() {
           ? PLUMBING_TOOL_OPTIONS
           : designMode === 'electrical'
             ? ELECTRICAL_TOOL_OPTIONS
-            : TILE_TOOL_OPTIONS;
+            : designMode === 'ceiling'
+              ? CEILING_TOOL_OPTIONS
+              : TILE_TOOL_OPTIONS;
 
   return (
     <div className="top-toolbar-tools">

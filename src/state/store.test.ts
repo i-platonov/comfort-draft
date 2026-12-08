@@ -35,6 +35,8 @@ const persistedZone: Zone = {
   spacingMm: 150,
   paddingMm: 100,
   flowLpmPer100m: 2,
+  targetRoomTempC: 21,
+  heatLossWeight: 1,
   connectionCorner: 'bottom-left',
   startDirection: 'vertical',
   spiral: null,
@@ -286,6 +288,8 @@ describe('useStore persistence', () => {
       spacingMm: 400,
       paddingMm: 0,
       flowLpmPer100m: 2,
+      targetRoomTempC: 21,
+      heatLossWeight: 1,
       connectionCorner: 'bottom-left',
       startDirection: 'vertical',
       spiral: null,
@@ -1555,6 +1559,18 @@ describe('electrical', () => {
     expect(store.getState().defaultDeviceHeightMm.light).toBe(2500);
   });
 
+  it('sets and clears a device room name, keeping it through hydration only for lights and sockets', () => {
+    const store = createUfhStore();
+    store.getState().placeElectricalDeviceAt({ x: 0, y: 0 }, 'socket');
+    const id = store.getState().electricalDevices[0].id;
+
+    store.getState().updateElectricalDeviceRoom(id, 'Kitchen');
+    expect(store.getState().electricalDevices[0].roomName).toBe('Kitchen');
+
+    store.getState().updateElectricalDeviceRoom(id, '   ');
+    expect(store.getState().electricalDevices[0].roomName).toBeUndefined();
+  });
+
   it('clamps a configured default height to non-negative', () => {
     const store = createUfhStore();
     store.getState().setDefaultDeviceHeight('socket', -50);
@@ -2067,5 +2083,77 @@ describe('zone floor elevation and ceiling height', () => {
 
     expect(reloaded.getState().zones[0].floorElevationMm).toBe(2800);
     expect(reloaded.getState().zones[0].ceilingHeightMm).toBe(2500);
+  });
+});
+
+describe('ceiling zones', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('draws a rectangular ceiling zone with Knauf D112 defaults, battens across the short side', () => {
+    const store = createUfhStore();
+    store.getState().startDrawRect({ x: 0, y: 0 });
+    store.getState().finishDrawCeilingRect({ x: 3000, y: 5000 });
+
+    const state = store.getState();
+    expect(state.ceilingZones).toHaveLength(1);
+    const zone = state.ceilingZones[0];
+    expect(zone.system).toBe('cd-ud');
+    expect(zone.battenSpacingMm).toBe(500);
+    expect(zone.mainProfileSpacingMm).toBe(1000);
+    expect(zone.hangerSpacingMm).toBe(900);
+    expect(zone.jointStaggerMm).toBe(500);
+    // Taller than wide → grid turned so the battens span the 3 m width.
+    expect(zone.gridRotationDeg).toBe(90);
+    expect(state.selectedCeilingZoneId).toBe(zone.id);
+    expect(state.toolMode).toBe('select');
+  });
+
+  it('sanitizes zone edits', () => {
+    const store = createUfhStore();
+    store.getState().startDrawRect({ x: 0, y: 0 });
+    store.getState().finishDrawCeilingRect({ x: 4000, y: 3000 });
+    const id = store.getState().ceilingZones[0].id;
+
+    store.getState().updateCeilingZone(id, { system: 'cw-uw', cwSize: 100, battenSpacingMm: -5, gridRotationDeg: 450 });
+
+    const zone = store.getState().ceilingZones[0];
+    expect(zone.system).toBe('cw-uw');
+    expect(zone.cwSize).toBe(100);
+    expect(zone.battenSpacingMm).toBe(500);
+    expect(zone.gridRotationDeg).toBe(90);
+  });
+
+  it('switches a profile to a hand-picked mix on the first quantity edit, and back to auto', () => {
+    const store = createUfhStore();
+    store.getState().setProfileStockQuantity('CW50', 2750, 2, { 3000: 3 });
+    expect(store.getState().profileStock.CW50?.manualQuantities).toEqual({ '3000': 3, '2750': 2 });
+
+    store.getState().resetProfileStock('CW50');
+    expect(store.getState().profileStock.CW50?.manualQuantities).toBeNull();
+  });
+
+  it('never disables the last enabled stock length', () => {
+    const store = createUfhStore();
+    store.getState().toggleProfileStockLength('UD28', 3000, false);
+    store.getState().toggleProfileStockLength('UD28', 4000, false);
+    expect(store.getState().profileStock.UD28?.enabledLengthsMm).toEqual([4000]);
+  });
+
+  it('persists ceiling zones and stock choices across a reload', async () => {
+    const store = createUfhStore();
+    store.getState().startDrawRect({ x: 0, y: 0 });
+    store.getState().finishDrawCeilingRect({ x: 4000, y: 3000 });
+    store.getState().setProfileStockQuantity('CD60', 4000, 5, {});
+    const saved = partializeStoreState(store.getState());
+    expect(saved.ceilingZones).toHaveLength(1);
+
+    const reloadedStore = createUfhStore();
+    await reloadedStore.persist.rehydrate();
+    const reloaded = reloadedStore.getState();
+    expect(reloaded.ceilingZones).toEqual(store.getState().ceilingZones);
+    expect(reloaded.profileStock.CD60?.manualQuantities).toEqual({ '4000': 5 });
+    expect(reloaded.selectedCeilingZoneId).toBeNull();
   });
 });

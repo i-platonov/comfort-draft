@@ -64,6 +64,12 @@ function useToolHint(): string | null {
       return t('toolHints.drawRect');
     case 'editTileZoneBoundary':
       return t('toolHints.editVentZoneBoundary');
+    case 'drawCeilingZone':
+      return t('toolHints.drawZone');
+    case 'drawCeilingRect':
+      return t('toolHints.drawRect');
+    case 'editCeilingZoneBoundary':
+      return t('toolHints.editVentZoneBoundary');
     default:
       return null;
   }
@@ -78,6 +84,7 @@ export default function TopToolbar() {
   const electricalCircuitCount = useStore((state) => state.electricalCircuits.length);
   const electricalDeviceCount = useStore((state) => state.electricalDevices.length);
   const tileZoneCount = useStore((state) => state.tileZones.length);
+  const ceilingZoneCount = useStore((state) => state.ceilingZones.length);
   const designMode = useStore((state) => state.designMode);
   const hint = useToolHint();
 
@@ -119,6 +126,11 @@ export default function TopToolbar() {
         {designMode === 'tiles' && tileZoneCount > 0 && (
           <span className="toolbar-hint success">
             <Check /> {t('topToolbar.tileZonesPlaced', { count: tileZoneCount })}
+          </span>
+        )}
+        {designMode === 'ceiling' && ceilingZoneCount > 0 && (
+          <span className="toolbar-hint success">
+            <Check /> {t('topToolbar.ceilingZonesPlaced', { count: ceilingZoneCount })}
           </span>
         )}
       </div>

@@ -27,6 +27,7 @@ import VentZoneLayer from './VentZoneLayer';
 import PlumbingLayer from './PlumbingLayer';
 import ElectricalLayer from './ElectricalLayer';
 import TileLayer from './TileLayer';
+import CeilingLayer from './CeilingLayer';
 import WallLayer from './WallLayer';
 import { canvas } from '../../theme';
 import { getDuctIncomingDirection, snapFirstDuctPoint } from '../../geometry/ductRouting';
@@ -95,6 +96,10 @@ export default function Canvas() {
     electricalCircuits,
     tileZones,
     selectedTileZoneId,
+    ceilingZones,
+    selectedCeilingZoneId,
+    showCeilingBoards,
+    showCeilingGrid,
     walls,
     openings,
     selectedWallId,
@@ -113,10 +118,12 @@ export default function Canvas() {
     closeZone,
     closeVentZone,
     closeTileZone,
+    closeCeilingZone,
     startDrawRect,
     finishDrawRect,
     finishDrawVentRect,
     finishDrawTileRect,
+    finishDrawCeilingRect,
     startDrawWall,
     finishDrawWall,
     addRoutePoint,
@@ -185,12 +192,22 @@ export default function Canvas() {
     const position = getPointerPos();
     if (!position) return;
 
-    if (toolMode === 'drawZone' || toolMode === 'drawVentZone' || toolMode === 'drawTileZone') {
+    if (
+      toolMode === 'drawZone' ||
+      toolMode === 'drawVentZone' ||
+      toolMode === 'drawTileZone' ||
+      toolMode === 'drawCeilingZone'
+    ) {
       addDrawingPoint(position);
       return;
     }
 
-    if (toolMode === 'drawRect' || toolMode === 'drawVentRect' || toolMode === 'drawTileRect') {
+    if (
+      toolMode === 'drawRect' ||
+      toolMode === 'drawVentRect' ||
+      toolMode === 'drawTileRect' ||
+      toolMode === 'drawCeilingRect'
+    ) {
       if (!drawRectStart) {
         startDrawRect(position);
       } else if (toolMode === 'drawVentRect') {
@@ -198,6 +215,9 @@ export default function Canvas() {
         setMousePos(null);
       } else if (toolMode === 'drawTileRect') {
         finishDrawTileRect(position);
+        setMousePos(null);
+      } else if (toolMode === 'drawCeilingRect') {
+        finishDrawCeilingRect(position);
         setMousePos(null);
       } else {
         finishDrawRect(position);
@@ -312,7 +332,8 @@ export default function Canvas() {
       toolMode === 'editBoundary' ||
       toolMode === 'editSpiral' ||
       toolMode === 'editVentZoneBoundary' ||
-      toolMode === 'editTileZoneBoundary'
+      toolMode === 'editTileZoneBoundary' ||
+      toolMode === 'editCeilingZoneBoundary'
     ) {
       selectZone(null);
       selectManifold(null);
@@ -326,7 +347,8 @@ export default function Canvas() {
         toolMode === 'editBoundary' ||
         toolMode === 'editSpiral' ||
         toolMode === 'editVentZoneBoundary' ||
-        toolMode === 'editTileZoneBoundary'
+        toolMode === 'editTileZoneBoundary' ||
+        toolMode === 'editCeilingZoneBoundary'
       ) {
         setToolMode('select');
       }
@@ -345,6 +367,7 @@ export default function Canvas() {
     finishDrawRect,
     finishDrawVentRect,
     finishDrawTileRect,
+    finishDrawCeilingRect,
     finishDrawWall,
     startDrawWall,
     getPointerPos,
@@ -381,7 +404,10 @@ export default function Canvas() {
     if (toolMode === 'drawTileZone') {
       closeTileZone();
     }
-  }, [closeTileZone, closeVentZone, closeZone, toolMode]);
+    if (toolMode === 'drawCeilingZone') {
+      closeCeilingZone();
+    }
+  }, [closeCeilingZone, closeTileZone, closeVentZone, closeZone, toolMode]);
 
   // Background panning is a press-drag-release on the stage itself rather than a draggable
   // Konva node: a DXF's thin lines are near-impossible to grab, so the whole canvas is the
@@ -405,7 +431,13 @@ export default function Canvas() {
       }
       return;
     }
-    if ((toolMode === 'drawRect' || toolMode === 'drawVentRect' || toolMode === 'drawTileRect') && drawRectStart) {
+    if (
+      (toolMode === 'drawRect' ||
+        toolMode === 'drawVentRect' ||
+        toolMode === 'drawTileRect' ||
+        toolMode === 'drawCeilingRect') &&
+      drawRectStart
+    ) {
       const pos = getPointerPos();
       if (pos) setMousePos(pos);
       return;
@@ -511,6 +543,8 @@ export default function Canvas() {
     toolMode === 'placeMainUnit' ||
     toolMode === 'drawTileZone' ||
     toolMode === 'drawTileRect' ||
+    toolMode === 'drawCeilingZone' ||
+    toolMode === 'drawCeilingRect' ||
     toolMode === 'drawWall'
       ? 'crosshair'
       : toolMode === 'panBackground'
@@ -642,7 +676,10 @@ export default function Canvas() {
 
   // Rectangle preview while in drawRect (or its ventilation/tiling counterparts) mode
   const rectPreview =
-    (toolMode === 'drawRect' || toolMode === 'drawVentRect' || toolMode === 'drawTileRect') &&
+    (toolMode === 'drawRect' ||
+      toolMode === 'drawVentRect' ||
+      toolMode === 'drawTileRect' ||
+      toolMode === 'drawCeilingRect') &&
     drawRectStart &&
     mousePos
       ? {
@@ -744,6 +781,16 @@ export default function Canvas() {
           pxPerMm={pxPerMm}
         />
       )}
+      {designMode === 'ceiling' && (
+        <CeilingLayer
+          zones={ceilingZones}
+          selectedZoneId={selectedCeilingZoneId}
+          toolMode={toolMode}
+          pxPerMm={pxPerMm}
+          showBoards={showCeilingBoards}
+          showGrid={showCeilingGrid}
+        />
+      )}
       {/*
         Rendered after every workspace layer (heating/vent/plumbing/electrical/tiles), not
         before: a zone's (or vent zone's, or tile zone's) polygon is deliberately given a
@@ -766,7 +813,11 @@ export default function Canvas() {
 
       <Layer>
         {/* Free-polygon drawing preview */}
-        {(toolMode === 'drawZone' || toolMode === 'drawVentZone' || toolMode === 'drawTileZone') && drawingPoints.length > 0 && (
+        {(toolMode === 'drawZone' ||
+          toolMode === 'drawVentZone' ||
+          toolMode === 'drawTileZone' ||
+          toolMode === 'drawCeilingZone') &&
+          drawingPoints.length > 0 && (
           <>
             <Line
               points={drawingFlatPoints}
