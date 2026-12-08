@@ -1,0 +1,19 @@
+# Copied to /opt/co-draft on the server by .github/workflows/deploy.yml on every deploy.
+# Project name, service name and container name match the setup that was there before,
+# so the first automated deploy replaces the hand-built container in place.
+# The mameetus Caddy proxies co-draft.eu to co-draft-frontend:80 over mameetus_default.
+name: co-draft
+
+services:
+  co-draft-frontend:
+    image: ${IMAGE:-ghcr.io/i-platonov/comfort-draft:latest}
+    container_name: co-draft-frontend
+    restart: unless-stopped
+    networks:
+      - mameetus_default
+    expose:
+      - '80'
+
+networks:
+  mameetus_default:
+    external: true
