@@ -98,3 +98,49 @@ describe('generateSerpentine – non-rectangular zones (contour parallel)', () =
   });
 });
 
+
+describe('generateSerpentine – contour spiral quality on diagonal-walled zones', () => {
+  const shapes: Record<string, Polygon> = {
+    triangle: { points: [{ x: 0, y: 3000 }, { x: 4000, y: 3000 }, { x: 1500, y: 0 }] },
+    trapezoid: { points: [{ x: 0, y: 0 }, { x: 5000, y: 0 }, { x: 4000, y: 3000 }, { x: 1000, y: 3000 }] },
+    bayWindow: {
+      points: [
+        { x: 0, y: 0 }, { x: 4000, y: 0 }, { x: 4000, y: 2500 },
+        { x: 3200, y: 3300 }, { x: 800, y: 3300 }, { x: 0, y: 2500 },
+      ],
+    },
+    slantedL: {
+      points: [
+        { x: 0, y: 0 }, { x: 3000, y: 0 }, { x: 3000, y: 1500 },
+        { x: 1800, y: 2500 }, { x: 1800, y: 4000 }, { x: 0, y: 4000 },
+      ],
+    },
+  };
+
+  const crosses = (a: Point, b: Point, c: Point, d: Point) => {
+    const orient = (p: Point, q: Point, r: Point) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+    return orient(a, b, c) * orient(a, b, d) < 0 && orient(c, d, a) * orient(c, d, b) < 0;
+  };
+
+  for (const [name, polygon] of Object.entries(shapes)) {
+    for (const mirror of [false, true]) {
+      it(`${name}${mirror ? ' (mirrored)' : ''}: stays inside, never crosses itself, both ends on the wall`, () => {
+        const spacing = 200;
+        const path = generateSerpentine(polygon, spacing, { x: 0, y: 1e9 }, 100, mirror);
+
+        expect(path.length).toBeGreaterThan(4);
+        for (const point of path) expect(pointInPolygon(point, polygon, 2)).toBe(true);
+        for (let i = 0; i + 1 < path.length; i++) {
+          for (let j = i + 2; j + 1 < path.length; j++) {
+            expect(crosses(path[i], path[i + 1], path[j], path[j + 1])).toBe(false);
+          }
+        }
+
+        // Inlet and outlet leave from the (padded) wall, one spacing apart.
+        const start = path[0];
+        const end = path[path.length - 1];
+        expect(Math.hypot(start.x - end.x, start.y - end.y)).toBeCloseTo(spacing, -1);
+      });
+    }
+  }
+});

@@ -1,5 +1,6 @@
 import { Point, PipePath, Polygon } from '../types';
 import { PIPE_BEND_RADIUS_MM } from '../pipeSpec';
+import { generateContourSerpentine } from './contourSpiral';
 
 type ManifoldSide = 'top' | 'right' | 'bottom' | 'left';
 
@@ -27,8 +28,8 @@ export function spiralBendRadiusMm(spacingMm: number): number {
  * placed to about a screen pixel, which is roughly 10 mm of drawing with a whole house on
  * screen, and an edge collects that error at both ends. Anything tighter rejects ordinary
  * hand-drawn polygons outright — `snapManuallyDrawnRectilinearPolygon` returns null and
- * the zone renders no spiral at all. Real diagonal walls run far longer than this and are
- * still left alone.
+ * the zone falls back to the contour spiral. Real diagonal walls run far longer than this
+ * and are left alone.
  */
 const POLYGON_SNAP_TOLERANCE_MM = 50;
 
@@ -2209,7 +2210,20 @@ export function generateSerpentine(
         );
 
     if (!snappedPoints) {
-        return [];
+        // Genuine diagonal walls: follow the outline with a contour-parallel spiral.
+        const xs = polygon.points.map(point => point.x);
+        const ys = polygon.points.map(point => point.y);
+        const contourHint = connectionHint ?? {
+            x: (Math.min(...xs) + Math.max(...xs)) / 2,
+            y: Math.max(...ys) + 1e9,
+        };
+        return generateContourSerpentine(
+            polygon,
+            spacingMm,
+            contourHint,
+            paddingMm,
+            mirror,
+        );
     }
 
     const cleanedPoints =
