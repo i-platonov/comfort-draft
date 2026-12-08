@@ -52,7 +52,7 @@
     "measure": "Zwei Punkte anklicken, um den Abstand zwischen ihnen zu messen. Esc entfernt das Maßband.",
     "panBackground": "An einer beliebigen Stelle ziehen, um den Grundriss unter den Zonen zu verschieben. Zonen und Verteiler bleiben an ihrem Platz.",
     "editSpiral": "Eine Ecke der Zonenspirale ziehen, um sie zu verschieben. Auf eine leere Stelle klicken, um zu beenden.",
-    "routeLeaderActive": "Anschlussleitung wird gezeichnet — klicken, um Punkte hinzuzufügen (nur horizontal/vertikal), auf den Verteiler klicken, um Vor- und Rücklauf zu verbinden, oder Enter drücken, um hier ohne Verteiler zu enden. Esc zum Abbrechen.",
+    "routeLeaderActive": "Anschlussleitung wird gezeichnet — klicken, um Punkte hinzuzufügen (nur horizontal/vertikal), auf den Verteiler klicken, um Vor- und Rücklauf zu verbinden, auf die Anschlussleitung einer anderen Zone klicken, um in deren Heizkreis zusammenzuführen, oder Enter drücken, um hier ohne Verteiler zu enden. Esc zum Abbrechen.",
     "routeLeaderIdle": "Auf eine Zone klicken, um deren Anschlussleitungen zu verlegen, oder einen Anschlusspunkt am Verteiler ziehen, um ihn zu verschieben.",
     "placeSupplyDeflector": "Klicken, um einen Zuluftauslass zu platzieren. Bleibt aktiv, sodass mehrere hintereinander platziert werden können.",
     "placeExtractDeflector": "Klicken, um einen Abluftauslass zu platzieren. Bleibt aktiv, sodass mehrere hintereinander platziert werden können.",
@@ -245,7 +245,10 @@
     "openEndNoManifold": "Offenes Ende (nicht mit einem Verteiler verbunden)",
     "notConnectedManifold": "Nicht mit einem Verteiler verbunden",
     "total": "Gesamt:",
-    "exceedsLimit": "Überschreitet das Limit von {{limit}} m!"
+    "exceedsLimit": "Überschreitet das Limit von {{limit}} m!",
+    "mergedInto": "In den Heizkreis von {{name}} zusammengeführt",
+    "unmerge": "Trennen",
+    "circuitTotal": "Heizkreis ({{zones}}):"
   },
   "manifoldCard": {
     "deleteManifold": "Verteiler löschen",
