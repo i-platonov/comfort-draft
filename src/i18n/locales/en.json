@@ -521,5 +521,53 @@
     "boardsHint": "Board count reuses offcuts — a cut row end can start another row or room. Add a few percent spare for breakage.",
     "boardTypeGkb": "GKB",
     "boardTypeGkbi": "GKBI impregnated"
+  },
+  "drawing": {
+    "northLetter": "N",
+    "scaleAbbrev": "Scale",
+    "titleBlock": {
+      "drawnBy": "Drawn by",
+      "checkedBy": "Checked by",
+      "investor": "Client",
+      "project": "Project",
+      "drawing": "Drawing",
+      "jobNumber": "Job no.",
+      "scale": "Scale",
+      "date": "Date",
+      "drawingNumber": "Drawing no.",
+      "copyNumber": "Copy no.",
+      "disclaimer": "Check all dimensions on site before starting work. Do not scale from this drawing."
+    },
+    "legend": {
+      "title": "Legend",
+      "symbol": "Symbol",
+      "position": "Pos.",
+      "description": "Description"
+    },
+    "heating": {
+      "title": "Underfloor heating",
+      "subtitle": "Floor plan",
+      "viewTitle": "Floor plan – underfloor heating",
+      "circuitPrefix": "C",
+      "legend": {
+        "wall": "Wall, cut",
+        "loop": "Heating loop, pipe {{pipe}}",
+        "leader": "Supply and return pipe pair",
+        "manifold": "Heating manifold {{names}}",
+        "zoneBoundary": "Heating zone boundary"
+      },
+      "schedule": {
+        "title": "Heating circuits",
+        "circuit": "Circ.",
+        "room": "Room",
+        "area": "Area",
+        "spacing": "Spacing",
+        "length": "Length",
+        "flow": "Flow",
+        "output": "Output",
+        "total": "Total",
+        "notes": "Flow/return {{supply}}/{{return}} °C · pipe {{pipe}} · water volume {{volume}} l"
+      }
+    }
   }
 }

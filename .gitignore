@@ -30,3 +30,6 @@ pnpm-debug.log*
 # Coverage
 coverage/
 .gstack/
+
+# PNG/SVG output of scripts/render-drawing.ts
+drawing-renders/

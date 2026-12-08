@@ -545,5 +545,53 @@
     "boardsHint": "Počet desek počítá s využitím odřezků — zbytek z konce řady může začít další řadu nebo místnost. Přidejte pár procent rezervy na rozbití.",
     "boardTypeGkb": "GKB",
     "boardTypeGkbi": "GKBI impregnovaná"
+  },
+  "drawing": {
+    "northLetter": "S",
+    "scaleAbbrev": "M",
+    "titleBlock": {
+      "drawnBy": "Vypracoval",
+      "checkedBy": "Kontroloval",
+      "investor": "Investor",
+      "project": "Akce",
+      "drawing": "Výkres",
+      "jobNumber": "Č. zakázky",
+      "scale": "Měřítko",
+      "date": "Datum",
+      "drawingNumber": "Č. výkr.",
+      "copyNumber": "Č. paré",
+      "disclaimer": "Před zahájením prací ověřit všechny rozměry na stavbě. Rozměry z výkresu neodměřovat."
+    },
+    "legend": {
+      "title": "Legenda",
+      "symbol": "Značka",
+      "position": "Poz.",
+      "description": "Popis"
+    },
+    "heating": {
+      "title": "Podlahové vytápění",
+      "subtitle": "Půdorys",
+      "viewTitle": "Půdorys – podlahové vytápění",
+      "circuitPrefix": "O",
+      "legend": {
+        "wall": "Zdivo v řezu",
+        "loop": "Topná smyčka, potrubí {{pipe}}",
+        "leader": "Přívodní a vratné potrubí",
+        "manifold": "Rozdělovač a sběrač {{names}}",
+        "zoneBoundary": "Hranice topného pole"
+      },
+      "schedule": {
+        "title": "Tabulka topných okruhů",
+        "circuit": "Okruh",
+        "room": "Místnost",
+        "area": "Plocha",
+        "spacing": "Rozteč",
+        "length": "Délka",
+        "flow": "Průtok",
+        "output": "Výkon",
+        "total": "Celkem",
+        "notes": "Teplotní spád {{supply}}/{{return}} °C · potrubí {{pipe}} · objem vody {{volume}} l"
+      }
+    }
   }
 }

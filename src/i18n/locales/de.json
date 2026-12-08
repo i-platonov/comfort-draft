@@ -521,5 +521,53 @@
     "boardsHint": "Die Plattenanzahl verwendet Reststücke wieder — ein Reihenende kann eine andere Reihe oder einen anderen Raum beginnen. Ein paar Prozent Reserve für Bruch einplanen.",
     "boardTypeGkb": "GKB",
     "boardTypeGkbi": "GKBI imprägniert"
+  },
+  "drawing": {
+    "northLetter": "N",
+    "scaleAbbrev": "M",
+    "titleBlock": {
+      "drawnBy": "Gezeichnet",
+      "checkedBy": "Geprüft",
+      "investor": "Bauherr",
+      "project": "Bauvorhaben",
+      "drawing": "Plan",
+      "jobNumber": "Auftrags-Nr.",
+      "scale": "Maßstab",
+      "date": "Datum",
+      "drawingNumber": "Plan-Nr.",
+      "copyNumber": "Ausfertigung",
+      "disclaimer": "Alle Maße vor Arbeitsbeginn am Bau prüfen. Maße nicht aus der Zeichnung abgreifen."
+    },
+    "legend": {
+      "title": "Legende",
+      "symbol": "Symbol",
+      "position": "Pos.",
+      "description": "Beschreibung"
+    },
+    "heating": {
+      "title": "Fußbodenheizung",
+      "subtitle": "Grundriss",
+      "viewTitle": "Grundriss – Fußbodenheizung",
+      "circuitPrefix": "K",
+      "legend": {
+        "wall": "Mauerwerk geschnitten",
+        "loop": "Heizkreis, Rohr {{pipe}}",
+        "leader": "Vor- und Rücklaufleitung",
+        "manifold": "Heizkreisverteiler {{names}}",
+        "zoneBoundary": "Grenze der Heizfläche"
+      },
+      "schedule": {
+        "title": "Heizkreistabelle",
+        "circuit": "Kreis",
+        "room": "Raum",
+        "area": "Fläche",
+        "spacing": "Abstand",
+        "length": "Länge",
+        "flow": "Durchfluss",
+        "output": "Leistung",
+        "total": "Summe",
+        "notes": "Vor-/Rücklauf {{supply}}/{{return}} °C · Rohr {{pipe}} · Wasserinhalt {{volume}} l"
+      }
+    }
   }
 }

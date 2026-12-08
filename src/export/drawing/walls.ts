@@ -1,0 +1,157 @@
+import ClipperLib from 'clipper-lib';
+import type { Opening, Wall } from '../../types';
+import { openingCenter } from '../../geometry/floorPlanExtraction';
+import { isPointInPolygon } from '../../geometry/ventZones';
+import { materialFillClasses } from './hatches';
+import { line, path, rings } from './primitives';
+import { num } from './svg';
+import type { Box, Point } from './types';
+
+/**
+ * Walls as a plan cuts them: every wall's rectangle merged into one outline (so junctions
+ * don't show the seams between walls), openings cut out of it, drawn with the masonry
+ * hatch and a heavy cut line.
+ */
+
+/** Clipper works in integers; 0.1 mm is plenty. */
+const CLIPPER_UNITS_PER_MM = 10;
+
+function wallAxes(wall: Wall): { u: Point; n: Point; length: number } {
+  const dx = wall.b.x - wall.a.x;
+  const dy = wall.b.y - wall.a.y;
+  const length = Math.hypot(dx, dy) || 1;
+  const u = { x: dx / length, y: dy / length };
+  return { u, n: { x: -u.y, y: u.x }, length };
+}
+
+/** A wall's footprint, its ends extended half a thickness (square caps, as the canvas draws it). */
+export function wallFootprint(wall: Wall): Point[] {
+  const { u, n } = wallAxes(wall);
+  const half = wall.thicknessMm / 2;
+  const a = { x: wall.a.x - u.x * half, y: wall.a.y - u.y * half };
+  const b = { x: wall.b.x + u.x * half, y: wall.b.y + u.y * half };
+  return [
+    { x: a.x + n.x * half, y: a.y + n.y * half },
+    { x: b.x + n.x * half, y: b.y + n.y * half },
+    { x: b.x - n.x * half, y: b.y - n.y * half },
+    { x: a.x - n.x * half, y: a.y - n.y * half },
+  ];
+}
+
+interface OpeningFrame {
+  centre: Point;
+  u: Point;
+  n: Point;
+  halfWidth: number;
+  halfThickness: number;
+}
+
+function openingFrame(wall: Wall, opening: Opening): OpeningFrame {
+  const { u, n } = wallAxes(wall);
+  return {
+    centre: openingCenter(wall, opening.positionFraction),
+    u,
+    n,
+    halfWidth: opening.widthMm / 2,
+    halfThickness: wall.thicknessMm / 2,
+  };
+}
+
+const frameAt = (f: OpeningFrame, along: number, across: number): Point => ({
+  x: f.centre.x + f.u.x * along + f.n.x * across,
+  y: f.centre.y + f.u.y * along + f.n.y * across,
+});
+
+/** The hole an opening cuts — a little deeper than the wall so it cuts cleanly through both faces. */
+export function openingCutout(wall: Wall, opening: Opening): Point[] {
+  const f = openingFrame(wall, opening);
+  const depth = f.halfThickness + 5;
+  return [frameAt(f, -f.halfWidth, -depth), frameAt(f, f.halfWidth, -depth), frameAt(f, f.halfWidth, depth), frameAt(f, -f.halfWidth, depth)];
+}
+
+function toClipper(points: Point[]): Array<{ X: number; Y: number }> {
+  const path = points.map((point) => ({ X: Math.round(point.x * CLIPPER_UNITS_PER_MM), Y: Math.round(point.y * CLIPPER_UNITS_PER_MM) }));
+  // Every input ring must wind the same way, or overlapping walls cancel under non-zero fill.
+  return ClipperLib.Clipper.Orientation(path) ? path : path.reverse();
+}
+
+const fromClipper = (path: Array<{ X: number; Y: number }>): Point[] =>
+  path.map((point) => ({ x: point.X / CLIPPER_UNITS_PER_MM, y: point.Y / CLIPPER_UNITS_PER_MM }));
+
+/** The cut-wall outline: all walls merged, openings removed. Each entry is an outer ring then its holes. */
+export function cutWallRegions(walls: Wall[], openings: Opening[]): Point[][][] {
+  if (walls.length === 0) return [];
+  const wallsById = new Map(walls.map((wall) => [wall.id, wall]));
+  const clipper = new ClipperLib.Clipper();
+  clipper.AddPaths(walls.map((wall) => toClipper(wallFootprint(wall))), ClipperLib.PolyType.ptSubject, true);
+  const cutouts = openings.flatMap((opening) => {
+    const wall = wallsById.get(opening.wallId);
+    return wall ? [toClipper(openingCutout(wall, opening))] : [];
+  });
+  if (cutouts.length > 0) clipper.AddPaths(cutouts, ClipperLib.PolyType.ptClip, true);
+  const tree = new ClipperLib.PolyTree();
+  clipper.Execute(ClipperLib.ClipType.ctDifference, tree, ClipperLib.PolyFillType.pftNonZero, ClipperLib.PolyFillType.pftNonZero);
+  return ClipperLib.JS.PolyTreeToExPolygons(tree).map((polygon) => [fromClipper(polygon.outer), ...polygon.holes.map(fromClipper)]);
+}
+
+export function boundsOf(points: Point[]): Box | null {
+  if (points.length === 0) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const point of points) {
+    minX = Math.min(minX, point.x);
+    minY = Math.min(minY, point.y);
+    maxX = Math.max(maxX, point.x);
+    maxY = Math.max(maxY, point.y);
+  }
+  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+}
+
+export function renderCutWalls(regions: Point[][][]): string {
+  const { background, hatch } = materialFillClasses('masonry');
+  return regions
+    .map((region) => rings(region, { fill: background }) + rings(region, { fill: hatch }) + rings(region, { role: 'cut' }))
+    .join('');
+}
+
+/**
+ * Door and window symbols in their openings. A door gets its leaf drawn open at 90° with
+ * the swing arc; a window gets the two wall-face lines and the glazing line between them.
+ * The model doesn't record which way a door swings, so it opens to the wall's left side.
+ */
+export function renderOpeningSymbols(walls: Wall[], openings: Opening[]): string {
+  const wallsById = new Map(walls.map((wall) => [wall.id, wall]));
+  const parts: string[] = [];
+  for (const opening of openings) {
+    const wall = wallsById.get(opening.wallId);
+    if (!wall) continue;
+    const f = openingFrame(wall, opening);
+    if (opening.kind === 'window') {
+      for (const across of [-f.halfThickness, 0, f.halfThickness]) {
+        parts.push(line(frameAt(f, -f.halfWidth, across), frameAt(f, f.halfWidth, across), { role: 'thin' }));
+      }
+    } else {
+      const hinge = frameAt(f, -f.halfWidth, f.halfThickness);
+      const leafEnd = frameAt(f, -f.halfWidth, f.halfThickness + opening.widthMm);
+      const strike = frameAt(f, f.halfWidth, f.halfThickness);
+      parts.push(line(hinge, leafEnd, { role: 'outline' }));
+      // Arc from the open leaf's tip back to the strike jamb, centred on the hinge.
+      const sweep = f.u.x * f.n.y - f.u.y * f.n.x > 0 ? 0 : 1;
+      parts.push(
+        path(`M${num(leafEnd.x)} ${num(leafEnd.y)}A${num(opening.widthMm)} ${num(opening.widthMm)} 0 0 ${sweep} ${num(strike.x)} ${num(strike.y)}`, {
+          role: 'thin',
+        }),
+      );
+    }
+  }
+  return parts.join('');
+}
+
+/** Whether a point lies in solid cut wall (inside an outline, not in one of its holes or openings). */
+export function isInsideCutWall(point: Point, regions: Point[][][]): boolean {
+  return regions.some(
+    ([outer, ...holes]) => isPointInPolygon(point, { points: outer }) && !holes.some((hole) => isPointInPolygon(point, { points: hole })),
+  );
+}
