@@ -193,7 +193,8 @@ input {
   padding: 0 16px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  overflow-x: auto;
+  /* Never scroll: tools are icon-only and the status line ellipsizes instead. */
+  overflow: hidden;
 }
 
 .top-toolbar-status {
@@ -380,8 +381,39 @@ input {
 .top-toolbar-tools {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex: 0 0 auto;
+}
+
+/* Square icon-only button; its name lives in title/aria-label. */
+.btn.icon-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  justify-content: center;
+}
+
+.btn.icon-btn .lucide {
+  width: 16px;
+  height: 16px;
+}
+
+.viewport-tools {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 10;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+}
+
+.viewport-tools .btn.icon-btn {
+  box-shadow: none;
 }
 
 /*

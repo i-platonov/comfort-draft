@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import Canvas from './components/Canvas';
 import ElectricalViewportControls from './components/Canvas/ElectricalViewportControls';
+import ViewportTools from './components/Canvas/ViewportTools';
 import SidePanel from './components/SidePanel';
 import TopToolbar from './components/TopToolbar';
 import { useStore } from './state/store';
@@ -115,6 +116,7 @@ export default function App() {
         <div className="canvas-viewport">
           <Canvas />
           <ElectricalViewportControls />
+          <ViewportTools />
         </div>
       </main>
     </div>

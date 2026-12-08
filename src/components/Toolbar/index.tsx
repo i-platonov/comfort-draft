@@ -4,12 +4,10 @@ import {
     Flame,
     Lightbulb,
     Link2,
-    Maximize2,
     MousePointer2,
     Plug,
     RectangleHorizontal,
     Repeat,
-    RulerDimensionLine,
     Snowflake,
     ToggleLeft,
     Waves,
@@ -27,7 +25,6 @@ const HEATING_TOOL_OPTIONS: ToolOption[] = [
   { mode: 'drawZone', labelKey: 'toolbar.polygonZone', Icon: Waypoints },
   { mode: 'drawRect', labelKey: 'toolbar.rectZone', Icon: RectangleHorizontal },
   { mode: 'routeLeader', labelKey: 'toolbar.routeLeaders', Icon: Link2 },
-  { mode: 'measure', labelKey: 'toolbar.measure', Icon: RulerDimensionLine },
 ];
 
 const VENTILATION_TOOL_OPTIONS: ToolOption[] = [
@@ -37,7 +34,6 @@ const VENTILATION_TOOL_OPTIONS: ToolOption[] = [
   { mode: 'placeSupplyDeflector', labelKey: 'toolbar.addSupplyDeflector', Icon: Wind },
   { mode: 'placeExtractDeflector', labelKey: 'toolbar.addExtractDeflector', Icon: Wind },
   { mode: 'routeDuct', labelKey: 'toolbar.routeDuct', Icon: Link2 },
-  { mode: 'measure', labelKey: 'toolbar.measure', Icon: RulerDimensionLine },
 ];
 
 const PLUMBING_TOOL_OPTIONS: ToolOption[] = [
@@ -47,7 +43,6 @@ const PLUMBING_TOOL_OPTIONS: ToolOption[] = [
   { mode: 'routeHotPipe', labelKey: 'toolbar.routeHotPipe', Icon: Flame },
   { mode: 'routeHotReturnPipe', labelKey: 'toolbar.routeHotReturnPipe', Icon: Repeat },
   { mode: 'routeDrainPipe', labelKey: 'toolbar.routeDrainPipe', Icon: Waves },
-  { mode: 'measure', labelKey: 'toolbar.measure', Icon: RulerDimensionLine },
 ];
 
 const ELECTRICAL_TOOL_OPTIONS: ToolOption[] = [
@@ -56,21 +51,18 @@ const ELECTRICAL_TOOL_OPTIONS: ToolOption[] = [
   { mode: 'placeSwitch', labelKey: 'toolbar.addSwitch', Icon: ToggleLeft },
   { mode: 'placeSocket', labelKey: 'toolbar.addSocket', Icon: Plug },
   { mode: 'placeMainUnit', labelKey: 'toolbar.addMainUnit', Icon: Box },
-  { mode: 'measure', labelKey: 'toolbar.measure', Icon: RulerDimensionLine },
 ];
 
 const TILE_TOOL_OPTIONS: ToolOption[] = [
   { mode: 'select', labelKey: 'toolbar.select', Icon: MousePointer2 },
   { mode: 'drawTileZone', labelKey: 'toolbar.polygonZone', Icon: Waypoints },
   { mode: 'drawTileRect', labelKey: 'toolbar.rectZone', Icon: RectangleHorizontal },
-  { mode: 'measure', labelKey: 'toolbar.measure', Icon: RulerDimensionLine },
 ];
 
 const CEILING_TOOL_OPTIONS: ToolOption[] = [
   { mode: 'select', labelKey: 'toolbar.select', Icon: MousePointer2 },
   { mode: 'drawCeilingZone', labelKey: 'toolbar.polygonZone', Icon: Waypoints },
   { mode: 'drawCeilingRect', labelKey: 'toolbar.rectZone', Icon: RectangleHorizontal },
-  { mode: 'measure', labelKey: 'toolbar.measure', Icon: RulerDimensionLine },
 ];
 
 export default function Toolbar() {
@@ -78,7 +70,6 @@ export default function Toolbar() {
   const toolMode = useStore((state) => state.toolMode);
   const setToolMode = useStore((state) => state.setToolMode);
   const designMode = useStore((state) => state.designMode);
-  const fitViewToContent = useStore((state) => state.fitViewToContent);
   const toolOptions =
     designMode === 'heating'
       ? HEATING_TOOL_OPTIONS
@@ -93,25 +84,19 @@ export default function Toolbar() {
               : TILE_TOOL_OPTIONS;
 
   return (
-    <div className="top-toolbar-tools">
+    <div className="top-toolbar-tools" role="toolbar">
       {toolOptions.map(({ mode, labelKey, Icon }) => (
         <button
           key={mode}
-          className={`btn tool-btn ${toolMode === mode ? 'active' : ''}`}
+          className={`btn tool-btn icon-btn ${toolMode === mode ? 'active' : ''}`}
           onClick={() => setToolMode(mode)}
+          title={t(labelKey)}
+          aria-label={t(labelKey)}
+          aria-pressed={toolMode === mode}
         >
           <Icon />
-          {t(labelKey)}
         </button>
       ))}
-      <button
-        className="btn tool-btn"
-        onClick={() => fitViewToContent(window.innerWidth - 320, window.innerHeight - 44)}
-        title={t('toolbar.fitViewTitle')}
-      >
-        <Maximize2 />
-        {t('toolbar.fitView')}
-      </button>
     </div>
   );
 }
