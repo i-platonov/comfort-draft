@@ -6,6 +6,7 @@ import { useStore } from '../../state/store';
 import EditableSelect from './EditableSelect';
 import { mm2ToSquareMeters, mmToMeters } from '../../geometry/length';
 import { getCircuitZones } from '../../geometry/zoneMerge';
+import { zonePipeLengthM } from '../../geometry/quantities';
 
 interface Props {
   zone: Zone;
@@ -62,7 +63,7 @@ export default function ZoneCard({ zone, isSelected, maxCircuitLengthM }: Props)
   const [nameValue, setNameValue] = useState(zone.name);
 
   // Lengths are stored in mm and quoted in metres, like every pipe schedule.
-  const totalLength = mmToMeters(zone.spiralLengthMm + zone.leaderLengthMm);
+  const totalLength = zonePipeLengthM(zone);
   // The length limit applies to the whole loop, so a merged circuit is judged on its sum.
   const circuitLength = mmToMeters(
     circuitZones.reduce((sum, member) => sum + member.spiralLengthMm + member.leaderLengthMm, 0),

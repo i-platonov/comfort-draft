@@ -25,7 +25,7 @@ import {
     Zap,
 } from 'lucide-react';
 import { parseDxfEntities, placeDxfInDrawing } from '../../geometry/dxfHelpers';
-import { mmToMeters } from '../../geometry/length';
+import { zonePipeLengthM } from '../../geometry/quantities';
 import { UFH_STORE_STORAGE_KEY, partializeStoreState, useStore } from '../../state/store';
 import HeatTab from './HeatTab';
 import VentTab from './VentTab';
@@ -275,10 +275,7 @@ export default function SidePanel() {
         event.target.value = '';
     };
 
-    const totalGrand = zones.reduce(
-        (sum, zone) => sum + mmToMeters(zone.spiralLengthMm + zone.leaderLengthMm),
-        0,
-    );
+    const totalGrand = zones.reduce((sum, zone) => sum + zonePipeLengthM(zone), 0);
 
     const bgStatus = background === null
         ? null

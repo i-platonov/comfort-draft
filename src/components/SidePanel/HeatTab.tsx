@@ -7,13 +7,11 @@ import {
   MIN_PRACTICAL_FLOW_LPM_PER_100M,
   PIPE_WALL_MM,
   pipeLitresPerMetre,
-  pipeVolumeLitres,
   requiredFlowLpmPer100m,
   allocateRequiredHeatW,
-  zoneFlowLpm,
-  zoneHeatOutputW,
 } from '../../geometry/heat';
-import { mm2ToSquareMeters, mmToMeters } from '../../geometry/length';
+import { mm2ToSquareMeters } from '../../geometry/length';
+import { heatingTotals, zonePipeLengthM, zoneQuantities } from '../../geometry/quantities';
 import EditableSelect from './EditableSelect';
 
 const TARGET_TEMP_PRESETS = [18, 19, 20, 21, 22, 24];
@@ -44,10 +42,6 @@ export default function HeatTab() {
   } = useStore();
 
   const deltaT = Math.max(0, supplyTempC - returnTempC);
-  const totalHeatW = zones.reduce(
-    (sum, zone) => sum + zoneHeatOutputW(mmToMeters(zone.spiralLengthMm+zone.leaderLengthMm), zone.flowLpmPer100m, supplyTempC, returnTempC),
-    0,
-  );
   const requiredByZone = allocateRequiredHeatW(
     zones.map((zone) => ({
       areaM2: mm2ToSquareMeters(zone.areaMm2),
@@ -56,11 +50,11 @@ export default function HeatTab() {
     })),
     { houseHeatLossW, floorHeatingSharePct, designIndoorTempC, outdoorDesignTempC },
   );
-  const totalFlowLpm = zones.reduce((sum, zone) => sum + zoneFlowLpm(mmToMeters(zone.spiralLengthMm+zone.leaderLengthMm), zone.flowLpmPer100m), 0);
-  // System volume counts every metre of tube: the loops plus the leaders, which already
-  // cover both the flow and return runs back to the manifold.
-  const totalPipeM = zones.reduce((sum, zone) => sum + mmToMeters(zone.spiralLengthMm + zone.leaderLengthMm), 0);
-  const totalVolumeL = pipeVolumeLitres(totalPipeM, pipeOuterDiameterMm);
+  const { totalHeatW, totalFlowLpm, totalPipeM, totalVolumeL } = heatingTotals(
+    zones,
+    { supplyTempC, returnTempC },
+    pipeOuterDiameterMm,
+  );
 
   return (
     <div className="side-panel-tab-content">
@@ -145,7 +139,7 @@ export default function HeatTab() {
 
         <div className="zone-list">
           {zones.map((zone, index) => {
-            const lengthM = mmToMeters(zone.spiralLengthMm + zone.leaderLengthMm);
+            const lengthM = zonePipeLengthM(zone);
             const areaM2 = mm2ToSquareMeters(zone.areaMm2);
             const requiredW = requiredByZone[index];
             const requiredWPerM2 = areaM2 > 0 ? requiredW / areaM2 : 0;
@@ -215,9 +209,7 @@ export default function HeatTab() {
         <p className="info">{t('heatTab.flowPerZoneNote')}</p>
         <div className="zone-list">
           {zones.map((zone) => {
-            const flowLpm = zoneFlowLpm(mmToMeters(zone.spiralLengthMm+zone.leaderLengthMm), zone.flowLpmPer100m);
-            const heatW = zoneHeatOutputW(mmToMeters(zone.spiralLengthMm+zone.leaderLengthMm), zone.flowLpmPer100m, supplyTempC, returnTempC);
-            const wPerM2 = mm2ToSquareMeters(zone.areaMm2) > 0 ? heatW / mm2ToSquareMeters(zone.areaMm2) : 0;
+            const { flowLpm, heatW, wPerM2, pipeLengthM } = zoneQuantities(zone, { supplyTempC, returnTempC });
             return (
               <div key={zone.id} className="zone-card" style={{ borderLeftColor: zone.color, cursor: 'default' }}>
                 <div className="zone-card-header">
@@ -229,7 +221,7 @@ export default function HeatTab() {
                     flow: flowLpm.toFixed(2),
                     rate: zone.flowLpmPer100m.toFixed(1),
                     wPerM2: wPerM2.toFixed(0),
-                    length: mmToMeters(zone.spiralLengthMm + zone.leaderLengthMm).toFixed(1),
+                    length: pipeLengthM.toFixed(1),
                   })}
                 </span>
               </div>

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Plus, TriangleAlert, Wind, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from '../../state/store';
-import { mmToMeters } from '../../geometry/length';
+import { ventTotals } from '../../geometry/quantities';
 import DistributionBoxCard from './DistributionBoxCard';
 import DeflectorCard from './DeflectorCard';
 
@@ -32,9 +32,7 @@ export default function VentTab() {
 
   const supplyDeflectors = deflectors.filter((deflector) => deflector.ductType === 'supply');
   const extractDeflectors = deflectors.filter((deflector) => deflector.ductType === 'extract');
-  const totalSupplyM3h = supplyDeflectors.reduce((sum, deflector) => sum + deflector.airflowM3h, 0);
-  const totalExtractM3h = extractDeflectors.reduce((sum, deflector) => sum + deflector.airflowM3h, 0);
-  const totalDuctLengthM = deflectors.reduce((sum, deflector) => sum + mmToMeters(deflector.ductLengthMm), 0);
+  const { totalSupplyM3h, totalExtractM3h, totalDuctLengthM } = ventTotals(deflectors);
 
   // A little slack, rather than an exact match, since real balancing is never to the m3/h.
   const balanceToleranceM3h = Math.max(5, totalVentAirflowM3h * 0.05);
