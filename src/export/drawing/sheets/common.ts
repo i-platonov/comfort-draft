@@ -5,7 +5,11 @@ import type { DrawContext } from '../context';
 import type { TextKind } from '../primitives';
 import { rect, text } from '../primitives';
 import type { TextSize } from '../theme';
-import { boundsOf } from '../walls';
+import { boundsOf, cutWallRegions, isInsideCutWall } from '../walls';
+import { hatchSwatch } from '../legend';
+import type { LegendItem } from '../legend';
+import type { CalloutRequest } from '../layout';
+import type { DrawingSource } from '../types';
 import type { Box } from '../types';
 
 function distanceToSegment(point: Point, a: Point, b: Point): number {
@@ -27,7 +31,7 @@ function distanceToEdges(point: Point, points: Point[]): number {
  * grid search refined twice) and then the rest of the grid by distance from the edges.
  * A room label tries them in order until one is clear of everything else.
  */
-export function labelCandidates(polygon: Polygon, limit = 80): Point[] {
+export function labelCandidates(polygon: Polygon, limit = 700): Point[] {
   const bounds = boundsOf(polygon.points);
   if (!bounds || polygon.points.length < 3) return [];
   const scored: Array<{ point: Point; distance: number }> = [];
@@ -120,6 +124,7 @@ export function roomTag(
   const sizeSets: TextSize[][] = [
     ['label', 'small'],
     ['small', 'tiny'],
+    ['tiny', 'tiny'],
   ];
   for (let keep = lines.length; keep >= 1; keep--) {
     for (const sizes of sizeSets) {
@@ -135,7 +140,12 @@ export function roomTag(
       const centre = candidates.find((point) => {
         const candidate = { x: point.x - width / 2, y: point.y - height / 2, w: width, h: height };
         const padded = { x: candidate.x - clearance, y: candidate.y - clearance, w: candidate.w + 2 * clearance, h: candidate.h + 2 * clearance };
-        return boxInsidePolygon(candidate, polygon) && !avoid.some((segment) => segmentHitsBox(segment, padded));
+        return (
+          boxInsidePolygon(candidate, polygon) &&
+          !avoid.some((segment) => segmentHitsBox(segment, padded)) &&
+          // Clear of symbols and notes already placed (another group's text).
+          !ctx.texts.some((placed) => placed.group !== group && boxesOverlap(placed.box, padded))
+        );
       });
       if (!centre) continue;
       const box = { x: centre.x - width / 2, y: centre.y - height / 2, w: width, h: height };
@@ -180,4 +190,161 @@ export function chainTiersFromOutline(points: Point[], axis: 'x' | 'y', outerBan
     if (tiers.length === 0 || key(tiers[tiers.length - 1]) !== key(tier)) tiers.push(tier);
   }
   return tiers;
+}
+
+/** Every n-th point of a path, so callout candidates spread along it rather than cluster. */
+export function samplePath(points: Point[], count: number): Point[] {
+  if (points.length === 0) return [];
+  const step = Math.max(1, Math.floor(points.length / count));
+  return points.filter((_, index) => index % step === 0);
+}
+
+/** Points along a polyline every `stepMm`, vertices included. */
+export function pointsAlong(points: Point[], stepMm: number): Point[] {
+  const result: Point[] = [];
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const steps = Math.max(1, Math.floor(length / stepMm));
+    for (let k = 0; k < steps; k++) result.push({ x: a.x + ((b.x - a.x) * k) / steps, y: a.y + ((b.y - a.y) * k) / steps });
+  }
+  if (points.length > 0) result.push(points[points.length - 1]);
+  return result;
+}
+
+/** Callouts read best when the dot is near the right-hand callout column. */
+export const byRightmost = (points: Point[]) => [...points].sort((a, b) => b.x - a.x);
+
+function boxesOverlap(a: Box, b: Box): boolean {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
+export interface NoteOptions {
+  size: TextSize;
+  kind: TextKind;
+  bold?: boolean;
+  group: string;
+  /** Places to try, as offsets of the note's centre from the anchor in paper mm, best first. */
+  offsetsMm: Point[];
+  /** Lines the note must stay clear of: callout leaders and the like. */
+  avoid?: Segment[];
+  /** Further places the note must not cover, e.g. cut walls or symbols. */
+  blocked?: (box: Box) => boolean;
+}
+
+/**
+ * A short note beside a symbol (an airflow, a circuit name): one or two lines on a paper
+ * patch, at the first offered spot clear of every text already placed, the leaders and
+ * anything `blocked` reports. Returns '' and records an issue when no spot is clear.
+ */
+export function placeNote(ctx: DrawContext, anchor: Point, lines: string[], options: NoteOptions): string {
+  const pad = ctx.p(0.4);
+  const lineHeight = ctx.fontSize(options.size) * 1.2;
+  const width = Math.max(...lines.map((line) => ctx.textWidth(line, options.size, options.kind === 'label'))) + 2 * pad;
+  const height = lines.length * lineHeight + 2 * pad;
+  for (const offset of options.offsetsMm) {
+    const centre = { x: anchor.x + ctx.p(offset.x), y: anchor.y + ctx.p(offset.y) };
+    const box = { x: centre.x - width / 2, y: centre.y - height / 2, w: width, h: height };
+    if (ctx.texts.some((placed) => boxesOverlap(placed.box, box))) continue;
+    if (options.avoid?.some((segment) => segmentHitsBox(segment, box))) continue;
+    if (options.blocked?.(box)) continue;
+    const parts = [rect(box, { fill: 'paper' })];
+    lines.forEach((line, index) => {
+      const baseline = box.y + pad + (index + 1) * lineHeight - ctx.fontSize(options.size) * 0.28;
+      parts.push(text(ctx, line, { x: centre.x, y: baseline }, { size: options.size, kind: options.kind, bold: options.bold, anchor: 'middle' }));
+    });
+    ctx.registerText(box, lines.join(' '), options.group);
+    return parts.join('');
+  }
+  ctx.issues.push(`Note "${lines.join(' ')}" has no clear spot`);
+  return '';
+}
+
+/** The eight spots around a symbol of radius `rMm`, starting on the preferred side. */
+export function offsetsAround(rMm: number, preferred: 'top' | 'bottom' | 'left' | 'right' = 'right', noteWidthMm = 10, noteHeightMm = 4): Point[] {
+  const dx = rMm + noteWidthMm / 2 + 0.8;
+  const dy = rMm + noteHeightMm / 2 + 0.8;
+  const sides: Record<string, Point> = {
+    right: { x: dx, y: 0 },
+    left: { x: -dx, y: 0 },
+    top: { x: 0, y: -dy },
+    bottom: { x: 0, y: dy },
+  };
+  const order = [preferred, ...(['right', 'bottom', 'left', 'top'] as const).filter((side) => side !== preferred)];
+  return [
+    ...order.map((side) => sides[side]),
+    { x: dx, y: -dy },
+    { x: dx, y: dy },
+    { x: -dx, y: dy },
+    { x: -dx, y: -dy },
+  ];
+}
+
+/** The walls every plan sheet shares: the cut regions, dimension chains and a callout test. */
+export function planWalls(source: DrawingSource, fallbackOutline: Point[]) {
+  const regions = cutWallRegions(source.walls, source.openings);
+  const outlinePoints = regions.length > 0 ? regions.flat(2) : fallbackOutline;
+  const maxWallMm = Math.max(0, ...source.walls.map((wall) => wall.thicknessMm));
+  const chains = {
+    top: chainTiersFromOutline(outlinePoints, 'x', maxWallMm, 'min'),
+    left: chainTiersFromOutline(outlinePoints, 'y', maxWallMm, 'min'),
+  };
+  const inWall = (point: Point) => isInsideCutWall(point, regions);
+  /** Points on solid wall (not in an opening), for the wall's callout dot. */
+  const wallCandidates = byRightmost(
+    source.walls.flatMap((wall) => [0.3, 0.5, 0.7].map((f) => ({ x: wall.a.x + (wall.b.x - wall.a.x) * f, y: wall.a.y + (wall.b.y - wall.a.y) * f }))),
+  ).filter(inWall);
+  return { regions, chains, inWall, wallCandidates };
+}
+
+/**
+ * Collects legend rows and their callouts together, numbering them in order, so a
+ * callout circle always shows its legend row's position.
+ */
+export class LegendBuilder {
+  readonly items: LegendItem[] = [];
+  readonly callouts: CalloutRequest[] = [];
+
+  add(item: Omit<LegendItem, 'position'>, candidates: Point[][] | null = null): void {
+    const position = String(this.items.length + 1);
+    this.items.push({ ...item, position });
+    for (const list of candidates ?? []) if (list.length > 0) this.callouts.push({ label: position, candidates: list });
+  }
+
+  addWalls(description: string, walls: ReturnType<typeof planWalls>): void {
+    if (walls.regions.length > 0) this.add({ description, swatch: hatchSwatch('masonry') }, [walls.wallCandidates]);
+  }
+}
+
+/** True when a box's corners or centre fall on cut wall — notes shouldn't cover walls. */
+export function boxOnWall(box: Box, inWall: (point: Point) => boolean): boolean {
+  return [
+    { x: box.x, y: box.y },
+    { x: box.x + box.w, y: box.y },
+    { x: box.x, y: box.y + box.h },
+    { x: box.x + box.w, y: box.y + box.h },
+    { x: box.x + box.w / 2, y: box.y + box.h / 2 },
+  ].some(inWall);
+}
+
+/**
+ * A comma list broken into at most `maxLines` lines that each fit `widthMm` (paper mm) at
+ * `size`; the last line keeps whatever is left, for the table to shorten and report.
+ */
+export function wrapList(ctx: DrawContext, items: string[], widthMm: number, size: TextSize, maxLines = 2): string[] {
+  const fits = (line: string) => ctx.textWidth(line, size, false) / ctx.scale <= widthMm;
+  const lines: string[] = [];
+  let current = '';
+  items.forEach((item, index) => {
+    const candidate = current ? `${current}, ${item}` : item;
+    if (!current || fits(candidate) || lines.length === maxLines - 1) {
+      current = candidate;
+    } else {
+      lines.push(`${current},`);
+      current = item;
+    }
+    if (index === items.length - 1) lines.push(current);
+  });
+  return lines;
 }

@@ -568,6 +568,61 @@
         "total": "Total",
         "notes": "Flow/return {{supply}}/{{return}} °C · pipe {{pipe}} · water volume {{volume}} l"
       }
+    },
+    "ventilation": {
+      "title": "Ventilation",
+      "subtitle": "Floor plan",
+      "viewTitle": "Floor plan – mechanical ventilation",
+      "supplyShort": "supply",
+      "extractShort": "extract",
+      "legend": {
+        "wall": "Masonry, cut",
+        "supplyValve": "Supply air valve",
+        "extractValve": "Extract air valve",
+        "supplyDuct": "Supply duct {{duct}}",
+        "extractDuct": "Extract duct {{duct}}",
+        "box": "Distribution box {{names}}",
+        "roomBoundary": "Room boundary"
+      },
+      "schedule": {
+        "title": "Air terminal schedule",
+        "valve": "Ref.",
+        "room": "Room",
+        "type": "Type",
+        "airflow": "Airflow",
+        "ductLength": "Duct",
+        "supply": "Supply",
+        "extract": "Extract",
+        "supplyTotal": "Supply total ({{count}} pcs)",
+        "extractTotal": "Extract total ({{count}} pcs)",
+        "notes": "Duct {{duct}} · total duct length {{length}} m"
+      }
+    },
+    "electrical": {
+      "title": "Electrical installation",
+      "subtitle": "Floor plan",
+      "viewTitle": "Floor plan – power and lighting",
+      "legend": {
+        "wall": "Masonry, cut",
+        "mainUnit": "Distribution board",
+        "light": "Light fitting",
+        "switch": "Switch",
+        "socket": "Socket outlet (stroke = multiple)",
+        "wire": "Cable run",
+        "roomBoundary": "Room boundary"
+      },
+      "schedule": {
+        "title": "Circuit schedule",
+        "circuit": "Circuit",
+        "rooms": "Rooms",
+        "lights": "Lights",
+        "switches": "Sw.",
+        "sockets": "Sock.",
+        "wire": "Cable",
+        "pieces": "pcs",
+        "total": "Total",
+        "unassigned": "Unassigned"
+      }
     }
   },
   "exportDrawing": {
@@ -583,7 +638,7 @@
     "color": "Colour (materials and systems in colour)",
     "titleBlock": "Title block",
     "titleBlockNote": "Saved with the project.",
-    "nothingToDraw": "Nothing to draw yet: add walls or heating zones first.",
+    "nothingToDraw": "Nothing to draw yet: add walls or this system’s parts first.",
     "doesNotFit": "The drawing does not fit {{paper}} at 1:{{scale}}. Choose a smaller scale or larger paper.",
     "layoutIssues_one": "{{count}} layout problem on this sheet",
     "layoutIssues_other": "{{count}} layout problems on this sheet",
@@ -591,7 +646,9 @@
     "downloadSvg": "Download SVG",
     "print": "Print / PDF",
     "fileName": {
-      "heating": "heating-plan"
+      "heating": "heating-plan",
+      "ventilation": "ventilation-plan",
+      "electrical": "electrical-plan"
     }
   }
 }

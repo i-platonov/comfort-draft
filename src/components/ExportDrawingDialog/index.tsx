@@ -1,13 +1,12 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Download, Printer, TriangleAlert, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../state/store';
-import { STANDARD_SCALES, buildPrintDocument, renderDrawingSheet } from '../../export/drawing';
+import { SHEET_KINDS, STANDARD_SCALES, buildPrintDocument, renderDrawingSheet } from '../../export/drawing';
 import type { DrawingSource, RenderedSheet, SheetKind } from '../../export/drawing';
 import type { TitleBlockFields } from '../../types';
 
-const SHEET_KINDS: SheetKind[] = ['heating'];
 const TITLE_BLOCK_FIELDS: (keyof TitleBlockFields)[] = ['drawnBy', 'checkedBy', 'investor', 'project', 'jobNumber', 'drawingNumber', 'copyNumber'];
 
 function downloadSvg(svg: string, fileName: string): void {
@@ -66,7 +65,7 @@ export default function ExportDrawingDialog({ onClose }: { onClose: () => void }
   const drawingSheet = useStore((state) => state.drawingSheet);
   const updateDrawingSheet = useStore((state) => state.updateDrawingSheet);
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en';
-  const kind: SheetKind = 'heating';
+  const [kind, setKind] = useState<SheetKind>('heating');
   const date = useMemo(() => new Date().toLocaleDateString(locale), [locale]);
 
   const sheet = useMemo(
@@ -76,7 +75,7 @@ export default function ExportDrawingDialog({ onClose }: { onClose: () => void }
         { kind, paper: drawingSheet.paper, scale: drawingSheet.scale, color: drawingSheet.color, locale, date, titleBlock: drawingSheet.titleBlock },
         (key, options) => t(key, options),
       ),
-    [source, drawingSheet, locale, date, t],
+    [source, kind, drawingSheet, locale, date, t],
   );
 
   useEffect(() => {
@@ -89,7 +88,9 @@ export default function ExportDrawingDialog({ onClose }: { onClose: () => void }
 
   const fileTitle = `${t(`drawing.${kind}.title`)} – ${t(`drawing.${kind}.subtitle`)}`;
   const fileName = `${t(`exportDrawing.fileName.${kind}`)}-${new Date().toISOString().slice(0, 10)}.svg`;
-  const nothingToDraw = source.zones.length === 0 && source.walls.length === 0;
+  const nothingToDraw =
+    source.walls.length === 0 &&
+    { heating: source.zones.length, ventilation: source.deflectors.length, electrical: source.electricalDevices.length }[kind] === 0;
 
   return (
     <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
@@ -106,7 +107,7 @@ export default function ExportDrawingDialog({ onClose }: { onClose: () => void }
             <section className="panel-section">
               <div className="setting-row">
                 <label htmlFor="export-sheet">{t('exportDrawing.sheet')}</label>
-                <select id="export-sheet" value={kind} disabled={SHEET_KINDS.length < 2}>
+                <select id="export-sheet" value={kind} onChange={(event) => setKind(event.target.value as SheetKind)}>
                   {SHEET_KINDS.map((option) => (
                     <option key={option} value={option}>
                       {t(`drawing.${option}.title`)}

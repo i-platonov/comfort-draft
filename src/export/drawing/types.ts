@@ -57,7 +57,8 @@ export const EMPTY_TITLE_BLOCK: TitleBlockFields = {
   copyNumber: '',
 };
 
-export type SheetKind = 'heating';
+export type SheetKind = 'heating' | 'ventilation' | 'electrical';
+export const SHEET_KINDS: readonly SheetKind[] = ['heating', 'ventilation', 'electrical'];
 export type PaperSize = DrawingSheetSettings['paper'];
 
 /** Drawing scales offered, as the denominator of 1:N. */

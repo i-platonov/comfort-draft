@@ -34,12 +34,12 @@ export function hatchSwatch(material: Material): (inner: Box) => string {
 }
 
 /** A line sample across the middle of the cell; `offsets` draws parallel lines (e.g. a pipe pair). */
-export function lineSwatch(role: LineRole, style?: string, offsets: number[] = [0]): (inner: Box) => string {
+export function lineSwatch(role: LineRole, style?: string, offsets: number[] = [0], extraClass?: string): (inner: Box) => string {
   return (inner) =>
     offsets
       .map((offset) => {
         const y = inner.y + inner.h / 2 + offset;
-        return line({ x: inner.x, y }, { x: inner.x + inner.w, y }, { role, style });
+        return line({ x: inner.x, y }, { x: inner.x + inner.w, y }, { role, style, extraClass });
       })
       .join('');
 }

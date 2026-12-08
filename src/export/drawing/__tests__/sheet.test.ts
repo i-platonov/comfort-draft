@@ -1,27 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { heatingTotals } from '../../../geometry/quantities';
-import { renderDrawingSheet } from '..';
+import { heatingTotals, ventTotals } from '../../../geometry/quantities';
+import { buildCircuitTableRows } from '../../electricalCircuitsTable';
+import { SHEET_KINDS, renderDrawingSheet } from '..';
 import type { SheetOptions } from '..';
 import { loadSampleProject, sampleTranslator } from '../fixtures/sampleProject';
+import { formatNumber } from '../context';
 import { cutWallRegions } from '../walls';
 import { EMPTY_TITLE_BLOCK } from '../types';
 
 const titleBlock = { ...EMPTY_TITLE_BLOCK, drawnBy: 'Ing. J. Novák', project: 'Rodinný dům', drawingNumber: 'D.1.4.1', jobNumber: '2026-041', copyNumber: '1' };
 const base: SheetOptions = { kind: 'heating', paper: 'A3', scale: 'auto', color: false, locale: 'cs', date: '12/2026', titleBlock };
 
-describe('heating sheet', () => {
+describe('every sheet', () => {
   const source = loadSampleProject();
 
   it('lays out the sample project with no overlapping, clipped or shortened text in every language and size', () => {
-    for (const locale of ['cs', 'en', 'de'] as const) {
-      for (const paper of ['A3', 'A4'] as const) {
-        for (const color of [false, true]) {
-          const sheet = renderDrawingSheet(source, { ...base, locale, paper, color, date: '8. 12. 2026' }, sampleTranslator(locale));
-          expect({ locale, paper, color, issues: sheet.issues }).toEqual({ locale, paper, color, issues: [] });
+    for (const kind of SHEET_KINDS) {
+      for (const locale of ['cs', 'en', 'de'] as const) {
+        for (const paper of ['A3', 'A4'] as const) {
+          for (const color of [false, true]) {
+            const sheet = renderDrawingSheet(source, { ...base, kind, locale, paper, color, date: '8. 12. 2026' }, sampleTranslator(locale));
+            expect({ kind, locale, paper, color, issues: sheet.issues }).toEqual({ kind, locale, paper, color, issues: [] });
+          }
         }
       }
     }
   });
+});
+
+describe('heating sheet', () => {
+  const source = loadSampleProject();
 
   it('picks the largest standard scale that fits the paper', () => {
     expect(renderDrawingSheet(source, base, sampleTranslator('cs')).scale).toBe(50);
@@ -62,6 +70,56 @@ describe('heating sheet', () => {
   it('matches the snapshot (colour, English, A4)', async () => {
     const svg = renderDrawingSheet(source, { ...base, paper: 'A4', color: true, locale: 'en' }, sampleTranslator('en')).svg;
     await expect(svg).toMatchFileSnapshot('__snapshots__/heating-a4-en-color.svg');
+  });
+});
+
+describe('ventilation sheet', () => {
+  const source = loadSampleProject();
+  const options: SheetOptions = { ...base, kind: 'ventilation' };
+
+  it('prints the same airflow and duct totals the side panel computes', () => {
+    const svg = renderDrawingSheet(source, options, sampleTranslator('cs')).svg;
+    const totals = ventTotals(source.deflectors);
+    expect(totals.totalSupplyM3h).toBe(160);
+    expect(svg).toContain(`>${totals.totalSupplyM3h}<`);
+    expect(svg).toContain(`>${totals.totalExtractM3h}<`);
+    expect(svg).toContain(`${totals.totalDuctLengthM.toFixed(1).replace('.', ',')} m`);
+  });
+
+  it('draws extract ducts dashed and supply ducts solid', () => {
+    const svg = renderDrawingSheet(source, options, sampleTranslator('cs')).svg;
+    expect(svg.match(/class="ln-cut f-none dashed"/g)).toHaveLength(source.deflectors.filter((d) => d.ductType === 'extract').length + 1);
+  });
+
+  it('leaves out the duct rows of the legend when nothing is routed', () => {
+    const unrouted = { ...source, deflectors: source.deflectors.map((d) => ({ ...d, ductWaypoints: null, distributionBoxId: null })) };
+    const svg = renderDrawingSheet(unrouted, options, sampleTranslator('cs')).svg;
+    expect(svg).toContain('Přívodní talířový ventil');
+    expect(svg).not.toContain('Přívodní potrubí');
+  });
+
+  it('matches the snapshot (monochrome, Czech, A3)', async () => {
+    await expect(renderDrawingSheet(source, options, sampleTranslator('cs')).svg).toMatchFileSnapshot('__snapshots__/ventilation-a3-cs.svg');
+  });
+});
+
+describe('electrical sheet', () => {
+  const source = loadSampleProject();
+  const options: SheetOptions = { ...base, kind: 'electrical' };
+
+  it('takes its schedule from the same rows as the circuit table export', () => {
+    const svg = renderDrawingSheet(source, options, sampleTranslator('cs')).svg;
+    const rows = buildCircuitTableRows(source.electricalCircuits, source.electricalDevices.filter((d) => d.kind !== 'mainUnit'), '');
+    for (const row of rows) {
+      expect(svg).toContain(`>${row.circuit}<`);
+      expect(svg).toContain(`>${formatNumber(row.wireLengthM, 1, 'cs')}<`);
+    }
+    expect(svg).not.toContain('Nepřiřazeno');
+  });
+
+  it('matches the snapshot (colour, German, A3)', async () => {
+    const svg = renderDrawingSheet(source, { ...options, color: true, locale: 'de' }, sampleTranslator('de')).svg;
+    await expect(svg).toMatchFileSnapshot('__snapshots__/electrical-a3-de-color.svg');
   });
 });
 

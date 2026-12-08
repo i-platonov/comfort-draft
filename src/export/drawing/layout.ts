@@ -41,6 +41,11 @@ export interface PlanSheet {
   /** Labels inside the drawing (room tags), placed clear of the callout leaders given. */
   drawLabels: (ctx: DrawContext, avoid: Array<{ a: Point; b: Point }>) => string;
   callouts: CalloutRequest[];
+  /**
+   * Symbols drawn at paper size (valves, sockets, boards): callout leaders route around
+   * them and no text may cover them. A leader may still start on the symbol it names.
+   */
+  obstacles?: (ctx: DrawContext) => Array<{ box: Box; label: string }>;
   legend: LegendItem[];
   /** Schedules for the sheet, built for a given table width in paper mm. */
   schedules: (ctx: DrawContext, widthMm: number) => TableSpec[];
@@ -197,10 +202,13 @@ function chooseArrangement(plan: PlanSheet, options: SheetOptions, t: Translate)
  * Pick each callout's target: the first candidate at a height no other target uses, so
  * level leader runs never overlap. Room tags are placed afterwards, clear of these runs.
  */
-function pickCalloutTargets(ctx: DrawContext, requests: CalloutRequest[]): CalloutTarget[] {
+function pickCalloutTargets(ctx: DrawContext, requests: CalloutRequest[], elbowX: number): CalloutTarget[] {
   const chosen: CalloutTarget[] = [];
   const minDy = ctx.p(2.5);
-  const clear = (point: Point) => chosen.every((other) => Math.abs(other.point.y - point.y) >= minDy);
+  const clear = (point: Point) =>
+    chosen.every((other) => Math.abs(other.point.y - point.y) >= minDy) &&
+    // The level run to the callout column mustn't cross a symbol or label already placed.
+    !ctx.texts.some((placed) => !boxContains(placed.box, point) && segmentHitsBox(point, { x: elbowX, y: point.y }, placed.box));
   // The most constrained item picks first, so a small part with few candidate points
   // isn't left with none after a long pipe has taken the clear heights.
   const ordered = [...requests].sort((a, b) => a.candidates.length - b.candidates.length);
@@ -210,6 +218,10 @@ function pickCalloutTargets(ctx: DrawContext, requests: CalloutRequest[]): Callo
     else if (request.candidates.length > 0) ctx.issues.push(`Callout ${request.label}: no clear spot for its leader`);
   }
   return chosen;
+}
+
+function boxContains(box: Box, point: Point): boolean {
+  return point.x >= box.x && point.x <= box.x + box.w && point.y >= box.y && point.y <= box.y + box.h;
 }
 
 function boxesOverlap(a: Box, b: Box, tolerance: number): boolean {
@@ -260,7 +272,8 @@ export function findLayoutIssues(ctx: DrawContext, frame: Box): string[] {
   }
   for (const leader of ctx.leaders) {
     for (const placed of ctx.texts) {
-      if (placed.group === leader.group) continue;
+      // A leader starts on the thing it names, which may be a symbol registered as an obstacle.
+      if (placed.group === leader.group || boxContains(placed.box, leader.a)) continue;
       const shrunk = { x: placed.box.x + tolerance, y: placed.box.y + tolerance, w: placed.box.w - 2 * tolerance, h: placed.box.h - 2 * tolerance };
       if (segmentHitsBox(leader.a, leader.b, shrunk)) issues.push(`A leader crosses text "${placed.text}"`);
     }
@@ -287,7 +300,8 @@ export function composePlanSheet(plan: PlanSheet, options: SheetOptions, t: Tran
   const geometry = plan.drawGeometry(ctx);
   const bounds = plan.bounds;
   const elbowX = bounds.x + bounds.w + ctx.p(CALLOUT_ELBOW_MM);
-  const targets = pickCalloutTargets(ctx, plan.callouts);
+  (plan.obstacles?.(ctx) ?? []).forEach((obstacle, index) => ctx.registerText(obstacle.box, obstacle.label, `symbol-${index}`));
+  const targets = pickCalloutTargets(ctx, plan.callouts, elbowX);
   const labels = plan.drawLabels(
     ctx,
     targets.map((target) => ({ a: target.point, b: { x: elbowX, y: target.point.y } })),

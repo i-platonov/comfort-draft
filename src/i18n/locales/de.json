@@ -568,6 +568,61 @@
         "total": "Summe",
         "notes": "Vor-/Rücklauf {{supply}}/{{return}} °C · Rohr {{pipe}} · Wasserinhalt {{volume}} l"
       }
+    },
+    "ventilation": {
+      "title": "Lüftung",
+      "subtitle": "Grundriss",
+      "viewTitle": "Grundriss – kontrollierte Wohnraumlüftung",
+      "supplyShort": "Zuluft",
+      "extractShort": "Abluft",
+      "legend": {
+        "wall": "Mauerwerk, geschnitten",
+        "supplyValve": "Zuluftventil",
+        "extractValve": "Abluftventil",
+        "supplyDuct": "Zuluftleitung {{duct}}",
+        "extractDuct": "Abluftleitung {{duct}}",
+        "box": "Verteilerkasten {{names}}",
+        "roomBoundary": "Raumgrenze"
+      },
+      "schedule": {
+        "title": "Luftdurchlässe",
+        "valve": "Pos.",
+        "room": "Raum",
+        "type": "Art",
+        "airflow": "Volumenstrom",
+        "ductLength": "Leitung",
+        "supply": "Zuluft",
+        "extract": "Abluft",
+        "supplyTotal": "Zuluft gesamt ({{count}} St.)",
+        "extractTotal": "Abluft gesamt ({{count}} St.)",
+        "notes": "Leitung {{duct}} · Leitungslänge gesamt {{length}} m"
+      }
+    },
+    "electrical": {
+      "title": "Elektroinstallation",
+      "subtitle": "Grundriss",
+      "viewTitle": "Grundriss – Starkstrom",
+      "legend": {
+        "wall": "Mauerwerk, geschnitten",
+        "mainUnit": "Verteiler",
+        "light": "Leuchte",
+        "switch": "Schalter",
+        "socket": "Steckdose (Strich = mehrfach)",
+        "wire": "Leitungsführung",
+        "roomBoundary": "Raumgrenze"
+      },
+      "schedule": {
+        "title": "Stromkreise",
+        "circuit": "Kreis",
+        "rooms": "Räume",
+        "lights": "Leu.",
+        "switches": "Sch.",
+        "sockets": "Steckd.",
+        "wire": "Leitung",
+        "pieces": "St.",
+        "total": "Gesamt",
+        "unassigned": "Nicht zugeordnet"
+      }
     }
   },
   "exportDrawing": {
@@ -583,7 +638,7 @@
     "color": "Farbig (Materialien und Systeme in Farbe)",
     "titleBlock": "Schriftfeld",
     "titleBlockNote": "Wird mit dem Projekt gespeichert.",
-    "nothingToDraw": "Noch nichts zu zeichnen: zuerst Wände oder Heizflächen anlegen.",
+    "nothingToDraw": "Noch nichts zu zeichnen: zuerst Wände oder Teile dieses Systems anlegen.",
     "doesNotFit": "Der Plan passt bei 1:{{scale}} nicht auf {{paper}}. Kleineren Maßstab oder größeres Format wählen.",
     "layoutIssues_one": "{{count}} Layoutproblem auf diesem Plan",
     "layoutIssues_other": "{{count}} Layoutprobleme auf diesem Plan",
@@ -591,7 +646,9 @@
     "downloadSvg": "SVG herunterladen",
     "print": "Drucken / PDF",
     "fileName": {
-      "heating": "fussbodenheizung-grundriss"
+      "heating": "fussbodenheizung-grundriss",
+      "ventilation": "lueftung-grundriss",
+      "electrical": "elektro-grundriss"
     }
   }
 }

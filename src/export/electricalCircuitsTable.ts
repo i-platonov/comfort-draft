@@ -1,3 +1,4 @@
+import { mmToMeters, pathLengthMm } from '../geometry/length';
 import type { ElectricalCircuit, ElectricalDevice } from '../types';
 
 export interface CircuitTableRow {
@@ -6,6 +7,10 @@ export interface CircuitTableRow {
     rooms: string[];
     devices: string[];
     sockets: number;
+    lights: number;
+    switches: number;
+    /** Total length of the circuit's drawn wire runs, m; 0 for the unassigned row. */
+    wireLengthM: number;
 }
 
 export interface CircuitTableHeaders {
@@ -22,6 +27,10 @@ function countSockets(devices: ElectricalDevice[]): number {
     return devices
         .filter((d) => d.kind === 'socket')
         .reduce((sum, d) => sum + (d.socketCount ?? 1), 0);
+}
+
+function countKind(devices: ElectricalDevice[], kind: ElectricalDevice['kind']): number {
+    return devices.filter((d) => d.kind === kind).length;
 }
 
 function distinctRooms(devices: ElectricalDevice[]): string[] {
@@ -44,6 +53,9 @@ export function buildCircuitTableRows(
             rooms: distinctRooms(members),
             devices: members.map((d) => d.name),
             sockets: countSockets(members),
+            lights: countKind(members, 'light'),
+            switches: countKind(members, 'switch'),
+            wireLengthM: mmToMeters(circuit.wires.reduce((sum, wire) => sum + pathLengthMm(wire.points), 0)),
         };
     });
     const knownIds = new Set(circuits.map((c) => c.id));
@@ -54,6 +66,9 @@ export function buildCircuitTableRows(
             rooms: distinctRooms(unassigned),
             devices: unassigned.map((d) => d.name),
             sockets: countSockets(unassigned),
+            lights: countKind(unassigned, 'light'),
+            switches: countKind(unassigned, 'switch'),
+            wireLengthM: 0,
         });
     }
     return rows;

@@ -49,6 +49,10 @@ const variants: Array<{ name: string; language: 'cs' | 'en' | 'de'; options: She
   { name: 'heating-a3-auto-cs', language: 'cs', options: { kind: 'heating', paper: 'A3', scale: 'auto', color: false, locale: 'cs', date: '12/2026', titleBlock } },
   { name: 'heating-a3-50-color-cs', language: 'cs', options: { kind: 'heating', paper: 'A3', scale: 50, color: true, locale: 'cs', date: '12/2026', titleBlock } },
   { name: 'heating-a4-auto-en', language: 'en', options: { kind: 'heating', paper: 'A4', scale: 'auto', color: false, locale: 'en', date: '12/2026', titleBlock } },
+  { name: 'ventilation-a3-auto-cs', language: 'cs', options: { kind: 'ventilation', paper: 'A3', scale: 'auto', color: false, locale: 'cs', date: '12/2026', titleBlock } },
+  { name: 'ventilation-a4-color-en', language: 'en', options: { kind: 'ventilation', paper: 'A4', scale: 'auto', color: true, locale: 'en', date: '12/2026', titleBlock } },
+  { name: 'electrical-a4-auto-cs', language: 'cs', options: { kind: 'electrical', paper: 'A4', scale: 'auto', color: false, locale: 'cs', date: '12/2026', titleBlock } },
+  { name: 'electrical-a3-color-de', language: 'de', options: { kind: 'electrical', paper: 'A3', scale: 'auto', color: true, locale: 'de', date: '12/2026', titleBlock } },
 ];
 
 const outDir = resolve(process.argv[2] ?? 'drawing-renders');

@@ -5,16 +5,15 @@ import { buildLeaderRenderLines, buildManualLeaderPaths, buildOpenLeaderPaths, b
 import { heatingTotals, zoneQuantities } from '../../../geometry/quantities';
 import type { DrawContext } from '../context';
 import type { Material } from '../hatches';
-import type { CalloutRequest, PlanSheet } from '../layout';
-import type { LegendItem } from '../legend';
-import { hatchSwatch, lineSwatch } from '../legend';
+import type { PlanSheet } from '../layout';
+import { lineSwatch } from '../legend';
 import { openPath, polygon, rect } from '../primitives';
 import type { TableCell, TableSpec } from '../table';
 import { modelStroke, systemStroke } from '../theme';
 import type { Box, DrawingSource } from '../types';
-import { boundsOf, cutWallRegions, isInsideCutWall, renderCutWalls, renderOpeningSymbols, wallFootprint } from '../walls';
+import { boundsOf, renderCutWalls, renderOpeningSymbols, wallFootprint } from '../walls';
 import type { Segment } from './common';
-import { chainTiersFromOutline, roomTag } from './common';
+import { LegendBuilder, byRightmost, planWalls, roomTag, samplePath } from './common';
 
 interface LeaderLines {
   zone: Zone;
@@ -58,22 +57,15 @@ function manifoldOutline(source: DrawingSource, manifoldId: string): Point[] {
   ];
 }
 
-/** Every n-th point of a path, so callout candidates spread along it rather than cluster. */
-function samplePath(points: Point[], count: number): Point[] {
-  if (points.length === 0) return [];
-  const step = Math.max(1, Math.floor(points.length / count));
-  return points.filter((_, index) => index % step === 0);
-}
-
-const byRightmost = (points: Point[]) => [...points].sort((a, b) => b.x - a.x);
-
 export function buildHeatingPlan(ctx: DrawContext, source: DrawingSource): PlanSheet {
   const t = ctx.t;
   const theme = ctx.theme;
   const zones = source.zones;
-  const regions = cutWallRegions(source.walls, source.openings);
   const leaders = leaderLines(source);
   const manifoldOutlines = source.manifolds.map((manifold) => ({ manifold, outline: manifoldOutline(source, manifold.id) }));
+  // Chains measure the walls when there are any, otherwise the heated zones.
+  const walls = planWalls(source, zones.flatMap((zone) => zone.polygon.points));
+  const regions = walls.regions;
   const temps = { supplyTempC: source.supplyTempC, returnTempC: source.returnTempC };
   const circuitPrefix = t('drawing.heating.circuitPrefix');
   const circuitLabel = (index: number) => `${circuitPrefix}${index + 1}`;
@@ -86,34 +78,14 @@ export function buildHeatingPlan(ctx: DrawContext, source: DrawingSource): PlanS
   ];
   const bounds: Box = boundsOf(allPoints) ?? { x: 0, y: 0, w: 1000, h: 1000 };
 
-  // Chains measure the walls when there are any, otherwise the heated zones.
-  const outlinePoints = regions.length > 0 ? regions.flat(2) : zones.flatMap((zone) => zone.polygon.points);
-  const maxWallMm = Math.max(0, ...source.walls.map((wall) => wall.thicknessMm));
-  const chains = {
-    top: chainTiersFromOutline(outlinePoints, 'x', maxWallMm, 'min'),
-    left: chainTiersFromOutline(outlinePoints, 'y', maxWallMm, 'min'),
-  };
-
   // A callout's dot must land on what it names: walls on solid wall (not in an opening),
   // everything else where it's visible rather than hidden under a wall.
-  const inWall = (point: Point) => isInsideCutWall(point, regions);
-  const visible = (points: Point[]) => points.filter((point) => !inWall(point));
+  const visible = (points: Point[]) => points.filter((point) => !walls.inWall(point));
 
   const pipeLabel = `${ctx.fmt(source.pipeOuterDiameterMm, 0)}×${ctx.fmt(PIPE_WALL_MM, 0)}`;
-  const legend: LegendItem[] = [];
-  const callouts: CalloutRequest[] = [];
-  const addItem = (item: Omit<LegendItem, 'position'>, candidates: Point[][] | null): void => {
-    const position = String(legend.length + 1);
-    legend.push({ ...item, position });
-    for (const list of candidates ?? []) callouts.push({ label: position, candidates: list });
-  };
-
-  if (regions.length > 0) {
-    const wallCandidates = byRightmost(
-      source.walls.flatMap((wall) => [0.3, 0.5, 0.7].map((f) => ({ x: wall.a.x + (wall.b.x - wall.a.x) * f, y: wall.a.y + (wall.b.y - wall.a.y) * f }))),
-    );
-    addItem({ description: t('drawing.heating.legend.wall'), swatch: hatchSwatch('masonry') }, [wallCandidates.filter(inWall)]);
-  }
+  const legend = new LegendBuilder();
+  const addItem = legend.add.bind(legend);
+  legend.addWalls(t('drawing.heating.legend.wall'), walls);
   const loopZones = zones.filter((zone) => zone.spiral && zone.spiral.length > 1);
   if (loopZones.length > 0) {
     addItem(
@@ -143,7 +115,7 @@ export function buildHeatingPlan(ctx: DrawContext, source: DrawingSource): PlanS
     );
   }
   if (zones.length > 0) {
-    addItem({ description: t('drawing.heating.legend.zoneBoundary'), swatch: lineSwatch('hidden') }, null);
+    addItem({ description: t('drawing.heating.legend.zoneBoundary'), swatch: lineSwatch('hidden') });
   }
 
   const drawGeometry = (): string => {
@@ -264,12 +236,12 @@ export function buildHeatingPlan(ctx: DrawContext, source: DrawingSource): PlanS
 
   return {
     bounds,
-    chains,
+    chains: walls.chains,
     materials,
     drawGeometry,
     drawLabels,
-    callouts,
-    legend,
+    callouts: legend.callouts,
+    legend: legend.items,
     schedules,
     scheduleWidthMm: 140,
     viewTitle: t('drawing.heating.viewTitle'),

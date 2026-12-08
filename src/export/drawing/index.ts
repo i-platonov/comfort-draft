@@ -1,11 +1,13 @@
 import { DrawContext } from './context';
 import { composePlanSheet } from './layout';
+import { buildElectricalPlan } from './sheets/electrical';
 import { buildHeatingPlan } from './sheets/heating';
+import { buildVentilationPlan } from './sheets/ventilation';
 import { createTheme } from './theme';
 import type { DrawingSource, RenderedSheet, SheetOptions, Translate } from './types';
 
 export type { DrawingSource, RenderedSheet, SheetKind, SheetOptions, TitleBlockFields, PaperSize } from './types';
-export { EMPTY_TITLE_BLOCK, STANDARD_SCALES } from './types';
+export { EMPTY_TITLE_BLOCK, SHEET_KINDS, STANDARD_SCALES } from './types';
 export { buildPrintDocument } from './print';
 
 /**
@@ -14,6 +16,7 @@ export { buildPrintDocument } from './print';
  */
 export function renderDrawingSheet(source: DrawingSource, options: SheetOptions, t: Translate): RenderedSheet {
   const ctx = new DrawContext(1, createTheme(options.color), t, options.locale);
-  const plan = buildHeatingPlan(ctx, source);
+  const build = { heating: buildHeatingPlan, ventilation: buildVentilationPlan, electrical: buildElectricalPlan }[options.kind];
+  const plan = build(ctx, source);
   return composePlanSheet(plan, options, t);
 }

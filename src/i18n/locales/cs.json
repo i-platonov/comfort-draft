@@ -592,6 +592,61 @@
         "total": "Celkem",
         "notes": "Teplotní spád {{supply}}/{{return}} °C · potrubí {{pipe}} · objem vody {{volume}} l"
       }
+    },
+    "ventilation": {
+      "title": "Vzduchotechnika",
+      "subtitle": "Půdorys",
+      "viewTitle": "Půdorys – řízené větrání",
+      "supplyShort": "přívod",
+      "extractShort": "odvod",
+      "legend": {
+        "wall": "Zdivo v řezu",
+        "supplyValve": "Přívodní talířový ventil",
+        "extractValve": "Odvodní talířový ventil",
+        "supplyDuct": "Přívodní potrubí {{duct}}",
+        "extractDuct": "Odvodní potrubí {{duct}}",
+        "box": "Rozdělovací box {{names}}",
+        "roomBoundary": "Hranice místnosti"
+      },
+      "schedule": {
+        "title": "Tabulka distribučních prvků",
+        "valve": "Ozn.",
+        "room": "Místnost",
+        "type": "Druh",
+        "airflow": "Průtok",
+        "ductLength": "Potrubí",
+        "supply": "Přívod",
+        "extract": "Odvod",
+        "supplyTotal": "Přívod celkem ({{count}} ks)",
+        "extractTotal": "Odvod celkem ({{count}} ks)",
+        "notes": "Potrubí {{duct}} · celková délka potrubí {{length}} m"
+      }
+    },
+    "electrical": {
+      "title": "Elektroinstalace",
+      "subtitle": "Půdorys",
+      "viewTitle": "Půdorys – silnoproudé rozvody",
+      "legend": {
+        "wall": "Zdivo v řezu",
+        "mainUnit": "Rozvodnice",
+        "light": "Svítidlo",
+        "switch": "Spínač",
+        "socket": "Zásuvka (čárka = násobná)",
+        "wire": "Kabelové vedení",
+        "roomBoundary": "Hranice místnosti"
+      },
+      "schedule": {
+        "title": "Tabulka obvodů",
+        "circuit": "Obvod",
+        "rooms": "Místnosti",
+        "lights": "Svít.",
+        "switches": "Spín.",
+        "sockets": "Zás.",
+        "wire": "Kabel",
+        "pieces": "ks",
+        "total": "Celkem",
+        "unassigned": "Nepřiřazeno"
+      }
     }
   },
   "exportDrawing": {
@@ -607,7 +662,7 @@
     "color": "Barevně (materiály a systémy v barvě)",
     "titleBlock": "Razítko",
     "titleBlockNote": "Ukládá se s projektem.",
-    "nothingToDraw": "Zatím není co kreslit: nejprve přidejte stěny nebo topná pole.",
+    "nothingToDraw": "Zatím není co kreslit: nejprve přidejte stěny nebo prvky tohoto systému.",
     "doesNotFit": "Výkres se nevejde na {{paper}} v měřítku 1:{{scale}}. Zvolte menší měřítko nebo větší formát.",
     "layoutIssues_one": "{{count}} problém s rozvržením výkresu",
     "layoutIssues_few": "{{count}} problémy s rozvržením výkresu",
@@ -616,7 +671,9 @@
     "downloadSvg": "Stáhnout SVG",
     "print": "Tisk / PDF",
     "fileName": {
-      "heating": "vytapeni-pudorys"
+      "heating": "vytapeni-pudorys",
+      "ventilation": "vzduchotechnika-pudorys",
+      "electrical": "elektro-pudorys"
     }
   }
 }

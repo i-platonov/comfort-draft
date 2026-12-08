@@ -45,6 +45,8 @@ export type TextSize = keyof typeof TEXT_SIZES_MM;
 const DASH_MM = {
   hidden: [2, 1],
   axis: [8, 1.5, 1, 1.5],
+  /** Modifier for any line weight: an extract duct, a wire run in a ceiling. */
+  dashed: [3, 1.2],
 } as const;
 
 export const FONT_FAMILY = '"Arial Narrow", "Liberation Sans Narrow", "Roboto Condensed", sans-serif';
@@ -108,6 +110,7 @@ export function styleSheet(theme: DrawingTheme, scale: number): string {
   }
   rules.push(`.ln-hidden{stroke-dasharray:${dash(DASH_MM.hidden)}}`);
   rules.push(`.ln-axis{stroke-dasharray:${dash(DASH_MM.axis)}}`);
+  rules.push(`.dashed{stroke-dasharray:${dash(DASH_MM.dashed)}}`);
 
   rules.push('.f-none{fill:none}');
   rules.push(`.f-paper{fill:${theme.paper}}`);
