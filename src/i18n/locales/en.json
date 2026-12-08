@@ -52,7 +52,7 @@
     "measure": "Click two points to measure the distance between them. Esc clears the tape.",
     "panBackground": "Drag anywhere to move the floor plan under your zones. Zones and the manifold stay put.",
     "editSpiral": "Drag a corner of the zone's spiral to nudge it. Click empty space to finish.",
-    "routeLeaderActive": "Drawing leader path — click to add points (horizontal/vertical only), click the manifold to connect both supply and return, or press Enter to end it here without a manifold. Esc to cancel.",
+    "routeLeaderActive": "Drawing leader path — click to add points (horizontal/vertical only), click the manifold to connect both supply and return, click another zone's leader to merge into its circuit, or press Enter to end it here without a manifold. Esc to cancel.",
     "routeLeaderIdle": "Click a zone to start routing its leaders, or drag a connection dot along the manifold to move it.",
     "placeSupplyDeflector": "Click to place a supply-air deflector. Stays active, so you can place several in a row.",
     "placeExtractDeflector": "Click to place an extract-air deflector. Stays active, so you can place several in a row.",
@@ -245,7 +245,10 @@
     "openEndNoManifold": "Open end (not connected to a manifold)",
     "notConnectedManifold": "Not connected to a manifold",
     "total": "Total:",
-    "exceedsLimit": "Exceeds {{limit}} m limit!"
+    "exceedsLimit": "Exceeds {{limit}} m limit!",
+    "mergedInto": "Merged into {{name}}'s circuit",
+    "unmerge": "Unmerge",
+    "circuitTotal": "Circuit ({{zones}}):"
   },
   "manifoldCard": {
     "deleteManifold": "Delete manifold",

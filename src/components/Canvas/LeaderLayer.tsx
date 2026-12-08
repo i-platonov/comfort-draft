@@ -33,6 +33,8 @@ const PORT_DOT_HIT_WIDTH_PX = 18;
 /** Zoomed far out, true size rounds away to nothing; keep the dot just visible. */
 const PORT_DOT_MIN_RADIUS_PX = 1;
 const WAYPOINT_HANDLE_RADIUS_PX = 5;
+/** The dot marking where a merged zone taps into another zone's leader. */
+const JUNCTION_DOT_MIN_RADIUS_PX = 3;
 
 function setCursor(event: Konva.KonvaEventObject<Event>, cursor: string) {
   const stage = event.target.getStage();
@@ -290,9 +292,23 @@ function LeaderLayer({ zones, manifolds, pxPerMm }: Props) {
 
         const waypoints = zone.leaderWaypoints;
         const { lineA, lineB } = buildOpenLeaderRenderLines(leaderPath, zone.spacingMm);
+        const junction = zone.mergedIntoZoneId ? leaderPath[leaderPath.length - 1] : null;
 
         return (
           <Fragment key={zoneId}>
+            {junction && (
+              // Where this zone's tap joins the leader it was merged into.
+              <Circle
+                x={junction.x}
+                y={junction.y}
+                radius={Math.max(screenPxToMm(JUNCTION_DOT_MIN_RADIUS_PX), zone.spacingMm / 3)}
+                fill={zone.color}
+                stroke={canvas.stubOutline}
+                strokeWidth={1}
+                strokeScaleEnabled={false}
+                listening={false}
+              />
+            )}
             <Line
               points={toFlatPoints(lineA)}
               stroke={zone.color}

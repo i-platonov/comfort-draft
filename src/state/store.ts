@@ -75,6 +75,8 @@ import {
   getIncomingLegDirection,
   getStubExitDirection,
   isPointOnManifold,
+  manifoldApproachPoints,
+  MAX_DIAGONAL_APPROACH_MM,
   midpoint,
   openLeaderLengthMm,
   reflowLeaderWaypoints,
@@ -82,6 +84,12 @@ import {
   snapFirstLegPoint,
 } from '../geometry/manualRouting';
 import { setSpiralCorner, type SpiralCorner } from '../geometry/spiralEditing';
+import {
+  closestPointOnPath,
+  getLeaderCenterline,
+  reattachMergedLeaders,
+  wouldCreateMergeCycle,
+} from '../geometry/zoneMerge';
 import {
   buildDeflectorDuctPaths,
   DEFAULT_DUCT_DIAMETER_MM,
@@ -99,6 +107,12 @@ import {
 } from '../geometry/plumbingRouting';
 
 const MANIFOLD_CLICK_MARGIN_MM = 100;
+/**
+ * How far past the edge of another leader's drawn pair a routing click may land and still
+ * merge into it. Kept tight: leaders are routinely bundled a single spacing apart, and an
+ * ordinary elbow clicked beside a neighbour must not turn into a merge.
+ */
+const LEADER_MERGE_CLICK_MARGIN_MM = 20;
 const MIN_LEADER_SEGMENT_MM = 150;
 /** Below this, a zone resize is treated as not having moved the connection point — existing leader routing is kept. */
 const ZONE_RESIZE_ROUTING_TOLERANCE_MM = 200;
@@ -344,7 +358,9 @@ interface StoreState {
   startRouteZone: (zoneId: string) => void;
   /**
    * Add a click to the in-progress leader path; finishes routing automatically — and
-   * assigns the zone to that manifold — if the click lands on any manifold.
+   * assigns the zone to that manifold — if the click lands on any manifold. A click on
+   * another zone's leader (or its spiral ends) finishes the route there instead, merging
+   * this zone into that zone's circuit (see `src/geometry/zoneMerge.ts`).
    */
   addRoutePoint: (pt: Point) => void;
   /**
@@ -354,6 +370,11 @@ interface StoreState {
   finishRoutingAtPoint: () => void;
   /** Abandon the in-progress route without saving it. */
   cancelRouting: () => void;
+  /**
+   * Split a merged zone back out of the circuit it joined. Its drawn tap is kept as an
+   * open-ended leader, ready to be re-routed to a manifold.
+   */
+  unmergeZone: (zoneId: string) => void;
   /** Drag a single waypoint of an already-drawn leader path; adjacent bends are repaired to stay orthogonal. */
   updateLeaderWaypoint: (zoneId: string, waypointIndex: number, pt: Point, reflow: boolean) => void;
   /** Slide a purely horizontal/vertical leader segment by moving its two endpoint waypoints together along the perpendicular axis. */
@@ -688,6 +709,7 @@ export type PersistedZone = Pick<
   | 'leaderWaypoints'
   | 'manifoldPortOffsetMm'
   | 'manifoldId'
+  | 'mergedIntoZoneId'
 >;
 
 export type PersistedDeflector = Pick<
@@ -854,6 +876,13 @@ function createTransientState(): Pick<
  * Each zone resolves its own manifold via `manifoldId` — they needn't share one.
  */
 function recomputeZones(
+  zones: Zone[],
+  manifolds: Manifold[],
+): Zone[] {
+  return reattachMergedLeaders(recomputeZoneLeaders(zones, manifolds), manifolds);
+}
+
+function recomputeZoneLeaders(
   zones: Zone[],
   manifolds: Manifold[],
 ): Zone[] {
@@ -1099,6 +1128,7 @@ function clearZoneLeaderRouting(zone: Zone): Zone {
     zone.leaderWaypoints === null &&
     zone.manifoldPortOffsetMm === null &&
     zone.manifoldId === null &&
+    zone.mergedIntoZoneId === null &&
     zone.leaderLengthMm === 0
   ) {
     return zone;
@@ -1108,6 +1138,7 @@ function clearZoneLeaderRouting(zone: Zone): Zone {
     leaderWaypoints: null,
     manifoldPortOffsetMm: null,
     manifoldId: null,
+    mergedIntoZoneId: null,
     leaderLengthMm: 0,
   };
 }
@@ -1305,6 +1336,7 @@ function toPersistedZone(zone: Zone): PersistedZone {
     leaderWaypoints: zone.leaderWaypoints,
     manifoldPortOffsetMm: zone.manifoldPortOffsetMm,
     manifoldId: zone.manifoldId,
+    mergedIntoZoneId: zone.mergedIntoZoneId,
   };
 }
 
@@ -1357,6 +1389,7 @@ function hydrateZone(
     leaderWaypoints: Array.isArray(zone.leaderWaypoints) ? zone.leaderWaypoints : null,
     manifoldPortOffsetMm: Number.isFinite(zone.manifoldPortOffsetMm) ? (zone.manifoldPortOffsetMm as number) : null,
     manifoldId: typeof zone.manifoldId === 'string' ? zone.manifoldId : null,
+    mergedIntoZoneId: typeof zone.mergedIntoZoneId === 'string' ? zone.mergedIntoZoneId : null,
   };
 }
 
@@ -2250,7 +2283,19 @@ export function mergePersistedStoreState(
   };
 }
 
-const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
+const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
+  /**
+   * Every update goes through here so merged zones' taps stay glued to the leader they
+   * join — whatever moved it (a dragged waypoint, a slid manifold port, an edited room,
+   * a deleted zone). Running it once here beats threading it through every action.
+   */
+  const set: typeof rawSet = (...args: Parameters<typeof rawSet>) => {
+    (rawSet as (...a: Parameters<typeof rawSet>) => void)(...args);
+    const { zones, manifolds } = get();
+    const reattached = reattachMergedLeaders(zones, manifolds);
+    if (reattached !== zones) rawSet({ zones: reattached });
+  };
+
   /**
    * Commit the in-progress route against whichever manifold the user clicked — resolved by
    * `addRoutePoint` before calling this, since it's the one place that knows which manifold
@@ -2280,6 +2325,61 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
     const updatedZones = zones.map((candidate) => (candidate.id === zone.id ? updatedZone : candidate));
 
     set({ zones: updatedZones, routing: null });
+  };
+
+  /**
+   * Find another zone's leader under a routing click — the zone being routed can merge into
+   * it. Zones already downstream of the one being routed are skipped, since joining them
+   * would close a loop.
+   */
+  const findMergeTarget = (zoneId: string, clickPos: Point): { target: Zone; junction: Point } | null => {
+    const { zones, manifolds } = get();
+    let best: { target: Zone; junction: Point; distanceMm: number } | null = null;
+    for (const candidate of zones) {
+      if (candidate.id === zoneId || wouldCreateMergeCycle(zoneId, candidate.id, zones)) continue;
+      const centerline = getLeaderCenterline(candidate, manifolds);
+      const hit = centerline ? closestPointOnPath(clickPos, centerline) : null;
+      if (!hit) continue;
+      const reachMm = candidate.spacingMm / 2 + LEADER_MERGE_CLICK_MARGIN_MM;
+      if (hit.distanceMm <= reachMm && (!best || hit.distanceMm < best.distanceMm)) {
+        best = { target: candidate, junction: hit.point, distanceMm: hit.distanceMm };
+      }
+    }
+    return best;
+  };
+
+  /**
+   * Commit the in-progress route as a tap into `target`'s leader: the drawn elbows, then
+   * the same squared-off approach a manifold connection gets, ending on the junction.
+   */
+  const finishRoutingOnZone = (target: Zone, junction: Point) => {
+    const { routing, zones } = get();
+    if (!routing) return;
+    const zone = zones.find((candidate) => candidate.id === routing.zoneId);
+    if (!zone || !zone.spiral) return;
+    const stubs = getSpiralStubs(zone.spiral);
+    if (!stubs) return;
+
+    const anchor = midpoint(stubs.start, stubs.end);
+    const from = routing.points.length > 0 ? routing.points[routing.points.length - 1] : anchor;
+    const incoming = getIncomingLegDirection(getStubExitDirection(zone.spiral, 'start'), routing.points);
+    const waypoints = [
+      ...routing.points,
+      ...manifoldApproachPoints(incoming, from, junction, MAX_DIAGONAL_APPROACH_MM),
+    ];
+
+    const updatedZone: Zone = {
+      ...zone,
+      leaderWaypoints: waypoints,
+      manifoldId: null,
+      manifoldPortOffsetMm: null,
+      mergedIntoZoneId: target.id,
+      leaderLengthMm: openLeaderLengthMm(anchor, waypoints),
+    };
+    set({
+      zones: zones.map((candidate) => (candidate.id === zone.id ? updatedZone : candidate)),
+      routing: null,
+    });
   };
 
   return {
@@ -2717,6 +2817,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       leaderWaypoints: null,
       manifoldPortOffsetMm: null,
       manifoldId: null,
+      mergedIntoZoneId: null,
     };
 
     const computed = recomputeSpiral(newZone, null);
@@ -2766,6 +2867,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       leaderWaypoints: null,
       manifoldPortOffsetMm: null,
       manifoldId: null,
+      mergedIntoZoneId: null,
     };
 
     const computed = recomputeSpiral(newZone, null);
@@ -2963,6 +3065,12 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
       return;
     }
 
+    const mergeHit = findMergeTarget(zone.id, rawPt);
+    if (mergeHit) {
+      finishRoutingOnZone(mergeHit.target, mergeHit.junction);
+      return;
+    }
+
     const stubs = getSpiralStubs(zone.spiral);
     if (!stubs) return;
 
@@ -3003,6 +3111,13 @@ const createStoreState: StateCreator<StoreState, [], []> = (set, get) => {
   },
 
   cancelRouting: () => set({ routing: null }),
+
+  unmergeZone: (zoneId) => {
+    const { zones } = get();
+    set({
+      zones: zones.map((zone) => (zone.id === zoneId && zone.mergedIntoZoneId ? { ...zone, mergedIntoZoneId: null } : zone)),
+    });
+  },
 
   updateLeaderWaypoint: (zoneId, waypointIndex, pt, reflow) => {
     const { zones, manifolds } = get();

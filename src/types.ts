@@ -94,6 +94,13 @@ export interface Zone {
    * until routed.
    */
   manifoldId: string | null;
+  /**
+   * Set when this zone is merged into another zone's circuit: instead of running back to a
+   * manifold, its leader ends on that zone's leader, so the two spirals form one loop on a
+   * single manifold port. The junction is the last of `leaderWaypoints`, kept on the target's
+   * centreline by `reattachMergedLeaders`. `null` for a zone with its own circuit.
+   */
+  mergedIntoZoneId: string | null;
 }
 
 export interface Manifold {

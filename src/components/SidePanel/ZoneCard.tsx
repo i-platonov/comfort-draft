@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { MoveHorizontal, MoveVertical, Pencil, RotateCcw, Spline, Trash2, TriangleAlert } from 'lucide-react';
+import { MoveHorizontal, MoveVertical, Pencil, RotateCcw, Spline, Trash2, TriangleAlert, Unlink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SpiralStartDirection, Zone, ZoneConnectionCorner } from '../../types';
 import { useStore } from '../../state/store';
 import EditableSelect from './EditableSelect';
 import { mm2ToSquareMeters, mmToMeters } from '../../geometry/length';
+import { getCircuitZones } from '../../geometry/zoneMerge';
 
 interface Props {
   zone: Zone;
@@ -45,16 +46,28 @@ export default function ZoneCard({ zone, isSelected, maxCircuitLengthM }: Props)
     updateZoneElevation,
     setToolMode,
     resetSpiralOverride,
+    unmergeZone,
   } = useStore();
   const connectedManifoldName = useStore(
     (state) => state.manifolds.find((manifold) => manifold.id === zone.manifoldId)?.name,
   );
+  const mergedIntoName = useStore(
+    (state) => state.zones.find((candidate) => candidate.id === zone.mergedIntoZoneId)?.name,
+  );
+  // Every zone in the same loop — just this one unless zones have been merged together.
+  const allZones = useStore((state) => state.zones);
+  const circuitZones = getCircuitZones(zone, allZones);
+  const isMergedCircuit = circuitZones.length > 1;
   const [editingName, setEditingName] = useState(false);
   const [nameValue, setNameValue] = useState(zone.name);
 
   // Lengths are stored in mm and quoted in metres, like every pipe schedule.
   const totalLength = mmToMeters(zone.spiralLengthMm + zone.leaderLengthMm);
-  const isOverLimit = totalLength > maxCircuitLengthM;
+  // The length limit applies to the whole loop, so a merged circuit is judged on its sum.
+  const circuitLength = mmToMeters(
+    circuitZones.reduce((sum, member) => sum + member.spiralLengthMm + member.leaderLengthMm, 0),
+  );
+  const isOverLimit = circuitLength > maxCircuitLengthM;
 
   const commitName = () => {
     const nextName = nameValue.trim() || zone.name;
@@ -257,12 +270,25 @@ export default function ZoneCard({ zone, isSelected, maxCircuitLengthM }: Props)
       </div>
 
       <p className="info" style={{ fontSize: '0.75rem' }}>
-        {connectedManifoldName
+        {mergedIntoName
+          ? t('zoneCard.mergedInto', { name: mergedIntoName })
+          : connectedManifoldName
           ? t('zoneCard.connectedManifold', { name: connectedManifoldName })
           : zone.leaderWaypoints
             ? t('zoneCard.openEndNoManifold')
             : t('zoneCard.notConnectedManifold')}
       </p>
+      {zone.mergedIntoZoneId && (
+        <button
+          className="btn btn-secondary"
+          onClick={(event) => {
+            event.stopPropagation();
+            unmergeZone(zone.id);
+          }}
+        >
+          <Unlink /> {t('zoneCard.unmerge')}
+        </button>
+      )}
 
       <div className={`zone-lengths ${isOverLimit ? 'over-limit' : ''}`}>
         <div className="length-row">
@@ -278,6 +304,12 @@ export default function ZoneCard({ zone, isSelected, maxCircuitLengthM }: Props)
           <span>{t('zoneCard.total')}</span>
           <span>{totalLength.toFixed(1)} m</span>
         </div>
+        {isMergedCircuit && (
+          <div className="length-row total">
+            <span>{t('zoneCard.circuitTotal', { zones: circuitZones.map((member) => member.name).join(' + ') })}</span>
+            <span>{circuitLength.toFixed(1)} m</span>
+          </div>
+        )}
         {isOverLimit && <div className="warning"><TriangleAlert /> {t('zoneCard.exceedsLimit', { limit: maxCircuitLengthM })}</div>}
       </div>
     </div>

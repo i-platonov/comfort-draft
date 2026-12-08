@@ -47,6 +47,7 @@ const persistedZone: Zone = {
   leaderWaypoints: null,
   manifoldPortOffsetMm: null,
   manifoldId: null,
+  mergedIntoZoneId: null,
 };
 
 const persistedManifold: Manifold = {
@@ -300,6 +301,7 @@ describe('useStore persistence', () => {
       leaderWaypoints: null,
       manifoldPortOffsetMm: null,
       manifoldId: null,
+      mergedIntoZoneId: null,
     };
 
     store.setState({ zones: [squareZone] });
