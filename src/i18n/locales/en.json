@@ -134,9 +134,14 @@
       "manualTitle": "Draw & Edit by Hand",
       "drawWall": "Draw wall",
       "doneDrawingWall": "Done drawing walls",
-      "drawWallHint": "Click to start a wall, click again to finish it. Keeps going from that point so a run of connected walls is one click per corner — press Esc or the button above to stop.",
+      "drawWallHint": "Click to start a wall, click again to finish it. Keeps going from that point so a run of connected walls is one click per corner — press Enter to end the run and start a new one, Esc to leave the tool.",
       "addDoor": "Add door",
-      "addWindow": "Add window"
+      "addWindow": "Add window",
+      "selectAllWalls": "Select all walls",
+      "multiSelectHint": "Click a wall to select it; Shift-click (or Ctrl/Cmd-click) adds more walls to the selection.",
+      "mixed": "mixed",
+      "wallsSelected_one": "{{count}} wall selected",
+      "wallsSelected_other": "{{count}} walls selected"
     },
     "calibration": {
       "title": "Scale Calibration",

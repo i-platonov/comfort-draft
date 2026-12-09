@@ -296,7 +296,8 @@ interface StoreState {
    */
   walls: Wall[];
   openings: Opening[];
-  selectedWallId: string | null;
+  /** The selected walls, in the order they were picked — several at once so a change (insulation, thickness) applies to all. */
+  selectedWallIds: string[];
   selectedOpeningId: string | null;
   /** First point of a wall being drawn by hand — the wall counterpart of `drawRectStart`. */
   drawWallStart: Point | null;
@@ -675,9 +676,15 @@ interface StoreState {
   clearFloorPlanGeometry: () => void;
   addWall: (a: Point, b: Point) => void;
   deleteWall: (id: string) => void;
-  selectWall: (id: string | null) => void;
+  deleteWalls: (ids: string[]) => void;
+  /** Select one wall, or with `additive` add it to the selection (or take it out if it is already in). `null` clears. */
+  selectWall: (id: string | null, additive?: boolean) => void;
+  selectAllWalls: () => void;
   updateWallEndpoint: (id: string, end: 'a' | 'b', pt: Point) => void;
   updateWallThickness: (id: string, thicknessMm: number) => void;
+  updateWallsThickness: (ids: string[], thicknessMm: number) => void;
+  /** Stop the chain of walls being drawn but stay in the tool, ready to start another. */
+  endDrawWall: () => void;
   /** Start drawing a wall by hand: record its first point. */
   startDrawWall: (pt: Point) => void;
   /** Finish the wall being drawn by hand at its second point and stay in the tool. */
@@ -833,7 +840,7 @@ function createTransientState(): Pick<
   | 'tileZoneFocusNonce'
   | 'selectedCeilingZoneId'
   | 'ceilingZoneFocusNonce'
-  | 'selectedWallId'
+  | 'selectedWallIds'
   | 'selectedOpeningId'
   | 'toolMode'
   | 'drawingPoints'
@@ -865,7 +872,7 @@ function createTransientState(): Pick<
     tileZoneFocusNonce: 0,
     selectedCeilingZoneId: null,
     ceilingZoneFocusNonce: 0,
-    selectedWallId: null,
+    selectedWallIds: [],
     selectedOpeningId: null,
     toolMode: 'select',
     drawingPoints: [],
@@ -2869,7 +2876,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
     });
   },
 
-  cancelDrawing: () => set({ drawingPoints: [], toolMode: 'select' }),
+  cancelDrawing: () => set({ drawingPoints: [], drawWallStart: null, toolMode: 'select' }),
 
   startDrawRect: (pt) => set({ drawRectStart: pt }),
 
@@ -4500,29 +4507,46 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
       { x: background.x, y: background.y },
       background.mmPerPixel,
     );
-    set({ walls, openings, selectedWallId: null, selectedOpeningId: null });
+    set({ walls, openings, selectedWallIds: [], selectedOpeningId: null });
   },
 
   clearFloorPlanGeometry: () =>
-    set({ walls: [], openings: [], selectedWallId: null, selectedOpeningId: null }),
+    set({ walls: [], openings: [], selectedWallIds: [], selectedOpeningId: null }),
 
   addWall: (a, b) => {
     if (distanceMm(a, b) < MIN_WALL_LENGTH_MM) return;
     const { walls } = get();
     const id = `wall-manual-${Date.now()}-${manualWallCounter++}`;
-    set({ walls: [...walls, { id, a, b, thicknessMm: 150 }], selectedWallId: id });
+    set({ walls: [...walls, { id, a, b, thicknessMm: 150 }], selectedWallIds: [id] });
   },
 
-  deleteWall: (id) => {
-    const { walls, openings, selectedWallId } = get();
+  deleteWall: (id) => get().deleteWalls([id]),
+
+  deleteWalls: (ids) => {
+    const { walls, openings, selectedWallIds } = get();
+    const gone = new Set(ids);
     set({
-      walls: walls.filter((wall) => wall.id !== id),
-      openings: openings.filter((opening) => opening.wallId !== id),
-      selectedWallId: selectedWallId === id ? null : selectedWallId,
+      walls: walls.filter((wall) => !gone.has(wall.id)),
+      openings: openings.filter((opening) => !gone.has(opening.wallId)),
+      selectedWallIds: selectedWallIds.filter((id) => !gone.has(id)),
     });
   },
 
-  selectWall: (id) => set({ selectedWallId: id, selectedOpeningId: id ? null : get().selectedOpeningId }),
+  selectWall: (id, additive = false) => {
+    const { selectedWallIds } = get();
+    if (id === null) {
+      set({ selectedWallIds: [] });
+    } else if (additive) {
+      set({
+        selectedWallIds: selectedWallIds.includes(id) ? selectedWallIds.filter((other) => other !== id) : [...selectedWallIds, id],
+        selectedOpeningId: null,
+      });
+    } else {
+      set({ selectedWallIds: [id], selectedOpeningId: null });
+    }
+  },
+
+  selectAllWalls: () => set({ selectedWallIds: get().walls.map((wall) => wall.id), selectedOpeningId: null }),
 
   updateWallEndpoint: (id, end, pt) => {
     const { walls } = get();
@@ -4531,13 +4555,18 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
     });
   },
 
-  updateWallThickness: (id, thicknessMm) => {
+  updateWallThickness: (id, thicknessMm) => get().updateWallsThickness([id], thicknessMm),
+
+  updateWallsThickness: (ids, thicknessMm) => {
     const { walls } = get();
     if (!Number.isFinite(thicknessMm) || thicknessMm <= 0) return;
+    const chosen = new Set(ids);
     set({
-      walls: walls.map((wall) => (wall.id === id ? { ...wall, thicknessMm } : wall)),
+      walls: walls.map((wall) => (chosen.has(wall.id) ? { ...wall, thicknessMm } : wall)),
     });
   },
+
+  endDrawWall: () => set({ drawWallStart: null }),
 
   startDrawWall: (pt) => set({ drawWallStart: pt }),
 
@@ -4554,7 +4583,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
       // Chains onto the point just placed, so an outline of connected walls can be drawn
       // as one continuous click-click-click rather than re-arming the tool each segment.
       drawWallStart: pt,
-      selectedWallId: id,
+      selectedWallIds: [id],
     });
   },
 
@@ -4577,7 +4606,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
     set({
       openings: [...openings, { id, kind, wallId, positionFraction: 0.5, widthMm }],
       selectedOpeningId: id,
-      selectedWallId: null,
+      selectedWallIds: [],
     });
   },
 
@@ -4589,7 +4618,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
     });
   },
 
-  selectOpening: (id) => set({ selectedOpeningId: id, selectedWallId: id ? null : get().selectedWallId }),
+  selectOpening: (id) => set({ selectedOpeningId: id, selectedWallIds: id ? [] : get().selectedWallIds }),
 
   updateOpeningPosition: (id, positionFraction) => {
     const { openings } = get();

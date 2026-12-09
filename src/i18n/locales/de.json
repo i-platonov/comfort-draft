@@ -134,9 +134,14 @@
       "manualTitle": "Von Hand zeichnen & bearbeiten",
       "drawWall": "Wand zeichnen",
       "doneDrawingWall": "Wandzeichnen beenden",
-      "drawWallHint": "Klicken, um eine Wand zu beginnen, erneut klicken, um sie abzuschließen. Setzt an diesem Punkt fort, sodass eine Folge verbundener Wände nur einen Klick pro Ecke braucht – Esc oder die Schaltfläche oben beendet den Modus.",
+      "drawWallHint": "Klicken, um eine Wand zu beginnen, erneut klicken, um sie abzuschließen. Es geht vom letzten Punkt weiter, sodass eine Reihe verbundener Wände ein Klick pro Ecke ist — Enter beendet die Reihe und Sie können eine neue beginnen, Esc verlässt das Werkzeug.",
       "addDoor": "Tür hinzufügen",
-      "addWindow": "Fenster hinzufügen"
+      "addWindow": "Fenster hinzufügen",
+      "selectAllWalls": "Alle Wände auswählen",
+      "multiSelectHint": "Klick wählt eine Wand; Shift-Klick (oder Strg/Cmd-Klick) fügt weitere Wände zur Auswahl hinzu.",
+      "mixed": "verschieden",
+      "wallsSelected_one": "{{count}} Wand ausgewählt",
+      "wallsSelected_other": "{{count}} Wände ausgewählt"
     },
     "calibration": {
       "title": "Maßstab kalibrieren",

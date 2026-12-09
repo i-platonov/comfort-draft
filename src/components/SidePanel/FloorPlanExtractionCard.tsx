@@ -57,13 +57,14 @@ export default function FloorPlanExtractionCard({ background }: Props) {
   const { t } = useTranslation();
   const walls = useStore((state) => state.walls);
   const openings = useStore((state) => state.openings);
-  const selectedWallId = useStore((state) => state.selectedWallId);
+  const selectedWallIds = useStore((state) => state.selectedWallIds);
+  const selectAllWalls = useStore((state) => state.selectAllWalls);
   const selectedOpeningId = useStore((state) => state.selectedOpeningId);
   const importExtractedFloorPlan = useStore((state) => state.importExtractedFloorPlan);
   const clearFloorPlanGeometry = useStore((state) => state.clearFloorPlanGeometry);
-  const deleteWall = useStore((state) => state.deleteWall);
+  const deleteWalls = useStore((state) => state.deleteWalls);
   const deleteOpening = useStore((state) => state.deleteOpening);
-  const updateWallThickness = useStore((state) => state.updateWallThickness);
+  const updateWallsThickness = useStore((state) => state.updateWallsThickness);
   const updateOpeningWidth = useStore((state) => state.updateOpeningWidth);
   const updateOpeningKind = useStore((state) => state.updateOpeningKind);
   const addOpening = useStore((state) => state.addOpening);
@@ -109,7 +110,8 @@ export default function FloorPlanExtractionCard({ background }: Props) {
     }
   };
 
-  const selectedWall = walls.find((wall) => wall.id === selectedWallId) ?? null;
+  const selectedWalls = walls.filter((wall) => selectedWallIds.includes(wall.id));
+  const selectedWall = selectedWalls.length === 1 ? selectedWalls[0] : null;
   const selectedOpening = openings.find((opening) => opening.id === selectedOpeningId) ?? null;
 
   return (
@@ -183,30 +185,49 @@ export default function FloorPlanExtractionCard({ background }: Props) {
         </p>
       )}
 
-      {selectedWall && (
+      {walls.length > 1 && (
+        <div className="setting-row">
+          <button className="btn btn-secondary" onClick={selectAllWalls}>
+            {t('sidePanel.floorPlanExtraction.selectAllWalls')}
+          </button>
+        </div>
+      )}
+      {walls.length > 1 && selectedWalls.length === 0 && (
+        <p className="info" style={{ fontSize: '0.75rem' }}>
+          {t('sidePanel.floorPlanExtraction.multiSelectHint')}
+        </p>
+      )}
+
+      {selectedWalls.length > 0 && (
         <>
+          {selectedWalls.length > 1 && (
+            <p className="info">{t('sidePanel.floorPlanExtraction.wallsSelected', { count: selectedWalls.length })}</p>
+          )}
           <div className="setting-row">
             <label>{t('sidePanel.floorPlanExtraction.wallThickness')}</label>
             <input
               type="number"
               min={20}
               step={10}
-              value={Math.round(selectedWall.thicknessMm)}
-              onChange={(event) => updateWallThickness(selectedWall.id, Number(event.target.value))}
+              value={new Set(selectedWalls.map((wall) => Math.round(wall.thicknessMm))).size === 1 ? Math.round(selectedWalls[0].thicknessMm) : ''}
+              placeholder={t('sidePanel.floorPlanExtraction.mixed')}
+              onChange={(event) => updateWallsThickness(selectedWallIds, Number(event.target.value))}
             />
             <span>mm</span>
-            <button className="btn btn-secondary" onClick={() => deleteWall(selectedWall.id)}>
+            <button className="btn btn-secondary" onClick={() => deleteWalls(selectedWallIds)}>
               <Trash2 />
             </button>
           </div>
-          <div className="setting-row">
-            <button className="btn btn-secondary" onClick={() => addOpening(selectedWall.id, 'door')}>
-              <DoorOpen /> {t('sidePanel.floorPlanExtraction.addDoor')}
-            </button>
-            <button className="btn btn-secondary" onClick={() => addOpening(selectedWall.id, 'window')}>
-              <RectangleHorizontal /> {t('sidePanel.floorPlanExtraction.addWindow')}
-            </button>
-          </div>
+          {selectedWall && (
+            <div className="setting-row">
+              <button className="btn btn-secondary" onClick={() => addOpening(selectedWall.id, 'door')}>
+                <DoorOpen /> {t('sidePanel.floorPlanExtraction.addDoor')}
+              </button>
+              <button className="btn btn-secondary" onClick={() => addOpening(selectedWall.id, 'window')}>
+                <RectangleHorizontal /> {t('sidePanel.floorPlanExtraction.addWindow')}
+              </button>
+            </div>
+          )}
         </>
       )}
 

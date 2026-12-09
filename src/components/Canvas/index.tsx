@@ -102,7 +102,7 @@ export default function Canvas() {
     showCeilingGrid,
     walls,
     openings,
-    selectedWallId,
+    selectedWallIds,
     selectedOpeningId,
     drawWallStart,
     toolMode,
@@ -803,7 +803,7 @@ export default function Canvas() {
         <WallLayer
           walls={walls}
           openings={openings}
-          selectedWallId={selectedWallId}
+          selectedWallIds={selectedWallIds}
           selectedOpeningId={selectedOpeningId}
           pxPerMm={pxPerMm}
         />

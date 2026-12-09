@@ -142,9 +142,15 @@
       "manualTitle": "Kreslit a upravovat ručně",
       "drawWall": "Kreslit zeď",
       "doneDrawingWall": "Ukončit kreslení zdí",
-      "drawWallHint": "Klikněte pro začátek zdi, dalším kliknutím ji dokončíte. Pokračuje od tohoto bodu, takže řadu spojených zdí lze nakreslit jedním kliknutím na roh – Esc nebo tlačítko výše režim ukončí.",
+      "drawWallHint": "Kliknutím začnete zeď, dalším kliknutím ji dokončíte. Kreslení pokračuje z posledního bodu, takže souvislá řada zdí je jedno kliknutí na roh — Enter ukončí řadu a můžete začít novou, Esc opustí nástroj.",
       "addDoor": "Přidat dveře",
-      "addWindow": "Přidat okno"
+      "addWindow": "Přidat okno",
+      "selectAllWalls": "Vybrat všechny zdi",
+      "multiSelectHint": "Kliknutím vyberete zeď; Shift-klik (nebo Ctrl/Cmd-klik) přidá další zdi do výběru.",
+      "mixed": "různé",
+      "wallsSelected_one": "Vybrána {{count}} zeď",
+      "wallsSelected_few": "Vybrány {{count}} zdi",
+      "wallsSelected_other": "Vybráno {{count}} zdí"
     },
     "calibration": {
       "title": "Kalibrace měřítka",

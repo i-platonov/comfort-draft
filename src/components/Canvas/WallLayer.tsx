@@ -16,7 +16,7 @@ function setCursor(event: Konva.KonvaEventObject<Event>, cursor: string) {
 interface Props {
   walls: Wall[];
   openings: Opening[];
-  selectedWallId: string | null;
+  selectedWallIds: string[];
   selectedOpeningId: string | null;
   /** Screen pixels per millimetre — handles are sized in screen terms, not drawing ones. */
   pxPerMm: number;
@@ -89,7 +89,7 @@ function symbolPoints(part: OpeningSymbolPart): number[] {
  * window lines in the openings. Clicking and dragging work on invisible hit shapes laid
  * over that drawing.
  */
-function WallLayer({ walls, openings, selectedWallId, selectedOpeningId, pxPerMm }: Props) {
+function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, pxPerMm }: Props) {
   const selectWall = useStore((state) => state.selectWall);
   const selectOpening = useStore((state) => state.selectOpening);
   const updateWallEndpoint = useStore((state) => state.updateWallEndpoint);
@@ -144,7 +144,9 @@ function WallLayer({ walls, openings, selectedWallId, selectedOpeningId, pxPerMm
         />
       ))}
       {walls.map((wall) => {
-        const isSelected = wall.id === selectedWallId;
+        const isSelected = selectedWallIds.includes(wall.id);
+        // Handles only for a lone selected wall: with several selected there is nothing to drag.
+        const showHandles = isSelected && selectedWallIds.length === 1;
         const a = dragPreview && dragPreview.wallId === wall.id ? dragPreview.a : wall.a;
         const b = dragPreview && dragPreview.wallId === wall.id ? dragPreview.b : wall.b;
 
@@ -174,13 +176,14 @@ function WallLayer({ walls, openings, selectedWallId, selectedOpeningId, pxPerMm
               hitStrokeWidth={Math.max(wall.thicknessMm, 14 / pxPerMm)}
               onClick={(event) => {
                 event.cancelBubble = true;
-                selectWall(wall.id);
+                // Shift, Ctrl or Cmd adds the wall to the selection instead of replacing it.
+                selectWall(wall.id, event.evt.shiftKey || event.evt.ctrlKey || event.evt.metaKey);
               }}
               onMouseEnter={(event) => setCursor(event, 'pointer')}
               onMouseLeave={(event) => setCursor(event, 'default')}
             />
 
-            {isSelected &&
+            {showHandles &&
               (['a', 'b'] as const).map((end) => {
                 const point = end === 'a' ? a : b;
                 return (
