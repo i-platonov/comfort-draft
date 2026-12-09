@@ -156,7 +156,7 @@
       "addDoor": "Přidat dveře",
       "addWindow": "Přidat okno",
       "selectAllWalls": "Vybrat všechny zdi",
-      "multiSelectHint": "Kliknutím vyberete zeď; Shift-klik (nebo Ctrl/Cmd-klik) přidá další zdi do výběru.",
+      "multiSelectHint": "Kliknutím vyberete zeď; Shift-klik (nebo Ctrl/Cmd-klik) přidá další zdi do výběru. Tažením konce vybrané stěny ji posunete: přichytává se na 90° jako při kreslení (Shift pro libovolný úhel).",
       "mixed": "různé",
       "wallsSelected_one": "Vybrána {{count}} zeď",
       "wallsSelected_few": "Vybrány {{count}} zdi",

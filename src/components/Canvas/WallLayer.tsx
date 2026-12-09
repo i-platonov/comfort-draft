@@ -6,6 +6,7 @@ import { useStore } from '../../state/store';
 import { openingCenter } from '../../geometry/floorPlanExtraction';
 import { canvas, palette } from '../../theme';
 import { insulationStrips } from '../../geometry/wallInsulation';
+import { WALL_SNAP_RADIUS_PX, wallEndPoint } from '../../geometry/wallSnap';
 import { cutWallRegions, openingCutout, openingSymbolParts, wallFootprint } from '../../export/drawing/walls';
 import type { OpeningSymbolPart } from '../../export/drawing/walls';
 
@@ -166,6 +167,7 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highli
   const selectWall = useStore((state) => state.selectWall);
   const selectOpening = useStore((state) => state.selectOpening);
   const updateWallEndpoint = useStore((state) => state.updateWallEndpoint);
+  const wallOrthoSnap = useStore((state) => state.wallOrthoSnap);
   const updateOpeningPosition = useStore((state) => state.updateOpeningPosition);
   const [dragPreview, setDragPreview] = useState<{ wallId: string; a: Point; b: Point } | null>(null);
 
@@ -347,7 +349,16 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highli
                       event.cancelBubble = true;
                     }}
                     onDragMove={(event) => {
-                      const pos = { x: event.target.x(), y: event.target.y() };
+                      // Snapped like a wall being drawn: square to its other end (Shift flips the 90° option) and onto other walls' ends.
+                      const other = end === 'a' ? b : a;
+                      const pos = wallEndPoint(
+                        other,
+                        { x: event.target.x(), y: event.target.y() },
+                        walls.filter((candidate) => candidate.id !== wall.id),
+                        WALL_SNAP_RADIUS_PX / pxPerMm,
+                        wallOrthoSnap !== event.evt.shiftKey,
+                      );
+                      event.target.position(pos);
                       setDragPreview({
                         wallId: wall.id,
                         a: end === 'a' ? pos : a,

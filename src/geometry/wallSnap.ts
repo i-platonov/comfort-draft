@@ -1,5 +1,8 @@
 import type { Point, Wall } from '../types';
 
+/** How close, in screen pixels, a wall end has to come to another wall's end to snap onto it. */
+export const WALL_SNAP_RADIUS_PX = 12;
+
 /**
  * Where a wall point clicked at `point` should land: on the nearest existing wall end within
  * `radiusMm`, so walls drawn one after another meet at a shared corner (and their insulation

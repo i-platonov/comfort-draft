@@ -148,7 +148,7 @@
       "addDoor": "Tür hinzufügen",
       "addWindow": "Fenster hinzufügen",
       "selectAllWalls": "Alle Wände auswählen",
-      "multiSelectHint": "Klick wählt eine Wand; Shift-Klick (oder Strg/Cmd-Klick) fügt weitere Wände zur Auswahl hinzu.",
+      "multiSelectHint": "Klick wählt eine Wand; Shift-Klick (oder Strg/Cmd-Klick) fügt weitere Wände zur Auswahl hinzu. Ziehen Sie ein Ende einer ausgewählten Wand, um sie zu verschieben: sie rastet wie beim Zeichnen auf 90° ein (Shift für beliebige Winkel).",
       "mixed": "verschieden",
       "wallsSelected_one": "{{count}} Wand ausgewählt",
       "wallsSelected_other": "{{count}} Wände ausgewählt",
