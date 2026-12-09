@@ -162,7 +162,8 @@
         "removeLayer": "Remove layer",
         "layerOrder": "The first layer is against the wall; each next one goes on top of it.",
         "flipSide": "Other side",
-        "clear": "Remove insulation"
+        "clear": "Remove insulation",
+        "lambda": "Thermal conductivity λ (W/mK)"
       },
       "quantities": {
         "title": "Wall quantities",

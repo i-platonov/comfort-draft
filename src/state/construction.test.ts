@@ -147,3 +147,13 @@ describe('thermal settings', () => {
     expect(hydrateConstruction({ thermal: { masonryLambda: 0.9, n50: 'x' } }).thermal).toEqual({ ...DEFAULT_CONSTRUCTION.thermal, masonryLambda: 0.9 });
   });
 });
+
+describe('insulation boards with their own λ', () => {
+  it('keep a sensible λ and drop a nonsense one', () => {
+    const next = applyConstructionPatch(DEFAULT_CONSTRUCTION, { floorInsulation: { material: 'eps', thicknessMm: 150, lambda: 0.033 } });
+    expect(next.floorInsulation).toEqual({ material: 'eps', thicknessMm: 150, lambda: 0.033 });
+    const dropped = applyConstructionPatch(DEFAULT_CONSTRUCTION, { plinthInsulation: { material: 'xps', thicknessMm: 100, lambda: 40 } });
+    expect(dropped.plinthInsulation).toEqual({ material: 'xps', thicknessMm: 100 });
+    expect(hydrateConstruction({ ceiling: { insulation: { material: 'glassWool', thicknessMm: 300, lambda: 0.032 } } }).ceiling.insulation).toEqual({ material: 'glassWool', thicknessMm: 300, lambda: 0.032 });
+  });
+});

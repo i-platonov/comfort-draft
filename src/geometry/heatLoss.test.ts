@@ -26,6 +26,11 @@ describe('U of a wall', () => {
     expect(insulated).toBeCloseTo(1 / (0.13 + 1.5 + 0.1 / INSULATION_LAMBDA.eps + 0.05 / INSULATION_LAMBDA.stoneWool + 0.04), 9);
   });
 
+  it('uses a layer\'s own λ where it has one', () => {
+    const own = wallU(wall('x', 0, 0, 1, 0, { insulation: { side: 1, layers: [{ id: 'a', material: 'eps', thicknessMm: 100, lambda: 0.032 }] } }), 0.2);
+    expect(own).toBeCloseTo(1 / (0.13 + 1.5 + 0.1 / 0.032 + 0.04), 9);
+  });
+
   it('takes the plinth board in place of the wall insulation', () => {
     const insulated = wall('x', 0, 0, 1, 0, { insulation: { side: 1, layers: [{ id: 'a', material: 'eps', thicknessMm: 100 }] } });
     expect(wallU(insulated, 0.2, { material: 'xps', thicknessMm: 120 })).toBeCloseTo(1 / (0.13 + 1.5 + 0.12 / INSULATION_LAMBDA.xps + 0.04), 9);
@@ -59,6 +64,13 @@ describe('transmission heat loss', () => {
     });
     expect(better.transmissionW).toBeLessThan(base / 3);
     expect(element(better, 'ceiling')!.uValue).toBeCloseTo(1 / (0.1 + 0.0125 / 0.22 + 0.3 / INSULATION_LAMBDA.glassWool + 0.04), 9);
+  });
+
+  it('uses the floor and ceiling boards\' own λ', () => {
+    const typical = run({ construction: { ...plain, floorInsulation: { material: 'eps', thicknessMm: 150 } } });
+    const better = run({ construction: { ...plain, floorInsulation: { material: 'eps', thicknessMm: 150, lambda: 0.03 } } });
+    expect(element(better, 'floor')!.uValue).toBeCloseTo(1 / (0.17 + 0.2 / 1.58 + 0.15 / 0.03), 9);
+    expect(element(better, 'floor')!.heatW).toBeLessThan(element(typical, 'floor')!.heatW);
   });
 
   it('counts windows and outside doors at their Uw, the assumed Uw when unset, and takes them out of the wall', () => {

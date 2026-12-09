@@ -48,6 +48,7 @@ import {
 } from '../types';
 import { convertExtractedFloorPlan, type RawExtractedFloorPlan } from '../geometry/floorPlanExtraction';
 import { DEFAULT_OPENING_WIDTH_MM, DEFAULT_SKYLIGHT_SIZE_MM } from '../geometry/openingPlacement';
+import { isValidLambda } from '../geometry/thermalConductivity';
 import { outwardSide } from '../geometry/wallInsulation';
 import { DEFAULT_CONSTRUCTION, applyConstructionPatch, hydrateConstruction } from './construction';
 import type { ConstructionPatch } from './construction';
@@ -699,8 +700,9 @@ interface StoreState {
    * Add one more insulation layer, outermost, to each of the walls. A wall with none yet gets
    * it on its outer face; one already insulated keeps its face.
    */
-  addWallInsulationLayer: (wallIds: string[], material: InsulationMaterial, thicknessMm: number) => void;
-  updateWallInsulationLayer: (wallId: string, layerId: string, patch: Partial<Pick<InsulationLayer, 'material' | 'thicknessMm'>>) => void;
+  addWallInsulationLayer: (wallIds: string[], material: InsulationMaterial, thicknessMm: number, lambda?: number) => void;
+  /** Change a layer; a new material goes back to that material's typical λ unless a λ comes with it. */
+  updateWallInsulationLayer: (wallId: string, layerId: string, patch: Partial<Pick<InsulationLayer, 'material' | 'thicknessMm' | 'lambda'>>) => void;
   /** Move a layer one place toward the masonry (`-1`) or away from it (`1`). */
   moveWallInsulationLayer: (wallId: string, layerId: string, direction: -1 | 1) => void;
   removeWallInsulationLayer: (wallId: string, layerId: string) => void;
@@ -4654,14 +4656,15 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
 
   endDrawWall: () => set({ drawWallStart: null }),
 
-  addWallInsulationLayer: (wallIds, material, thicknessMm) => {
+  addWallInsulationLayer: (wallIds, material, thicknessMm, lambda) => {
     if (!Number.isFinite(thicknessMm) || thicknessMm <= 0) return;
+    if (lambda !== undefined && !isValidLambda(lambda)) return;
     const { walls } = get();
     const chosen = new Set(wallIds);
     set({
       walls: walls.map((wall) => {
         if (!chosen.has(wall.id)) return wall;
-        const layer: InsulationLayer = { id: `ins-${Date.now()}-${insulationLayerCounter++}`, material, thicknessMm };
+        const layer: InsulationLayer = { id: `ins-${Date.now()}-${insulationLayerCounter++}`, material, thicknessMm, ...(lambda !== undefined ? { lambda } : {}) };
         const side = wall.insulation?.side ?? outwardSide(wall, walls);
         return { ...wall, insulation: { side, layers: [...(wall.insulation?.layers ?? []), layer] } };
       }),
@@ -4670,11 +4673,14 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
 
   updateWallInsulationLayer: (wallId, layerId, patch) => {
     if (patch.thicknessMm !== undefined && (!Number.isFinite(patch.thicknessMm) || patch.thicknessMm <= 0)) return;
+    if (patch.lambda !== undefined && !isValidLambda(patch.lambda)) return;
+    // Another material starts from its own typical λ, unless one is given along with it.
+    const change = patch.material !== undefined && !('lambda' in patch) ? { ...patch, lambda: undefined } : patch;
     const { walls } = get();
     set({
       walls: walls.map((wall) =>
         wall.id === wallId && wall.insulation
-          ? { ...wall, insulation: { ...wall.insulation, layers: wall.insulation.layers.map((layer) => (layer.id === layerId ? { ...layer, ...patch } : layer)) } }
+          ? { ...wall, insulation: { ...wall.insulation, layers: wall.insulation.layers.map((layer) => (layer.id === layerId ? { ...layer, ...change } : layer)) } }
           : wall,
       ),
     });

@@ -171,7 +171,8 @@
         "removeLayer": "Odebrat vrstvu",
         "layerOrder": "První vrstva leží na zdi, každá další na ní.",
         "flipSide": "Druhá strana",
-        "clear": "Odebrat izolaci"
+        "clear": "Odebrat izolaci",
+        "lambda": "Součinitel tepelné vodivosti λ (W/mK)"
       },
       "quantities": {
         "title": "Výměry stěn",

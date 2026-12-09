@@ -354,3 +354,24 @@ describe('placing openings and roof windows', () => {
     expect(store.getState().toolMode).toBe('select');
   });
 });
+
+describe('insulation λ', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('keeps a layer\'s own λ, refuses nonsense, and goes back to the typical one with another material', () => {
+    const store = storeWithWalls();
+    const id = store.getState().walls[0].id;
+    store.getState().addWallInsulationLayer([id], 'eps', 100, 0.032);
+    store.getState().addWallInsulationLayer([id], 'eps', 100, -1);
+    const [layer] = store.getState().walls[0].insulation!.layers;
+    expect(store.getState().walls[0].insulation!.layers).toHaveLength(1);
+    expect(layer.lambda).toBe(0.032);
+    store.getState().updateWallInsulationLayer(id, layer.id, { lambda: 0.03 });
+    store.getState().updateWallInsulationLayer(id, layer.id, { lambda: 0 });
+    expect(store.getState().walls[0].insulation!.layers[0].lambda).toBe(0.03);
+    store.getState().updateWallInsulationLayer(id, layer.id, { material: 'stoneWool' });
+    expect(store.getState().walls[0].insulation!.layers[0]).toMatchObject({ material: 'stoneWool', lambda: undefined });
+    store.getState().updateWallInsulationLayer(id, layer.id, { material: 'glassWool', lambda: 0.032 });
+    expect(store.getState().walls[0].insulation!.layers[0]).toMatchObject({ material: 'glassWool', lambda: 0.032 });
+  });
+});

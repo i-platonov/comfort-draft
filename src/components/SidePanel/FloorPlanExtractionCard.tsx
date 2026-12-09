@@ -14,6 +14,7 @@ import {
 import { Background, INSULATION_MATERIALS, InsulationMaterial } from '../../types';
 import { useStore } from '../../state/store';
 import { plinthInsulatedWalls } from '../../geometry/plinthInsulation';
+import { INSULATION_LAMBDA, insulationLambda, isValidLambda } from '../../geometry/thermalConductivity';
 import { wallQuantities } from '../../geometry/wallQuantities';
 import {
   doorSwing,
@@ -105,6 +106,7 @@ export default function FloorPlanExtractionCard({ background }: Props) {
   const clearWallInsulation = useStore((state) => state.clearWallInsulation);
   // What the "add layer" row will add — kept between clicks so a stack of identical layers is quick.
   const [newLayerMaterial, setNewLayerMaterial] = useState<InsulationMaterial>('eps');
+  const [newLayerLambda, setNewLayerLambda] = useState<number>(INSULATION_LAMBDA.eps);
   const [newLayerThicknessMm, setNewLayerThicknessMm] = useState(100);
   const updateOpeningWidth = useStore((state) => state.updateOpeningWidth);
   const updateOpeningKind = useStore((state) => state.updateOpeningKind);
@@ -326,6 +328,18 @@ export default function FloorPlanExtractionCard({ background }: Props) {
                     </option>
                   ))}
                 </select>
+                <span>λ</span>
+                <input
+                  type="number"
+                  min={0.01}
+                  step={0.001}
+                  style={{ width: '70px' }}
+                  value={insulationLambda(layer)}
+                  aria-label={t('sidePanel.floorPlanExtraction.insulation.lambda')}
+                  onChange={(event) =>
+                    updateWallInsulationLayer(selectedWall.id, layer.id, { lambda: Number(event.target.value) })
+                  }
+                />
               </div>
               <div className="setting-row">
                 <input
@@ -376,7 +390,11 @@ export default function FloorPlanExtractionCard({ background }: Props) {
             <select
               value={newLayerMaterial}
               aria-label={t('sidePanel.floorPlanExtraction.insulation.material')}
-              onChange={(event) => setNewLayerMaterial(event.target.value as InsulationMaterial)}
+              onChange={(event) => {
+                const material = event.target.value as InsulationMaterial;
+                setNewLayerMaterial(material);
+                setNewLayerLambda(INSULATION_LAMBDA[material]);
+              }}
             >
               {INSULATION_MATERIALS.map((material) => (
                 <option key={material} value={material}>
@@ -384,6 +402,16 @@ export default function FloorPlanExtractionCard({ background }: Props) {
                 </option>
               ))}
             </select>
+            <span>λ</span>
+            <input
+              type="number"
+              min={0.01}
+              step={0.001}
+              style={{ width: '70px' }}
+              value={newLayerLambda}
+              aria-label={t('sidePanel.floorPlanExtraction.insulation.lambda')}
+              onChange={(event) => setNewLayerLambda(Number(event.target.value))}
+            />
           </div>
           <div className="setting-row">
             <input
@@ -398,7 +426,17 @@ export default function FloorPlanExtractionCard({ background }: Props) {
             <button
               className="btn btn-secondary"
               disabled={!(newLayerThicknessMm > 0)}
-              onClick={() => addWallInsulationLayer(selectedWallIds, newLayerMaterial, newLayerThicknessMm)}
+              onClick={() =>
+                addWallInsulationLayer(
+                  selectedWallIds,
+                  newLayerMaterial,
+                  newLayerThicknessMm,
+                  // Only a λ that differs from the material's typical one is stored, so the default can follow the material.
+                  isValidLambda(newLayerLambda) && newLayerLambda !== INSULATION_LAMBDA[newLayerMaterial]
+                    ? newLayerLambda
+                    : undefined,
+                )
+              }
             >
               {t(
                 selectedWalls.length > 1

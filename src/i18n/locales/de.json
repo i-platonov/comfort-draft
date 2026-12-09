@@ -162,7 +162,8 @@
         "removeLayer": "Schicht entfernen",
         "layerOrder": "Die erste Schicht liegt an der Wand, jede weitere darauf.",
         "flipSide": "Andere Seite",
-        "clear": "Dämmung entfernen"
+        "clear": "Dämmung entfernen",
+        "lambda": "Wärmeleitfähigkeit λ (W/mK)"
       },
       "quantities": {
         "title": "Wandmengen",

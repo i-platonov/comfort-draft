@@ -1,9 +1,10 @@
-import type { ConstructionSettings, InsulationMaterial, Opening, PlinthInsulationMaterial, Skylight, VentDeflector, Wall } from '../types';
+import type { ConstructionSettings, Opening, PlinthInsulationMaterial, Skylight, VentDeflector, Wall } from '../types';
 import { buildingQuantities } from './buildingQuantities';
 import { exteriorWallIds, isExteriorOpening } from './exteriorWalls';
 import { openingExtentMm } from './openingDimensions';
 import { plinthZoneAreaMm2 } from './plinthInsulation';
 import { ventTotals } from './quantities';
+import { insulationLambda } from './thermalConductivity';
 
 /**
  * The building's design heat loss, simplified after EN 12831-1: the transmission loss through
@@ -14,14 +15,7 @@ import { ventTotals } from './quantities';
  * insulation, the openings with their Uw, the floor and ceiling build-ups and the ventilation.
  */
 
-/** Thermal conductivity of the insulation boards, W/(m·K): typical declared values. */
-export const INSULATION_LAMBDA: Record<InsulationMaterial | PlinthInsulationMaterial, number> = {
-  eps: 0.038,
-  greyEps: 0.031,
-  stoneWool: 0.036,
-  glassWool: 0.035,
-  xps: 0.034,
-};
+export { INSULATION_LAMBDA } from './thermalConductivity';
 
 /** Surface resistances, m²·K/W (EN ISO 6946): horizontal flow for walls, downward for floors, upward for ceilings. */
 const R_SI_WALL = 0.13;
@@ -95,10 +89,10 @@ function uFrom(resistances: number[]): number {
 }
 
 /** U of a wall: its masonry and its insulation layers, or the plinth board in their place. */
-export function wallU(wall: Wall, masonryLambda: number, plinthBoard?: { material: PlinthInsulationMaterial; thicknessMm: number }): number {
+export function wallU(wall: Wall, masonryLambda: number, plinthBoard?: { material: PlinthInsulationMaterial; thicknessMm: number; lambda?: number }): number {
   const insulation = plinthBoard
-    ? [plinthBoard.thicknessMm / 1000 / INSULATION_LAMBDA[plinthBoard.material]]
-    : (wall.insulation?.layers ?? []).map((layer) => layer.thicknessMm / 1000 / INSULATION_LAMBDA[layer.material]);
+    ? [plinthBoard.thicknessMm / 1000 / insulationLambda(plinthBoard)]
+    : (wall.insulation?.layers ?? []).map((layer) => layer.thicknessMm / 1000 / insulationLambda(layer));
   return uFrom([R_SI_WALL, wall.thicknessMm / 1000 / masonryLambda, ...insulation, R_SE]);
 }
 
@@ -150,14 +144,14 @@ export function calculateHeatLoss(input: HeatLossInput): HeatLossResult {
   // Floor on ground: tempered by the ground, whose temperature follows the yearly mean rather than the design cold.
   const building = buildingQuantities(walls, construction, openings);
   const floorBoard = construction.floorInsulation;
-  const floorU = uFrom([R_SI_FLOOR, SLAB_R, ...(floorBoard ? [floorBoard.thicknessMm / 1000 / INSULATION_LAMBDA[floorBoard.material]] : [])]);
+  const floorU = uFrom([R_SI_FLOOR, SLAB_R, ...(floorBoard ? [floorBoard.thicknessMm / 1000 / insulationLambda(floorBoard)] : [])]);
   const groundFactor = deltaT > 0 ? GROUND_FG1 * Math.max(0, (indoorC - thermal.meanAnnualTempC) / deltaT) : 0;
   const floorArea = building.floorAreaM2;
 
   // Ceiling under the roof space, less the roof windows in it.
   const ceilingBoard = construction.ceiling.insulation;
   const ceilingArea = Math.max(0, building.ceilingAreaM2 - roofWindows.areaM2);
-  const ceilingU = uFrom([R_SI_CEILING, CEILING_LINING_R, ...(ceilingBoard ? [ceilingBoard.thicknessMm / 1000 / INSULATION_LAMBDA[ceilingBoard.material]] : []), R_SE]);
+  const ceilingU = uFrom([R_SI_CEILING, CEILING_LINING_R, ...(ceilingBoard ? [ceilingBoard.thicknessMm / 1000 / insulationLambda(ceilingBoard)] : []), R_SE]);
 
   const rows: Array<Omit<HeatLossElement, 'heatW'>> = [
     { key: 'walls', areaM2: wallArea, uValue: wallArea > 0 ? wallH / wallArea : null, hWK: wallH, assumed: 0 },

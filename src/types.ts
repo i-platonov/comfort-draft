@@ -304,6 +304,8 @@ export interface InsulationLayer {
   id: string;
   material: InsulationMaterial;
   thicknessMm: number;
+  /** Thermal conductivity, W/(m·K), from the product's data sheet; unset takes the material's typical value. */
+  lambda?: number;
 }
 
 /** Insulation on one face of a wall, layered outward from the masonry. */
@@ -378,6 +380,8 @@ export type PlinthInsulationMaterial = (typeof PLINTH_INSULATION_MATERIALS)[numb
 export interface InsulationBoard<M extends string = InsulationMaterial> {
   material: M;
   thicknessMm: number;
+  /** Thermal conductivity, W/(m·K); unset takes the material's typical value. */
+  lambda?: number;
 }
 
 /** The building's own parameters, apart from its walls: heights, floor and ceiling build-up, orientation. */

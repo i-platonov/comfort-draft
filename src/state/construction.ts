@@ -1,4 +1,5 @@
 import type { ConstructionSettings, FloorInsulationMaterial, InsulationBoard, PlinthInsulationMaterial, ThermalSettings } from '../types';
+import { isValidLambda } from '../geometry/thermalConductivity';
 import { FLOOR_INSULATION_MATERIALS, INSULATION_MATERIALS, PLINTH_INSULATION_MATERIALS } from '../types';
 
 /** The building parameters of a new project. */
@@ -44,10 +45,11 @@ export function normalizeDegrees(degrees: number): number {
 
 function board<M extends string>(raw: unknown, materials: readonly M[]): InsulationBoard<M> | null {
   if (!raw || typeof raw !== 'object') return null;
-  const value = raw as { material?: unknown; thicknessMm?: unknown };
+  const value = raw as { material?: unknown; thicknessMm?: unknown; lambda?: unknown };
   const material = materials.find((candidate) => candidate === value.material);
   if (!material || !isNumber(value.thicknessMm) || value.thicknessMm <= 0 || value.thicknessMm > MAX_INSULATION_THICKNESS_MM) return null;
-  return { material, thicknessMm: value.thicknessMm };
+  // A λ that makes no sense is dropped, falling back to the material's typical value.
+  return { material, thicknessMm: value.thicknessMm, ...(isValidLambda(value.lambda) ? { lambda: value.lambda } : {}) };
 }
 
 /**

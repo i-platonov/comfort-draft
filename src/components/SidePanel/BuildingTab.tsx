@@ -4,6 +4,7 @@ import { useStore } from '../../state/store';
 import { buildingQuantities } from '../../geometry/buildingQuantities';
 import { FLOOR_INSULATION_MATERIALS, INSULATION_MATERIALS, PLINTH_INSULATION_MATERIALS } from '../../types';
 import type { FloorInsulationMaterial, InsulationMaterial, PlinthInsulationMaterial } from '../../types';
+import { insulationLambda } from '../../geometry/thermalConductivity';
 
 const DEFAULT_THICKNESS_MM = 100;
 const DEFAULT_CEILING_THICKNESS_MM = 250;
@@ -20,7 +21,10 @@ export default function BuildingTab() {
   const openings = useStore((state) => state.openings);
   const quantities = useMemo(() => buildingQuantities(walls, construction, openings), [walls, construction, openings]);
   const number = (value: number, digits = 2) =>
-    new Intl.NumberFormat(i18n.resolvedLanguage ?? 'en', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+    new Intl.NumberFormat(i18n.resolvedLanguage ?? 'en', {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(value);
 
   const { floorInsulation, plinthInsulation, ceiling } = construction;
 
@@ -67,7 +71,10 @@ export default function BuildingTab() {
                 plinthInsulation:
                   event.target.value === 'none'
                     ? null
-                    : { material: event.target.value as PlinthInsulationMaterial, thicknessMm: plinthInsulation?.thicknessMm ?? DEFAULT_THICKNESS_MM },
+                    : {
+                        material: event.target.value as PlinthInsulationMaterial,
+                        thicknessMm: plinthInsulation?.thicknessMm ?? DEFAULT_THICKNESS_MM,
+                      },
               })
             }
           >
@@ -80,18 +87,38 @@ export default function BuildingTab() {
           </select>
         </div>
         {plinthInsulation && (
-          <div className="setting-row">
-            <label htmlFor="plinth-thickness">{t('building.thickness')}</label>
-            <input
-              id="plinth-thickness"
-              type="number"
-              min={5}
-              step={10}
-              value={plinthInsulation.thicknessMm}
-              onChange={(event) => updateConstruction({ plinthInsulation: { material: plinthInsulation.material, thicknessMm: Number(event.target.value) } })}
-            />
-            <span>mm</span>
-          </div>
+          <>
+            <div className="setting-row">
+              <label htmlFor="plinth-thickness">{t('building.thickness')}</label>
+              <input
+                id="plinth-thickness"
+                type="number"
+                min={5}
+                step={10}
+                value={plinthInsulation.thicknessMm}
+                onChange={(event) =>
+                  updateConstruction({
+                    plinthInsulation: { material: plinthInsulation.material, thicknessMm: Number(event.target.value) },
+                  })
+                }
+              />
+              <span>mm</span>
+            </div>
+            <div className="setting-row">
+              <label htmlFor="plinth-lambda">λ</label>
+              <input
+                id="plinth-lambda"
+                type="number"
+                min={0.01}
+                step={0.001}
+                value={insulationLambda(plinthInsulation)}
+                onChange={(event) =>
+                  updateConstruction({ plinthInsulation: { ...plinthInsulation, lambda: Number(event.target.value) } })
+                }
+              />
+              <span>W/mK</span>
+            </div>
+          </>
         )}
         {quantities.plinthInsulation && (
           <>
@@ -122,7 +149,10 @@ export default function BuildingTab() {
                 floorInsulation:
                   event.target.value === 'none'
                     ? null
-                    : { material: event.target.value as FloorInsulationMaterial, thicknessMm: floorInsulation?.thicknessMm ?? DEFAULT_THICKNESS_MM },
+                    : {
+                        material: event.target.value as FloorInsulationMaterial,
+                        thicknessMm: floorInsulation?.thicknessMm ?? DEFAULT_THICKNESS_MM,
+                      },
               })
             }
           >
@@ -135,24 +165,48 @@ export default function BuildingTab() {
           </select>
         </div>
         {floorInsulation && (
-          <div className="setting-row">
-            <label htmlFor="floor-thickness">{t('building.thickness')}</label>
-            <input
-              id="floor-thickness"
-              type="number"
-              min={5}
-              step={10}
-              value={floorInsulation.thicknessMm}
-              onChange={(event) => updateConstruction({ floorInsulation: { material: floorInsulation.material, thicknessMm: Number(event.target.value) } })}
-            />
-            <span>mm</span>
-          </div>
+          <>
+            <div className="setting-row">
+              <label htmlFor="floor-thickness">{t('building.thickness')}</label>
+              <input
+                id="floor-thickness"
+                type="number"
+                min={5}
+                step={10}
+                value={floorInsulation.thicknessMm}
+                onChange={(event) =>
+                  updateConstruction({
+                    floorInsulation: { material: floorInsulation.material, thicknessMm: Number(event.target.value) },
+                  })
+                }
+              />
+              <span>mm</span>
+            </div>
+            <div className="setting-row">
+              <label htmlFor="floor-lambda">λ</label>
+              <input
+                id="floor-lambda"
+                type="number"
+                min={0.01}
+                step={0.001}
+                value={insulationLambda(floorInsulation)}
+                onChange={(event) =>
+                  updateConstruction({ floorInsulation: { ...floorInsulation, lambda: Number(event.target.value) } })
+                }
+              />
+              <span>W/mK</span>
+            </div>
+          </>
         )}
         <div className="setting-row">
           <label>{t('building.floorArea')}</label>
           <span>{number(quantities.floorAreaM2)} m²</span>
         </div>
-        {!quantities.enclosed && walls.length > 0 && <p className="info" style={{ fontSize: '0.75rem' }}>{t('building.notEnclosed')}</p>}
+        {!quantities.enclosed && walls.length > 0 && (
+          <p className="info" style={{ fontSize: '0.75rem' }}>
+            {t('building.notEnclosed')}
+          </p>
+        )}
         {quantities.floorInsulation && (
           <div className="setting-row">
             <label>{t('building.volume')}</label>
@@ -167,7 +221,11 @@ export default function BuildingTab() {
           <input
             type="checkbox"
             checked={ceiling.areaSqM === null}
-            onChange={(event) => updateConstruction({ ceiling: { areaSqM: event.target.checked ? null : Math.round(quantities.floorAreaM2 * 100) / 100 } })}
+            onChange={(event) =>
+              updateConstruction({
+                ceiling: { areaSqM: event.target.checked ? null : Math.round(quantities.floorAreaM2 * 100) / 100 },
+              })
+            }
           />
           {t('building.ceilingAreaAuto')}
         </label>
@@ -195,7 +253,10 @@ export default function BuildingTab() {
                   insulation:
                     event.target.value === 'none'
                       ? null
-                      : { material: event.target.value as InsulationMaterial, thicknessMm: ceiling.insulation?.thicknessMm ?? DEFAULT_CEILING_THICKNESS_MM },
+                      : {
+                          material: event.target.value as InsulationMaterial,
+                          thicknessMm: ceiling.insulation?.thicknessMm ?? DEFAULT_CEILING_THICKNESS_MM,
+                        },
                 },
               })
             }
@@ -209,20 +270,42 @@ export default function BuildingTab() {
           </select>
         </div>
         {ceiling.insulation && (
-          <div className="setting-row">
-            <label htmlFor="ceiling-thickness">{t('building.thickness')}</label>
-            <input
-              id="ceiling-thickness"
-              type="number"
-              min={5}
-              step={10}
-              value={ceiling.insulation.thicknessMm}
-              onChange={(event) =>
-                updateConstruction({ ceiling: { insulation: { material: ceiling.insulation!.material, thicknessMm: Number(event.target.value) } } })
-              }
-            />
-            <span>mm</span>
-          </div>
+          <>
+            <div className="setting-row">
+              <label htmlFor="ceiling-thickness">{t('building.thickness')}</label>
+              <input
+                id="ceiling-thickness"
+                type="number"
+                min={5}
+                step={10}
+                value={ceiling.insulation.thicknessMm}
+                onChange={(event) =>
+                  updateConstruction({
+                    ceiling: {
+                      insulation: { material: ceiling.insulation!.material, thicknessMm: Number(event.target.value) },
+                    },
+                  })
+                }
+              />
+              <span>mm</span>
+            </div>
+            <div className="setting-row">
+              <label htmlFor="ceiling-lambda">λ</label>
+              <input
+                id="ceiling-lambda"
+                type="number"
+                min={0.01}
+                step={0.001}
+                value={insulationLambda(ceiling.insulation)}
+                onChange={(event) =>
+                  updateConstruction({
+                    ceiling: { insulation: { ...ceiling.insulation!, lambda: Number(event.target.value) } },
+                  })
+                }
+              />
+              <span>W/mK</span>
+            </div>
+          </>
         )}
         {quantities.ceilingInsulation && (
           <div className="setting-row">
