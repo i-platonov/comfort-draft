@@ -3,7 +3,7 @@ import type { OpeningSpan } from '../../geometry/wallInsulation';
 import { openingExtentMm } from '../../geometry/openingDimensions';
 import type { Opening, Wall } from '../../types';
 import type { Material } from './hatches';
-import { hatchDefs } from './hatches';
+import { hatchRegion } from './hatches';
 import { polygon } from './primitives';
 import { el, num } from './svg';
 import type { DrawingTheme } from './theme';
@@ -395,7 +395,7 @@ function faceFill(material: Material, axis: Axis): `b-${string}` {
 }
 
 /** The SVG for the boxes seen through `view`, in painter's order, with the box's id on each group. */
-export function renderBoxes(boxes: readonly AxoBox[], view: Projection): string {
+export function renderBoxes(boxes: readonly AxoBox[], view: Projection, scale: number): string {
   const out: string[] = [];
   for (const box of sortBoxes(boxes, view)) {
     if (!corners(box).every((corner) => view.visible(corner))) continue;
@@ -406,7 +406,7 @@ export function renderBoxes(boxes: readonly AxoBox[], view: Projection): string 
       const points = face.points.map((point) => view.project(point));
       const isCutTop = box.cut === true && face.axis === 'z' && face.sign === 1;
       parts.push(polygon(points, { role: isCutTop ? 'cut' : 'outline', fill: faceFill(box.material, face.axis) }));
-      if (isCutTop || box.hatched) parts.push(polygon(points, { role: null, fill: `h-${box.material}` }));
+      if (isCutTop || box.hatched) parts.push(hatchRegion([points], box.material, scale));
     }
     out.push(el('g', { 'data-id': box.id }, parts));
   }
@@ -459,9 +459,8 @@ export function renderAxoSvg(boxes: readonly AxoBox[], view: Projection, options
     },
     [
       el('style', {}, styleSheet(options.theme, options.scale)),
-      el('defs', {}, hatchDefs(new Set(boxes.map((b) => b.material)), options.scale)),
       el('rect', { x: box.x, y: box.y, width: box.w, height: box.h, fill: options.theme.paper }),
-      el('g', { id: 'solids' }, renderBoxes(boxes, view)),
+      el('g', { id: 'solids' }, renderBoxes(boxes, view, options.scale)),
     ],
   );
 }

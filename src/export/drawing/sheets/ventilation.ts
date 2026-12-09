@@ -95,9 +95,9 @@ export function buildVentilationPlan(ctx: DrawContext, source: DrawingSource): P
   const drawGeometry = (drawCtx: DrawContext): string => {
     const parts: string[] = [];
     if (underlay) parts.push(underlay.svg);
-    parts.push(insulation.svg);
+    parts.push(insulation.draw(drawCtx.scale));
     for (const room of rooms) parts.push(polygon(room.polygon.points, { role: 'hidden' }));
-    parts.push(renderCutWalls(walls.regions));
+    parts.push(renderCutWalls(walls.regions, drawCtx.scale));
     parts.push(renderOpeningSymbols(source.walls, source.openings));
     for (const duct of ducts) {
       parts.push(

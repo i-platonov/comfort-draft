@@ -1,6 +1,6 @@
 import type { DrawContext } from './context';
 import type { Material } from './hatches';
-import { materialFillClasses } from './hatches';
+import { hatchRegion, materialBackground } from './hatches';
 import { line, rect, rings } from './primitives';
 import type { LineRole } from './theme';
 import type { TableRow, TableSpec } from './table';
@@ -14,13 +14,12 @@ import type { Box } from './types';
 export interface LegendItem {
   position: string;
   description: string;
-  swatch: (inner: Box) => string;
+  swatch: (inner: Box, scale: number) => string;
 }
 
 /** A material sample: its background, its hatch over it, and the cut outline. */
-export function hatchSwatch(material: Material, role: LineRole = 'cut'): (inner: Box) => string {
-  const { background, hatch } = materialFillClasses(material);
-  return (inner) => {
+export function hatchSwatch(material: Material, role: LineRole = 'cut'): (inner: Box, scale: number) => string {
+  return (inner, scale) => {
     const ring = [
       [
         { x: inner.x, y: inner.y },
@@ -29,7 +28,7 @@ export function hatchSwatch(material: Material, role: LineRole = 'cut'): (inner:
         { x: inner.x, y: inner.y + inner.h },
       ],
     ];
-    return rings(ring, { fill: background }) + rings(ring, { fill: hatch }) + rect(inner, { role });
+    return rings(ring, { fill: materialBackground(material) }) + hatchRegion(ring, material, scale) + rect(inner, { role });
   };
 }
 

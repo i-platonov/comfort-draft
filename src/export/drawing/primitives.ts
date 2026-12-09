@@ -9,7 +9,7 @@ import type { Box, Point } from './types';
  * from the theme's stylesheet. All coordinates are user units (building mm).
  */
 
-export type FillClass = 'none' | 'paper' | 'ink' | `b-${string}` | `h-${string}`;
+export type FillClass = 'none' | 'paper' | 'ink' | `b-${string}`;
 
 export interface ShapeStyle {
   role?: LineRole | null;
@@ -22,7 +22,7 @@ export interface ShapeStyle {
 function classes({ role, fill = 'none', extraClass }: ShapeStyle): string {
   const list: string[] = [];
   if (role) list.push(`ln-${role}`);
-  list.push(fill.startsWith('b-') || fill.startsWith('h-') ? `f${fill}` : `f-${fill}`);
+  list.push(fill.startsWith('b-') ? `f${fill}` : `f-${fill}`);
   if (extraClass) list.push(extraClass);
   return list.join(' ');
 }

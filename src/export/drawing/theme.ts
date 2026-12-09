@@ -131,7 +131,6 @@ export function styleSheet(theme: DrawingTheme, scale: number): string {
   rules.push(`.f-ink{fill:${theme.ink}}`);
   for (const [material, fill] of Object.entries(theme.materialFill)) {
     rules.push(`.fb-${material}{fill:${fill}}`);
-    rules.push(`.fh-${material}{fill:url(#hatch-${material})}`);
     rules.push(`.fb-${material}-l{fill:${shadeHex(fill, FACE_SHADE.left)}}`);
     rules.push(`.fb-${material}-r{fill:${shadeHex(fill, FACE_SHADE.right)}}`);
   }

@@ -123,16 +123,16 @@ export function buildHeatingPlan(ctx: DrawContext, source: DrawingSource): PlanS
     addItem({ description: t('drawing.heating.legend.zoneBoundary'), swatch: lineSwatch('hidden') });
   }
 
-  const drawGeometry = (): string => {
+  const drawGeometry = (drawCtx: DrawContext): string => {
     const parts: string[] = [];
     if (underlay) parts.push(underlay.svg);
-    parts.push(insulation.svg);
+    parts.push(insulation.draw(drawCtx.scale));
     for (const zone of zones) parts.push(polygon(zone.polygon.points, { role: 'hidden' }));
     for (const zone of loopZones) parts.push(openPath(zone.spiral ?? [], { role: 'thin', style: modelStroke(theme, zone.color) }));
     for (const entry of leaders) {
       for (const pipe of entry.lines) parts.push(openPath(pipe, { role: 'outline', style: modelStroke(theme, entry.zone.color) }));
     }
-    parts.push(renderCutWalls(regions));
+    parts.push(renderCutWalls(regions, drawCtx.scale));
     parts.push(renderOpeningSymbols(source.walls, source.openings));
     for (const { outline } of manifoldOutlines) parts.push(polygon(outline, { role: 'cut', fill: 'paper', style: systemStroke(theme, 'manifold') }));
     return parts.join('');

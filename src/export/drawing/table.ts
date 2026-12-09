@@ -26,7 +26,7 @@ export interface TableCell {
   span?: number;
   align?: TextAnchor;
   /** Draws a swatch into the cell's inner box instead of text. */
-  swatch?: (inner: Box) => string;
+  swatch?: (inner: Box, scale: number) => string;
 }
 
 export interface TableRow {
@@ -92,7 +92,7 @@ export function renderTable(ctx: DrawContext, origin: Point, spec: TableSpec, gr
         parts.push(text(ctx, caption, { x: inner.x, y: inner.y + ctx.fontSize(captionSize) * 0.8 }, { size: captionSize, kind: 'label', group: cellGroup }));
         contentTop = inner.y + ctx.fontSize(captionSize) * 1.15;
       }
-      if (cell.swatch) parts.push(cell.swatch(inner));
+      if (cell.swatch) parts.push(cell.swatch(inner, ctx.scale));
 
       const lines = cell.lines ?? [];
       if (lines.length > 0) {

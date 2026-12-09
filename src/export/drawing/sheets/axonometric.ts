@@ -128,7 +128,7 @@ export function buildAxonometricPlan(ctx: DrawContext, source: DrawingSource, op
     bounds,
     chains: { top: [], left: [] },
     materials,
-    drawGeometry: () => renderBoxes(shown, view),
+    drawGeometry: (drawCtx) => renderBoxes(shown, view, drawCtx.scale),
     drawLabels: () => '',
     callouts: legend.callouts,
     legend: legend.items,

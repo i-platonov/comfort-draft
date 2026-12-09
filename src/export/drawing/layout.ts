@@ -3,7 +3,6 @@ import { CALLOUT_RADIUS_MM, NORTH_ARROW_SIZE_MM, layoutCallouts, northArrow, ren
 import { DrawContext } from './context';
 import { measureDimensionBand, renderDimensionChains } from './dimensions';
 import type { Material } from './hatches';
-import { hatchDefs } from './hatches';
 import type { LegendItem } from './legend';
 import { legendSpec } from './legend';
 import { line, rect, text } from './primitives';
@@ -353,7 +352,6 @@ export function composePlanSheet(plan: PlanSheet, options: SheetOptions, t: Tran
     [
       el('title', {}, escapeXml(`${plan.title} – ${plan.subtitle}`)),
       el('style', {}, styleSheet(theme, scale)),
-      el('defs', {}, hatchDefs(plan.materials, scale)),
       rect(sheetBox, { fill: 'paper' }),
       el('g', { id: 'geometry' }, geometry),
       el('g', { id: 'dimensions' }, chains),

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { snapshotSvg } from './snapshotSvg';
 import { heatingTotals, ventTotals } from '../../../geometry/quantities';
 import { buildCircuitTableRows } from '../../electricalCircuitsTable';
 import { SHEET_KINDS, renderDrawingSheet } from '..';
@@ -65,17 +66,17 @@ describe('heating sheet', () => {
   it('lists in the legend only what the sheet draws', () => {
     const svg = renderDrawingSheet({ ...source, walls: [], openings: [] }, base, sampleTranslator('cs')).svg;
     expect(svg).not.toContain('Zdivo v řezu');
-    expect(svg).not.toContain('<pattern');
+    expect(svg).not.toContain('hatch-clip-');
     expect(svg).toContain('Topná smyčka');
   });
 
   it('matches the snapshot (monochrome, Czech, A3)', async () => {
-    await expect(renderDrawingSheet(source, base, sampleTranslator('cs')).svg).toMatchFileSnapshot('__snapshots__/heating-a3-cs.svg');
+    await expect(snapshotSvg(renderDrawingSheet(source, base, sampleTranslator('cs')).svg)).toMatchFileSnapshot('__snapshots__/heating-a3-cs.svg');
   });
 
   it('matches the snapshot (colour, English, A4)', async () => {
     const svg = renderDrawingSheet(source, { ...base, paper: 'A4', color: true, locale: 'en' }, sampleTranslator('en')).svg;
-    await expect(svg).toMatchFileSnapshot('__snapshots__/heating-a4-en-color.svg');
+    await expect(snapshotSvg(svg)).toMatchFileSnapshot('__snapshots__/heating-a4-en-color.svg');
   });
 });
 
@@ -105,7 +106,7 @@ describe('ventilation sheet', () => {
   });
 
   it('matches the snapshot (monochrome, Czech, A3)', async () => {
-    await expect(renderDrawingSheet(source, options, sampleTranslator('cs')).svg).toMatchFileSnapshot('__snapshots__/ventilation-a3-cs.svg');
+    await expect(snapshotSvg(renderDrawingSheet(source, options, sampleTranslator('cs')).svg)).toMatchFileSnapshot('__snapshots__/ventilation-a3-cs.svg');
   });
 });
 
@@ -125,7 +126,7 @@ describe('electrical sheet', () => {
 
   it('matches the snapshot (colour, German, A3)', async () => {
     const svg = renderDrawingSheet(source, { ...options, color: true, locale: 'de' }, sampleTranslator('de')).svg;
-    await expect(svg).toMatchFileSnapshot('__snapshots__/electrical-a3-de-color.svg');
+    await expect(snapshotSvg(svg)).toMatchFileSnapshot('__snapshots__/electrical-a3-de-color.svg');
   });
 });
 
@@ -175,7 +176,7 @@ describe('axonometric sheet', () => {
   });
 
   it('matches the snapshot (isometric cutaway, monochrome, Czech, A3)', async () => {
-    await expect(renderDrawingSheet(source, axo, sampleTranslator('cs')).svg).toMatchFileSnapshot('./__snapshots__/axonometric-a3-cs.svg');
+    await expect(snapshotSvg(renderDrawingSheet(source, axo, sampleTranslator('cs')).svg)).toMatchFileSnapshot('./__snapshots__/axonometric-a3-cs.svg');
   });
 });
 
@@ -212,7 +213,7 @@ describe('uploaded floor-plan image', () => {
   });
 
   it('matches the snapshot (heating, Czech, A3)', async () => {
-    await expect(renderDrawingSheet(withoutWalls, base, sampleTranslator('cs')).svg).toMatchFileSnapshot('./__snapshots__/heating-image-a3-cs.svg');
+    await expect(snapshotSvg(renderDrawingSheet(withoutWalls, base, sampleTranslator('cs')).svg)).toMatchFileSnapshot('./__snapshots__/heating-image-a3-cs.svg');
   });
 });
 
@@ -228,14 +229,14 @@ describe('wall insulation on the plan sheets', () => {
       }
       // One strip per insulated wall, each with a background, a hatch and an outline.
       expect(svg.match(/class="f-none ln-outline"|class="ln-outline f-none"/g)?.length ?? 0).toBeGreaterThan(0);
-      for (const hatch of ['fh-eps', 'fh-greyEps', 'fh-mineralWool', 'fh-stoneWool']) expect(svg).toContain(hatch);
+      for (const hatch of ['hd-eps', 'hd-greyEps', 'hl-mineralWool', 'hl-stoneWool']) expect(svg).toContain(`class="${hatch}"`);
     }
   });
 
   it('leaves the legend and the drawing alone when no wall is insulated', () => {
     const svg = renderDrawingSheet(bare, { ...base, locale: 'en' }, sampleTranslator('en')).svg;
     expect(svg).not.toMatch(/>[^<]*(EPS|wool)[^<]*mm</i);
-    expect(svg).not.toContain('<pattern id="hatch-eps"');
+    expect(svg).not.toContain('class="hd-eps"');
   });
 
   it('makes the sheet big enough for the insulation, which sticks out past the walls', () => {

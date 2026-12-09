@@ -1,42 +1,80 @@
 import { describe, expect, it } from 'vitest';
-import { MATERIALS, hatchDefs, hatchId, hatchPattern, materialFillClasses, timberLengthwise, timberSection } from '../hatches';
+import { MATERIALS, hatchRegion, materialBackground, timberLengthwise, timberSection } from '../hatches';
 import { createTheme, styleSheet } from '../theme';
 
-describe('hatch ids', () => {
-  it('maps each material to its own pattern id', () => {
-    expect(hatchId('masonry')).toBe('hatch-masonry');
-    expect(hatchId('mineralWool')).toBe('hatch-mineralWool');
-    expect(hatchId('eps')).toBe('hatch-eps');
-    expect(hatchId('xps')).toBe('hatch-xps');
-    expect(hatchId('concrete')).toBe('hatch-concrete');
-    expect(hatchId('timber')).toBe('hatch-timber');
-    expect(new Set(MATERIALS.map(hatchId)).size).toBe(MATERIALS.length);
+const square = [[{ x: 0, y: 0 }, { x: 600, y: 0 }, { x: 600, y: 300 }, { x: 0, y: 300 }]];
+const drawn = (svg: string, cls: string) => /<path d="([^"]*)" class="/.test(svg) ? [...svg.matchAll(new RegExp(`<path d="([^"]*)" class="${cls}"`, 'g'))].map((m) => m[1]).join('') : '';
+
+describe('hatching a shape', () => {
+  it('is plain vector geometry for every material: no pattern, no image', () => {
+    for (const material of MATERIALS) {
+      const svg = hatchRegion(square, material, 50);
+      expect(svg).toMatch(/<path d="[^"]+" class="h[ld]-/);
+      expect(svg).not.toMatch(/<pattern|<image|<use/);
+    }
   });
 
-  it('defines a pattern under that id for every material', () => {
-    for (const material of MATERIALS) expect(hatchPattern(material, 50)).toContain(`id="${hatchId(material)}"`);
+  it('draws lines stroked and dots filled, each in the class the stylesheet styles', () => {
+    expect(hatchRegion(square, 'eps', 50)).toContain('class="hd-eps"');
+    expect(hatchRegion(square, 'eps', 50)).not.toContain('class="hl-eps"');
+    expect(hatchRegion(square, 'stoneWool', 50)).toContain('class="hl-stoneWool"');
+    expect(hatchRegion(square, 'concrete', 50)).toMatch(/class="hl-concrete".*class="hd-concrete"/);
+    // Loops are strokes: they have no fill of their own.
+    expect(hatchRegion(square, 'mineralWool', 50)).toContain('class="hl-mineralWool"');
   });
 
-  it('sizes patterns in paper mm times the scale, so hatching prints equally dense at any scale', () => {
-    expect(hatchPattern('eps', 50)).toContain('width="80"');
-    expect(hatchPattern('eps', 100)).toContain('width="160"');
+  it('clips the hatching to the shape', () => {
+    const svg = hatchRegion(square, 'masonry', 50);
+    expect(svg).toMatch(/<clipPath id="hatch-clip-[a-z0-9]+"><path d="M0 0L600 0L600 300L0 300Z" clip-rule="evenodd"\/><\/clipPath>/);
+    expect(svg).toMatch(/<g clip-path="url\(#hatch-clip-[a-z0-9]+\)">/);
   });
 
-  it('only defines the materials asked for, once each', () => {
-    const defs = hatchDefs(['masonry', 'masonry', 'eps'], 50);
-    expect(defs.match(/<pattern/g)).toHaveLength(2);
+  it('cuts holes out of the clip with the even-odd rule', () => {
+    const withHole = [...square, [{ x: 100, y: 100 }, { x: 200, y: 100 }, { x: 200, y: 200 }, { x: 100, y: 200 }]];
+    const svg = hatchRegion(withHole, 'masonry', 50);
+    expect(svg).toContain('M100 100L200 100L200 200L100 200Z');
+    expect(svg).toContain('clip-rule="evenodd"');
   });
 
-  it('lets the stylesheet point each fill class at its pattern', () => {
-    const css = styleSheet(createTheme(false), 50);
-    const { background, hatch } = materialFillClasses('concrete');
-    expect(css).toContain(`.f${hatch}{fill:url(#hatch-concrete)}`);
-    expect(css).toContain(`.f${background}{fill:#ffffff}`);
+  it('sizes the tile in paper mm times the scale, so hatching prints equally dense at any scale', () => {
+    // One masonry chevron is 2.4 mm wide, 1.2 mm tall on paper: 120 × 60 units at 1:50.
+    const chevrons = (scale: number) => (drawn(hatchRegion(square, 'masonry', scale), 'hl-masonry').match(/M/g) ?? []).length;
+    expect(chevrons(100)).toBeLessThan(chevrons(50) * 0.4);
+    expect(chevrons(25)).toBeGreaterThan(chevrons(50) * 2.5);
+    // 600 × 300 at 1:50 spans columns 0–5 and rows 0–5; the margin adds one more all round.
+    expect(chevrons(50)).toBe(8 * 8);
   });
 
-  it('keeps material colours only on a colour sheet', () => {
+  it('keeps tiles on the sheet\'s own grid, so neighbouring shapes\' hatching lines up', () => {
+    const shifted = [[{ x: 130, y: 70 }, { x: 400, y: 70 }, { x: 400, y: 200 }, { x: 130, y: 200 }]];
+    const starts = [...drawn(hatchRegion(shifted, 'masonry', 50), 'hl-masonry').matchAll(/M(-?\d+) (-?\d+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    // Every chevron starts at a multiple of the 120-wide tile, on a row base that is a multiple of 60 plus the 60-tall chevron.
+    for (const [x, y] of starts) {
+      expect(x % 120).toBe(0);
+      expect((y - 60) % 60).toBe(0);
+    }
+  });
+
+  it('gives the same shape the same clip id, and different shapes different ones', () => {
+    const id = (rings: typeof square) => /hatch-clip-[a-z0-9]+/.exec(hatchRegion(rings, 'masonry', 50))?.[0];
+    expect(id(square)).toBe(id(JSON.parse(JSON.stringify(square))));
+    expect(id(square)).not.toBe(id([[{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }]]));
+  });
+
+  it('draws nothing for a shape with no area', () => {
+    expect(hatchRegion([[{ x: 0, y: 0 }, { x: 1, y: 1 }]], 'masonry', 50)).toBe('');
+  });
+});
+
+describe('material colours', () => {
+  it('give each material a background fill class, coloured only on a colour sheet', () => {
+    expect(materialBackground('concrete')).toBe('b-concrete');
     expect(styleSheet(createTheme(true), 50)).toMatch(/\.fb-masonry\{fill:#e8c4a0\}/);
     expect(styleSheet(createTheme(false), 50)).toMatch(/\.fb-masonry\{fill:#ffffff\}/);
+  });
+
+  it('no longer point any fill at a pattern', () => {
+    expect(styleSheet(createTheme(false), 50)).not.toContain('url(#hatch');
   });
 });
 

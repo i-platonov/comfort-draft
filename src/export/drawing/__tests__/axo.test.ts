@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { snapshotSvg } from './snapshotSvg';
 import type { Opening, Wall } from '../../../types';
 import { cutaway, floorSlab, insulationBoxes, isoPoint, isometric, renderAxoSvg, sortBoxes, wallBoxes } from '../axo';
 import type { AxoBox } from '../axo';
@@ -298,17 +299,17 @@ describe('rendered solids', () => {
   it('draws the cut tops of a cutaway as hatched sections', () => {
     const cut = cutaway(scene, { origin: { x: 4500, y: 3500 }, toward: { x: 1, y: 1 }, heightMm: 1200, stepMm: 400, runMm: 1500, minHeightMm: 300 });
     const svg = renderAxoSvg(cut, isometric, { theme: mono, scale: 100 });
-    expect(svg).toContain('fh-masonry');
+    expect(svg).toContain('class="hl-masonry"');
     expect(svg).toContain('ln-cut');
   });
 
   it('matches the snapshot (isometric cutaway)', async () => {
     const cut = cutaway(scene, { origin: { x: 4500, y: 3500 }, toward: { x: 1, y: 1 }, heightMm: 1200, stepMm: 400, runMm: 1500, minHeightMm: 300 });
-    await expect(renderAxoSvg(cut, isometric, { theme: createTheme(true), scale: 100 })).toMatchFileSnapshot('./__snapshots__/axo-iso-cutaway.svg');
+    await expect(snapshotSvg(renderAxoSvg(cut, isometric, { theme: createTheme(true), scale: 100 }))).toMatchFileSnapshot('./__snapshots__/axo-iso-cutaway.svg');
   });
 
   it('matches the snapshot (perspective)', async () => {
     const cam = perspectiveCamera({ position: { x: 15500, y: 14500, z: 8500 }, target: { x: 4500, y: 3500, z: 1000 }, focalLengthMm: 40 });
-    await expect(renderAxoSvg(scene, cam, { theme: mono, scale: 100, view: cam.frame })).toMatchFileSnapshot('./__snapshots__/axo-perspective.svg');
+    await expect(snapshotSvg(renderAxoSvg(scene, cam, { theme: mono, scale: 100, view: cam.frame }))).toMatchFileSnapshot('./__snapshots__/axo-perspective.svg');
   });
 });

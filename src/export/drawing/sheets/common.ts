@@ -8,7 +8,7 @@ import type { TextKind } from '../primitives';
 import { polygon as drawPolygon, rect, text } from '../primitives';
 import type { TextSize } from '../theme';
 import { boundsOf, cutWallRegions, isInsideCutWall } from '../walls';
-import { materialFillClasses } from '../hatches';
+import { hatchRegion, materialBackground } from '../hatches';
 import type { Material } from '../hatches';
 import { hatchSwatch } from '../legend';
 import type { LegendItem } from '../legend';
@@ -421,26 +421,28 @@ export interface PlanInsulation {
   /** Every strip corner, for the sheet's bounds. */
   corners: Point[];
   materials: Material[];
-  svg: string;
+  /** The strips as SVG at drawing scale 1:`scale` — hatching is sized in paper mm, so it needs the scale the sheet is composed at. */
+  draw: (scale: number) => string;
 }
 
 /** Insulation strips as drawn on a plan: each material's background and hatch, with a thin outline. */
 export function planInsulation(source: DrawingSource): PlanInsulation {
   const strips = insulationStrips(source.walls, source.openings);
-  const svg = strips
-    .map((strip) => {
-      const { background, hatch } = materialFillClasses(INSULATION_HATCH[strip.material]);
-      return (
-        drawPolygon(strip.polygon, { role: null, fill: background }) +
-        drawPolygon(strip.polygon, { role: null, fill: hatch }) +
-        drawPolygon(strip.polygon, { role: 'outline' })
-      );
-    })
-    .join('');
+  const draw = (scale: number) =>
+    strips
+      .map((strip) => {
+        const hatchMaterial = INSULATION_HATCH[strip.material];
+        return (
+          drawPolygon(strip.polygon, { role: null, fill: materialBackground(hatchMaterial) }) +
+          hatchRegion([strip.polygon], hatchMaterial, scale) +
+          drawPolygon(strip.polygon, { role: 'outline' })
+        );
+      })
+      .join('');
   return {
     strips,
     corners: strips.flatMap((strip) => strip.polygon),
     materials: [...new Set(strips.map((strip) => INSULATION_HATCH[strip.material]))],
-    svg,
+    draw,
   };
 }

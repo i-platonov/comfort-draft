@@ -3,7 +3,7 @@ import type { Opening, Wall } from '../../types';
 import { openingCenter } from '../../geometry/floorPlanExtraction';
 import { doorSwing } from '../../geometry/openingDimensions';
 import { isPointInPolygon } from '../../geometry/ventZones';
-import { materialFillClasses } from './hatches';
+import { hatchRegion, materialBackground } from './hatches';
 import { line, path, rings } from './primitives';
 import { num } from './svg';
 import type { Box, Point } from './types';
@@ -110,10 +110,9 @@ export function boundsOf(points: Point[]): Box | null {
   return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
 }
 
-export function renderCutWalls(regions: Point[][][]): string {
-  const { background, hatch } = materialFillClasses('masonry');
+export function renderCutWalls(regions: Point[][][], scale: number): string {
   return regions
-    .map((region) => rings(region, { fill: background }) + rings(region, { fill: hatch }) + rings(region, { role: 'cut' }))
+    .map((region) => rings(region, { fill: materialBackground('masonry') }) + hatchRegion(region, 'masonry', scale) + rings(region, { role: 'cut' }))
     .join('');
 }
 
