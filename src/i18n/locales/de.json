@@ -882,7 +882,13 @@
     "roomNumber": "Raum {{number}}",
     "roomsTotal": "Räume zusammen",
     "roomBreakdown": "Transmission {{transmission}} W, Lüftung {{ventilation}} W, an Nachbarräume {{internal}} W",
-    "roomsNote": "Räume sind die von Wänden umschlossenen Flächen, jeder mit der Solltemperatur der Heizzone darin (sonst der Innen-Auslegungstemperatur); solange dieser Reiter offen ist, stehen sie im Plan. Ein Raum tauscht auch Wärme mit Nachbarn anderer Temperatur aus; bei anderen Raumtemperaturen als der Innen-Auslegungstemperatur ergeben die Räume einen anderen Wert als das Gebäude oben, das überall mit ihr rechnet."
+    "roomsNote": "Räume sind die von Wänden umschlossenen Flächen, jeder mit der Solltemperatur der Heizzone darin (sonst der Innen-Auslegungstemperatur); solange dieser Reiter offen ist, stehen sie im Plan. Ein Raum tauscht auch Wärme mit Nachbarn anderer Temperatur aus; bei anderen Raumtemperaturen als der Innen-Auslegungstemperatur ergeben die Räume einen anderen Wert als das Gebäude oben, das überall mit ihr rechnet.",
+    "wallsBreakdown": "Gezählte Außenwände ({{count}})",
+    "buildUp": "Aufbau",
+    "showWall": "Diese Wand zeigen und bearbeiten",
+    "wallNumber": "Wand {{number}}",
+    "masonry": "Mauerwerk",
+    "insulatedInside": "{{walls}}: gedämmt, aber nicht auf dem Gebäudeumriss, daher als Innenwand gezählt und beim Verlust nach außen nicht berücksichtigt. Prüfen Sie, ob sich die Außenwände an den Ecken treffen."
   },
   "masonry": {
     "porotherm30": "Porotherm 30 Profi",

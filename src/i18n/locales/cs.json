@@ -911,7 +911,13 @@
     "roomNumber": "Místnost {{number}}",
     "roomsTotal": "Místnosti celkem",
     "roomBreakdown": "Prostupem {{transmission}} W, větráním {{ventilation}} W, do sousedních místností {{internal}} W",
-    "roomsNote": "Místnosti jsou prostory ohraničené zdmi, každá s cílovou teplotou topné zóny, která v ní leží (jinak s výpočtovou vnitřní teplotou); dokud je tato záložka otevřená, jsou popsané v plánu. Místnost si vyměňuje teplo i se sousedními o jiné teplotě; při teplotách jiných než výpočtová vnitřní dávají místnosti dohromady jiný údaj než budova výše, která s ní počítá všude."
+    "roomsNote": "Místnosti jsou prostory ohraničené zdmi, každá s cílovou teplotou topné zóny, která v ní leží (jinak s výpočtovou vnitřní teplotou); dokud je tato záložka otevřená, jsou popsané v plánu. Místnost si vyměňuje teplo i se sousedními o jiné teplotě; při teplotách jiných než výpočtová vnitřní dávají místnosti dohromady jiný údaj než budova výše, která s ní počítá všude.",
+    "wallsBreakdown": "Započtené obvodové stěny ({{count}})",
+    "buildUp": "Skladba",
+    "showWall": "Ukázat a upravit tuto zeď",
+    "wallNumber": "Zeď {{number}}",
+    "masonry": "Zdivo",
+    "insulatedInside": "{{walls}}: zateplené, ale neleží na obrysu budovy, proto se berou jako vnitřní a do ztráty do venkovního prostředí se nezapočítávají. Zkontrolujte, že se obvodové zdi v rozích stýkají."
   },
   "masonry": {
     "porotherm30": "Porotherm 30 Profi",

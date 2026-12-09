@@ -6,6 +6,7 @@ import type { Place } from '../../climate/openMeteo';
 import { useStore } from '../../state/store';
 import { calculateHeatLoss } from '../../geometry/heatLoss';
 import { calculateRoomHeatLoss } from '../../geometry/roomHeatLoss';
+import { wallBuildUps } from '../../geometry/wallBuildUp';
 import { ventTotals } from '../../geometry/quantities';
 import type { ThermalSettings } from '../../types';
 
@@ -53,6 +54,22 @@ export default function HeatLossTab() {
     [walls, openings, skylights, deflectors, construction, indoorC, outdoorC, zones, ventZones],
   );
   const roomsTotal = rooms.reduce((sum, room) => sum + room.totalW, 0);
+  const selectWall = useStore((state) => state.selectWall);
+  // Each wall's build-up and U, so what the outside-wall figure rests on can be checked.
+  const buildUps = useMemo(
+    () => wallBuildUps(walls, construction.thermal.masonryLambda),
+    [walls, construction.thermal.masonryLambda],
+  );
+  const outsideWalls = buildUps.filter((row) => row.outside);
+  const insulatedInside = buildUps.filter((row) => !row.outside && row.layers.length > 0);
+  const buildUpText = (row: (typeof buildUps)[number]) => {
+    const wall = walls.find((candidate) => candidate.id === row.wallId);
+    const masonry = `${wall?.material ? t(`masonry.${wall.material}`) : t('heatLoss.masonry')} ${Math.round(wall?.thicknessMm ?? 0)} mm (λ ${fmt(row.masonryLambda, 3)})`;
+    const layers = row.layers.map(
+      (layer) => `${t(`insulationMaterial.${layer.material}`)} ${layer.thicknessMm} mm (λ ${fmt(layer.lambda, 3)})`,
+    );
+    return [masonry, ...layers].join(' + ');
+  };
   const result = useMemo(
     () => calculateHeatLoss({ walls, openings, skylights, deflectors, construction, indoorC, outdoorC }),
     [walls, openings, skylights, deflectors, construction, indoorC, outdoorC],
@@ -326,6 +343,43 @@ export default function HeatLossTab() {
             </tr>
           </tbody>
         </table>
+        <details className="heat-loss-walls">
+          <summary>{t('heatLoss.wallsBreakdown', { count: outsideWalls.length })}</summary>
+          <table className="heat-loss-table">
+            <thead>
+              <tr>
+                <th />
+                <th>{t('heatLoss.buildUp')}</th>
+                <th>U</th>
+              </tr>
+            </thead>
+            <tbody>
+              {outsideWalls.map((row) => (
+                <tr key={row.wallId}>
+                  <td>
+                    <button
+                      className="link-button"
+                      onClick={() => selectWall(row.wallId)}
+                      title={t('heatLoss.showWall')}
+                    >
+                      {t('heatLoss.wallNumber', { number: row.number })}
+                    </button>
+                  </td>
+                  <td>{buildUpText(row)}</td>
+                  <td>{fmt(row.uValue, 2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+        {insulatedInside.length > 0 && (
+          <p className="warning">
+            <TriangleAlert />{' '}
+            {t('heatLoss.insulatedInside', {
+              walls: insulatedInside.map((row) => t('heatLoss.wallNumber', { number: row.number })).join(', '),
+            })}
+          </p>
+        )}
         <p className="info" style={{ fontSize: '0.75rem' }}>
           {t('heatLoss.summary', {
             deltaT: fmt(result.deltaT, 0),

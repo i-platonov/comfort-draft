@@ -882,7 +882,13 @@
     "roomNumber": "Room {{number}}",
     "roomsTotal": "Rooms together",
     "roomBreakdown": "Transmission {{transmission}} W, ventilation {{ventilation}} W, to neighbouring rooms {{internal}} W",
-    "roomsNote": "Rooms are the spaces the walls enclose, each at the target temperature of the heating zone in it (else the indoor design temperature); they are labelled on the plan while this tab is open. A room also exchanges heat with neighbours at another temperature; with room temperatures other than the indoor design temperature, the rooms add up to a different figure from the building one above, which takes that temperature throughout."
+    "roomsNote": "Rooms are the spaces the walls enclose, each at the target temperature of the heating zone in it (else the indoor design temperature); they are labelled on the plan while this tab is open. A room also exchanges heat with neighbours at another temperature; with room temperatures other than the indoor design temperature, the rooms add up to a different figure from the building one above, which takes that temperature throughout.",
+    "wallsBreakdown": "Outside walls counted ({{count}})",
+    "buildUp": "Build-up",
+    "showWall": "Show and edit this wall",
+    "wallNumber": "Wall {{number}}",
+    "masonry": "Masonry",
+    "insulatedInside": "{{walls}}: insulated but not on the building's outline, so counted as inside walls and left out of the loss to outside. Check that the outside walls meet at the corners."
   },
   "masonry": {
     "porotherm30": "Porotherm 30 Profi",
