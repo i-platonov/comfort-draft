@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Flame, Home, Thermometer, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from '../../state/store';
@@ -7,13 +8,11 @@ import {
   MIN_PRACTICAL_FLOW_LPM_PER_100M,
   PIPE_WALL_MM,
   pipeLitresPerMetre,
-  pipeVolumeLitres,
   requiredFlowLpmPer100m,
-  allocateRequiredHeatW,
-  zoneFlowLpm,
-  zoneHeatOutputW,
 } from '../../geometry/heat';
-import { mm2ToSquareMeters, mmToMeters } from '../../geometry/length';
+import { zoneHeatDemand } from '../../geometry/zoneHeatDemand';
+import { mm2ToSquareMeters } from '../../geometry/length';
+import { heatingTotals, zonePipeLengthM, zoneQuantities } from '../../geometry/quantities';
 import EditableSelect from './EditableSelect';
 
 const TARGET_TEMP_PRESETS = [18, 19, 20, 21, 22, 24];
@@ -44,23 +43,72 @@ export default function HeatTab() {
   } = useStore();
 
   const deltaT = Math.max(0, supplyTempC - returnTempC);
-  const totalHeatW = zones.reduce(
-    (sum, zone) => sum + zoneHeatOutputW(mmToMeters(zone.spiralLengthMm+zone.leaderLengthMm), zone.flowLpmPer100m, supplyTempC, returnTempC),
-    0,
+  // What each zone has to deliver: from the heat loss of the room it is in when the walls enclose rooms, else from the house figure.
+  const walls = useStore((state) => state.walls);
+  const openings = useStore((state) => state.openings);
+  const skylights = useStore((state) => state.skylights);
+  const deflectors = useStore((state) => state.deflectors);
+  const ventZones = useStore((state) => state.ventZones);
+  const roomDefinitions = useStore((state) => state.roomDefinitions);
+  const construction = useStore((state) => state.construction);
+  const demand = useMemo(
+    () =>
+      zoneHeatDemand({
+        zones,
+        walls,
+        openings,
+        skylights,
+        deflectors,
+        ventZones,
+        roomDefinitions,
+        construction,
+        designIndoorTempC,
+        outdoorDesignTempC,
+        houseHeatLossW,
+        floorHeatingSharePct,
+      }),
+    [zones, walls, openings, skylights, deflectors, ventZones, roomDefinitions, construction, designIndoorTempC, outdoorDesignTempC, houseHeatLossW, floorHeatingSharePct],
   );
-  const requiredByZone = allocateRequiredHeatW(
-    zones.map((zone) => ({
-      areaM2: mm2ToSquareMeters(zone.areaMm2),
-      weight: zone.heatLossWeight,
-      targetRoomTempC: zone.targetRoomTempC,
-    })),
-    { houseHeatLossW, floorHeatingSharePct, designIndoorTempC, outdoorDesignTempC },
+  const requiredByZone = demand.requiredW;
+  const roomLabel = (room: { name: string; named: boolean }) => (room.named ? room.name : t('heatLoss.roomNumber', { number: room.name }));
+  // Heat output per room: what it needs (its heat loss) against what its zones deliver at their current flow.
+  const roomOutputs =
+    demand.mode === 'rooms'
+      ? demand.rooms.map((room) => {
+          const zoneIndices = zones.flatMap((_, index) => (demand.roomOfZone[index] === room ? [index] : []));
+          const deliveredW = zoneIndices.reduce((sum, index) => sum + zoneQuantities(zones[index], { supplyTempC, returnTempC }).heatW, 0);
+          const requiredW = Math.max(0, room.totalW);
+          return { room, zoneIndices, deliveredW, requiredW, coveragePct: requiredW > 0 ? (deliveredW / requiredW) * 100 : null };
+        })
+      : [];
+  const zonesOutsideRooms = demand.mode === 'rooms' ? zones.flatMap((_, index) => (demand.roomOfZone[index] === null ? [index] : [])) : [];
+  const roomsNeedW = roomOutputs.reduce((sum, row) => sum + row.requiredW, 0);
+  // Output beyond a room's need doesn't cover another room's, so coverage counts each room up to its need.
+  const roomsCoveredW = roomOutputs.reduce((sum, row) => sum + Math.min(row.deliveredW, row.requiredW), 0);
+  const zoneOutputCard = (zone: (typeof zones)[number]) => {
+    const { flowLpm, heatW, wPerM2, pipeLengthM } = zoneQuantities(zone, { supplyTempC, returnTempC });
+    return (
+      <div key={zone.id} className="zone-card" style={{ borderLeftColor: zone.color, cursor: 'default' }}>
+        <div className="zone-card-header">
+          <span className="zone-name">{zone.name}</span>
+          <span className="zone-name">{heatW.toFixed(0)} W</span>
+        </div>
+        <span className="info">
+          {t('heatTab.zoneSummary', {
+            flow: flowLpm.toFixed(2),
+            rate: zone.flowLpmPer100m.toFixed(1),
+            wPerM2: wPerM2.toFixed(0),
+            length: pipeLengthM.toFixed(1),
+          })}
+        </span>
+      </div>
+    );
+  };
+  const { totalHeatW, totalFlowLpm, totalPipeM, totalVolumeL } = heatingTotals(
+    zones,
+    { supplyTempC, returnTempC },
+    pipeOuterDiameterMm,
   );
-  const totalFlowLpm = zones.reduce((sum, zone) => sum + zoneFlowLpm(mmToMeters(zone.spiralLengthMm+zone.leaderLengthMm), zone.flowLpmPer100m), 0);
-  // System volume counts every metre of tube: the loops plus the leaders, which already
-  // cover both the flow and return runs back to the manifold.
-  const totalPipeM = zones.reduce((sum, zone) => sum + mmToMeters(zone.spiralLengthMm + zone.leaderLengthMm), 0);
-  const totalVolumeL = pipeVolumeLitres(totalPipeM, pipeOuterDiameterMm);
 
   return (
     <div className="side-panel-tab-content">
@@ -103,7 +151,7 @@ export default function HeatTab() {
 
       <section className="panel-section">
         <h2><Home /> {t('heatTab.requiredFlow')}</h2>
-        <p className="info">{t('heatTab.requiredFlowNote')}</p>
+        <p className="info">{t(demand.mode === 'rooms' ? 'heatTab.requiredFlowNoteRooms' : 'heatTab.requiredFlowNote')}</p>
 
         <div className="slider-row">
           <div className="slider-row-label">
@@ -120,6 +168,19 @@ export default function HeatTab() {
           />
         </div>
 
+        {demand.mode === 'rooms' ? (
+          <>
+            <p className="info">
+              <strong>{t('heatTab.coverageFromRooms', { pct: demand.coveragePct.toFixed(0) })}</strong>
+            </p>
+            <p className="info">{t('heatTab.coverageDetail', { covered: demand.coveredW.toFixed(0), building: demand.buildingW.toFixed(0) })}</p>
+            {demand.uncoveredRooms.length > 0 && (
+              <p className="info">{t('heatTab.uncoveredRooms', { rooms: demand.uncoveredRooms.map(roomLabel).join(', ') })}</p>
+            )}
+            <p className="info">{t('heatTab.roomsSourceNote')}</p>
+          </>
+        ) : (
+          <>
         <div className="zone-spacing zone-spacing-wide">
           <label>{t('heatTab.houseHeatLoss')}</label>
           <div className="spacing-presets">
@@ -141,11 +202,13 @@ export default function HeatTab() {
             <span>%</span>
           </div>
         </div>
-        {houseHeatLossW <= 0 && <p className="info">{t('heatTab.enterHouseHeatLoss')}</p>}
+          </>
+        )}
+        {demand.mode === 'house' && houseHeatLossW <= 0 && <p className="info">{t('heatTab.enterHouseHeatLoss')}</p>}
 
         <div className="zone-list">
           {zones.map((zone, index) => {
-            const lengthM = mmToMeters(zone.spiralLengthMm + zone.leaderLengthMm);
+            const lengthM = zonePipeLengthM(zone);
             const areaM2 = mm2ToSquareMeters(zone.areaMm2);
             const requiredW = requiredByZone[index];
             const requiredWPerM2 = areaM2 > 0 ? requiredW / areaM2 : 0;
@@ -160,6 +223,13 @@ export default function HeatTab() {
                   <span className="zone-name">{zone.name}</span>
                   <span className="zone-name">{requiredW.toFixed(0)} W</span>
                 </div>
+                {demand.mode === 'rooms' && (
+                  <span className="info">
+                    {demand.roomOfZone[index]
+                      ? t('heatTab.zoneInRoom', { room: roomLabel(demand.roomOfZone[index]!) })
+                      : t('heatTab.zoneInNoRoom')}
+                  </span>
+                )}
                 <div className="zone-spacing zone-spacing-wide">
                   <label>{t('heatTab.targetRoomTemp')}</label>
                   <div className="spacing-presets">
@@ -173,8 +243,12 @@ export default function HeatTab() {
                     <span>°C</span>
                   </div>
                 </div>
+                {/* The weight only matters where it shares something out: the house figure, or a room among its several zones. */}
+                {(demand.mode === 'house' ||
+                  (demand.roomOfZone[index] !== null &&
+                    demand.roomOfZone.filter((room) => room === demand.roomOfZone[index]).length > 1)) && (
                 <div className="zone-spacing zone-spacing-wide">
-                  <label>{t('heatTab.heatLossWeight')}</label>
+                  <label>{t(demand.mode === 'rooms' ? 'heatTab.heatLossWeightRoomShare' : 'heatTab.heatLossWeight')}</label>
                   <div className="spacing-presets">
                     <EditableSelect
                       value={zone.heatLossWeight}
@@ -186,6 +260,7 @@ export default function HeatTab() {
                     <span>×</span>
                   </div>
                 </div>
+                )}
                 <span className="info">
                   {rate === null
                     ? t('heatTab.requiredFlowUnavailable')
@@ -213,30 +288,59 @@ export default function HeatTab() {
         <h2><Flame /> {t('heatTab.heatOutput')}</h2>
         {zones.length === 0 && <p className="info">{t('heatTab.noZones')}</p>}
         <p className="info">{t('heatTab.flowPerZoneNote')}</p>
-        <div className="zone-list">
-          {zones.map((zone) => {
-            const flowLpm = zoneFlowLpm(mmToMeters(zone.spiralLengthMm+zone.leaderLengthMm), zone.flowLpmPer100m);
-            const heatW = zoneHeatOutputW(mmToMeters(zone.spiralLengthMm+zone.leaderLengthMm), zone.flowLpmPer100m, supplyTempC, returnTempC);
-            const wPerM2 = mm2ToSquareMeters(zone.areaMm2) > 0 ? heatW / mm2ToSquareMeters(zone.areaMm2) : 0;
-            return (
-              <div key={zone.id} className="zone-card" style={{ borderLeftColor: zone.color, cursor: 'default' }}>
+        {demand.mode === 'rooms' ? (
+          <div className="zone-list">
+            {roomOutputs.map(({ room, zoneIndices, deliveredW, requiredW, coveragePct }) => (
+              <div
+                key={room.id}
+                className="zone-card"
+                style={{ borderLeftColor: zoneIndices.length > 0 ? zones[zoneIndices[0]].color : 'var(--border-strong)', cursor: 'default' }}
+              >
                 <div className="zone-card-header">
-                  <span className="zone-name">{zone.name}</span>
-                  <span className="zone-name">{heatW.toFixed(0)} W</span>
+                  <span className="zone-name">{roomLabel(room)}</span>
+                  <span className="zone-name">{t('heatTab.roomNeeds', { watts: requiredW.toFixed(0) })}</span>
                 </div>
-                <span className="info">
-                  {t('heatTab.zoneSummary', {
-                    flow: flowLpm.toFixed(2),
-                    rate: zone.flowLpmPer100m.toFixed(1),
-                    wPerM2: wPerM2.toFixed(0),
-                    length: mmToMeters(zone.spiralLengthMm + zone.leaderLengthMm).toFixed(1),
-                  })}
-                </span>
+                {zoneIndices.length === 0 ? (
+                  <p className="warning">
+                    <TriangleAlert /> {t('heatTab.roomNoHeating')}
+                  </p>
+                ) : (
+                  <>
+                    <span className="info">
+                      {t('heatTab.roomDelivered', { watts: deliveredW.toFixed(0), pct: coveragePct === null ? '–' : coveragePct.toFixed(0) })}
+                    </span>
+                    {requiredW - deliveredW > requiredW * 0.05 && (
+                      <p className="warning">
+                        <TriangleAlert /> {t('heatTab.roomShort', { watts: (requiredW - deliveredW).toFixed(0) })}
+                      </p>
+                    )}
+                    <div className="zone-list">{zoneIndices.map((index) => zoneOutputCard(zones[index]))}</div>
+                  </>
+                )}
               </div>
-            );
-          })}
-        </div>
+            ))}
+            {zonesOutsideRooms.length > 0 && (
+              <>
+                <p className="info">{t('heatTab.zonesOutsideRooms')}</p>
+                {zonesOutsideRooms.map((index) => zoneOutputCard(zones[index]))}
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="zone-list">{zones.map((zone) => zoneOutputCard(zone))}</div>
+        )}
 
+        {demand.mode === 'rooms' && roomOutputs.length > 0 && (
+          <div className="grand-total">
+            <strong>
+              {t('heatTab.roomsOutputTotal', {
+                need: roomsNeedW.toFixed(0),
+                delivered: totalHeatW.toFixed(0),
+                pct: roomsNeedW > 0 ? ((roomsCoveredW / roomsNeedW) * 100).toFixed(0) : '–',
+              })}
+            </strong>
+          </div>
+        )}
         {zones.length > 0 && (
           <div className="grand-total">
             <strong>{t('heatTab.totalHeatOutput', { value: totalHeatW.toFixed(0) })}</strong>

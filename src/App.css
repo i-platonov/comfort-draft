@@ -130,13 +130,17 @@ input {
 
 .side-panel-tabs {
   display: flex;
+  /* Five tabs don't fit one row of the panel: they wrap to a second rather than clip their labels. */
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--border);
   background: var(--surface-sunken);
 }
 
 .side-panel-tab {
-  flex: 1;
-  padding: 10px 8px;
+  /* Each tab is as wide as its label and the row's spare width is shared out. */
+  flex: 1 0 auto;
+  white-space: nowrap;
+  padding: 10px 6px;
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
@@ -961,4 +965,220 @@ input {
   justify-content: space-between;
   gap: 8px;
   margin-top: 6px;
+}
+
+/* ---- Drawing-sheet export dialog ---- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  max-height: 100%;
+  background: var(--surface);
+  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.modal-header,
+.modal-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-header h2 {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.modal-footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+  border-bottom: none;
+}
+
+.modal-footer .info {
+  flex: 1;
+  margin: 0;
+}
+
+.export-drawing-dialog {
+  width: 1280px;
+  height: 860px;
+}
+
+.export-drawing-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.export-drawing-options {
+  flex: 0 0 300px;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+}
+
+.export-drawing-options .panel-section h2 {
+  margin-bottom: 10px;
+}
+
+/* Title-block values are free text, so give them the room the side panel's numbers don't need. */
+.export-drawing-options .setting-row input[type='text'] {
+  flex: 1.6;
+  width: auto;
+  min-width: 0;
+}
+
+.export-drawing-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.export-drawing-preview-pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--bg);
+  overflow: auto;
+}
+
+.export-drawing-preview-pane .warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.export-drawing-preview-pane details.warning {
+  display: block;
+}
+
+.export-drawing-preview-pane .warning .lucide {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.export-drawing-preview {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The sheet's own width/height are paper mm; on screen it just fits the pane. */
+.export-drawing-preview svg {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  background: #ffffff;
+  box-shadow: var(--shadow-md);
+}
+
+/* Heat-loss results: element, area, U and loss in tight columns, figures right-aligned. */
+.heat-loss-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.heat-loss-table th,
+.heat-loss-table td {
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.heat-loss-table th:first-child,
+.heat-loss-table td:first-child {
+  text-align: left;
+  white-space: normal;
+}
+
+.heat-loss-subtotal td {
+  font-weight: 600;
+}
+
+.heat-loss-total td {
+  font-weight: 700;
+  border-top: 2px solid var(--text);
+}
+
+/* Places found by the location search: one full-width button each. */
+.location-results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.location-results .btn {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+/* The outside walls behind the heat-loss figure, folded away until asked for. */
+.heat-loss-walls {
+  margin: 4px 0 8px;
+  font-size: 12px;
+}
+
+.heat-loss-walls summary {
+  cursor: pointer;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.heat-loss-walls td:nth-child(2) {
+  text-align: left;
+  white-space: normal;
+}
+
+/* A button that reads as a link: names a thing and selects it. */
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+/* A room in the Rooms tab: its fields, its area and where its name and temperature come from. */
+.room-row {
+  padding: 6px 4px;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  cursor: pointer;
+}
+
+.room-row.selected {
+  background: var(--accent-soft);
 }

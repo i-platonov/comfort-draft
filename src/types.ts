@@ -230,6 +230,12 @@ export type ToolMode =
   | 'editTileZoneBoundary'
   /** Click two points to draw a wall segment — stays active so several can be drawn in a row. */
   | 'drawWall'
+  /** Click a wall to put a door in it at the pointer — stays active so several can be placed in a row. */
+  | 'placeDoor'
+  /** Click a wall to put a window in it at the pointer — stays active. */
+  | 'placeWindow'
+  /** Click the plan to put a roof window there — stays active. */
+  | 'placeSkylight'
   /** Draw a drywall ceiling zone's boundary point by point — the ceiling counterpart of `drawZone`. */
   | 'drawCeilingZone'
   /** Draw a drywall ceiling zone's boundary as a rectangle — the ceiling counterpart of `drawRect`. */
@@ -238,7 +244,7 @@ export type ToolMode =
   | 'editCeilingZoneBoundary';
 
 /** Which workspace is active: which system's geometry is shown and can be edited. */
-export type DesignMode = 'heating' | 'ventilation' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling';
+export type DesignMode = 'heating' | 'ventilation' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling' | 'construction';
 
 /**
  * In-progress manual leader routing session for a single zone. The user draws
@@ -289,11 +295,53 @@ export interface DxfTransform {
  * A structural wall, extracted (by the vision-LLM floor-plan importer) or drawn by hand.
  * A straight segment between two points, in drawing millimetres, like everything else.
  */
+/** Insulation boards a wall can be clad with. */
+export const INSULATION_MATERIALS = ['eps', 'greyEps', 'stoneWool', 'glassWool'] as const;
+export type InsulationMaterial = (typeof INSULATION_MATERIALS)[number];
+
+/** One board layer of a wall's insulation; the layer nearest the wall comes first. */
+export interface InsulationLayer {
+  id: string;
+  material: InsulationMaterial;
+  thicknessMm: number;
+  /** Thermal conductivity, W/(m·K), from the product's data sheet; unset takes the material's typical value. */
+  lambda?: number;
+}
+
+/** Insulation on one face of a wall, layered outward from the masonry. */
+export interface WallInsulation {
+  /**
+   * Which face: +1 is the side the wall's normal (a→b rotated a quarter turn, as in
+   * `wallAxes`) points to, -1 the other. New insulation goes on the outer face of the building.
+   */
+  side: 1 | -1;
+  layers: InsulationLayer[];
+}
+
+/** What a wall is built of, for its thermal conductivity. */
+export const MASONRY_MATERIALS = [
+  'porotherm30',
+  'porotherm38',
+  'porotherm44',
+  'heluzFamily30',
+  'heluzFamily38',
+  'ytong30',
+  'solidBrick',
+  'sandLime',
+  'concrete',
+] as const;
+export type MasonryMaterial = (typeof MASONRY_MATERIALS)[number];
+
 export interface Wall {
   id: string;
   a: Point;
   b: Point;
   thicknessMm: number;
+  insulation?: WallInsulation;
+  /** What the wall is built of; unset takes the project's default masonry λ. */
+  material?: MasonryMaterial;
+  /** The masonry's λ, W/(m·K), from the data sheet; unset takes the material's typical value. */
+  lambda?: number;
 }
 
 /** Which kind of opening is cut into a wall. */
@@ -312,6 +360,111 @@ export interface Opening {
   /** 0 (at the wall's `a` end) to 1 (at `b`) — the opening's centre. */
   positionFraction: number;
   widthMm: number;
+  /** Height of the opening, mm; defaults to 2100 for a door and 1200 for a window. */
+  heightMm?: number;
+  /** How far the opening's lower edge is raised from the floor, mm; defaults to 0 for a door and 900 for a window. */
+  sillMm?: number;
+  /** Doors: the face the leaf swings toward, as the sign of the wall's normal (a→b turned a quarter turn); defaults to +1. */
+  swingSide?: 1 | -1;
+  /** Doors: which end of the opening the hinge is at, `'a'` being the wall's start; defaults to `'a'`. */
+  hinge?: 'a' | 'b';
+  /** Thermal transmittance of the whole window or door, Uw in W/(m²·K). */
+  uw?: number;
+  /** Doors: whether it is an outside door. Unset, it is worked out from whether its wall is on the building's outline. */
+  exterior?: boolean;
+}
+
+/** A name and temperature given to a room, pinned to a point inside it (rooms themselves come from the walls). */
+export interface RoomDefinition {
+  id: string;
+  /** Empty takes the heating zone's name, or the room's number. */
+  name: string;
+  /** °C; null takes the heating zone's target, or the indoor design temperature. */
+  temperatureC: number | null;
+  /** A point inside the room, mm: the room the setting belongs to is the one this falls in. */
+  anchor: Point;
+}
+
+/** A window in the roof — no position, as the model has no roof geometry. */
+export interface Skylight {
+  id: string;
+  name: string;
+  widthMm: number;
+  heightMm: number;
+  /** Thermal transmittance, Uw in W/(m²·K). */
+  uw?: number;
+  /** Where its centre is on the plan, mm; unset for one added before roof windows could be placed. */
+  position?: Point;
+}
+
+/** Floor insulation is EPS or graphite EPS. */
+export const FLOOR_INSULATION_MATERIALS = ['eps', 'greyEps'] as const;
+export type FloorInsulationMaterial = (typeof FLOOR_INSULATION_MATERIALS)[number];
+
+/** Plinth insulation is XPS or EPS. */
+export const PLINTH_INSULATION_MATERIALS = ['xps', 'eps'] as const;
+export type PlinthInsulationMaterial = (typeof PLINTH_INSULATION_MATERIALS)[number];
+
+/** One layer of board insulation over a whole surface: a floor, a ceiling or the plinth. */
+export interface InsulationBoard<M extends string = InsulationMaterial> {
+  material: M;
+  thicknessMm: number;
+  /** Thermal conductivity, W/(m·K); unset takes the material's typical value. */
+  lambda?: number;
+}
+
+/** The building's own parameters, apart from its walls: heights, floor and ceiling build-up, orientation. */
+export interface ConstructionSettings {
+  /** Floor to ceiling height of the walls, mm. */
+  wallHeightMm: number;
+  /** Height of the plinth at the foot of the walls, mm; 0 for none. */
+  soklHeightMm: number;
+  /** Insulation on the plinth of the outside walls, in place of the wall insulation there, or null for none. */
+  plinthInsulation: InsulationBoard<PlinthInsulationMaterial> | null;
+  /** Insulation under the floor, or null for none. */
+  floorInsulation: InsulationBoard<FloorInsulationMaterial> | null;
+  ceiling: {
+    /** Area of the ceiling, m²; null takes the floor area. */
+    areaSqM: number | null;
+    /** Insulation on the ceiling, or null for none. */
+    insulation: InsulationBoard | null;
+  };
+  /** Which way plan north lies: degrees clockwise from the top of the drawing, 0 to under 360. */
+  northOffsetDeg: number;
+  /** What the heat-loss calculation needs beyond the geometry. */
+  thermal: ThermalSettings;
+  /** Where the building is, if looked up, with the climate estimate taken from it. */
+  location: BuildingLocation | null;
+}
+
+export interface BuildingLocation {
+  /** As the place search showed it: name, region, country. */
+  name: string;
+  latitude: number;
+  longitude: number;
+  /** The temperatures estimated for it and the years they come from, kept to say where the figures came from. */
+  climate?: { outdoorDesignC: number; meanAnnualC: number; fromYear: number; toYear: number };
+}
+
+/** How the building is ventilated, for the ventilation heat loss. */
+export type VentilationKind = 'natural' | 'mechanical';
+
+export interface ThermalSettings {
+  /** Thermal conductivity of the wall masonry, W/(m·K). */
+  masonryLambda: number;
+  /** Thermal-bridge allowance added to every envelope element's U, W/(m²·K). */
+  thermalBridgeU: number;
+  /** Mean annual outdoor temperature, °C — sets how much the ground tempers the floor's loss. */
+  meanAnnualTempC: number;
+  /** Air changes per hour at 50 Pa from a blower-door test (n50). */
+  n50: number;
+  ventilation: VentilationKind;
+  /** Natural ventilation: the minimum air change per hour. */
+  airChangePerH: number;
+  /** Mechanical ventilation: heat-recovery efficiency, %. */
+  heatRecoveryPct: number;
+  /** Mechanical ventilation: supply airflow, m³/h; null takes the supply valves' total from the ventilation design. */
+  supplyAirflowM3h: number | null;
 }
 
 /** Discriminated union for the background floor-plan layer */
@@ -626,4 +779,24 @@ export interface CeilingZone {
 export interface ProfileStockChoice {
   enabledLengthsMm: number[];
   manualQuantities: Record<string, number> | null;
+}
+
+/** The title block ("razítko") fields of exported drawing sheets, saved with the project. */
+export interface TitleBlockFields {
+  drawnBy: string;
+  checkedBy: string;
+  investor: string;
+  project: string;
+  jobNumber: string;
+  drawingNumber: string;
+  copyNumber: string;
+}
+
+/** Drawing-sheet export settings, remembered with the project so a re-export matches the last one. */
+export interface DrawingSheetSettings {
+  titleBlock: TitleBlockFields;
+  paper: 'A4' | 'A3';
+  /** 1:N, or `'auto'` for the largest standard scale that fits. */
+  scale: number | 'auto';
+  color: boolean;
 }

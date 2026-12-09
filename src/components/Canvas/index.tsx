@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Opening } from '../../types';
 import Konva from 'konva';
 import { Arrow, Circle, Layer, Line, Rect, Stage, Text } from 'react-konva';
 import { useTranslation } from 'react-i18next';
@@ -31,10 +32,20 @@ import CeilingLayer from './CeilingLayer';
 import WallLayer from './WallLayer';
 import { canvas } from '../../theme';
 import { getDuctIncomingDirection, snapFirstDuctPoint } from '../../geometry/ductRouting';
+import { snapToWallEnds } from '../../geometry/wallSnap';
+import { DEFAULT_OPENING_WIDTH_MM, DEFAULT_SKYLIGHT_SIZE_MM, placeOpeningOnWall } from '../../geometry/openingPlacement';
+import SkylightLayer from './SkylightLayer';
+import RoomHeatLossLayer from './RoomHeatLossLayer';
+import RoomsLayer from './RoomsLayer';
+import { detectRooms, roomAt } from '../../geometry/rooms';
 import { DUCT_CORNER_RADIUS_MM, generateZigzagPath } from '../../geometry/zigzag';
 import { findPlumbingConnectionHit } from '../../geometry/plumbingRouting';
 
 const PANEL_WIDTH = 320;
+/** A wall point clicked within this many screen pixels of an existing wall end snaps onto it. */
+const WALL_SNAP_RADIUS_PX = 12;
+/** A door or window is placed on a wall when the pointer is within this many screen pixels of it. */
+const OPENING_PLACE_TOLERANCE_PX = 14;
 const TOP_TOOLBAR_HEIGHT = 44;
 const ZOOM_FACTOR = 1.15;
 
@@ -102,8 +113,9 @@ export default function Canvas() {
     showCeilingGrid,
     walls,
     openings,
-    selectedWallId,
+    selectedWallIds,
     selectedOpeningId,
+    checkedOpeningIds,
     drawWallStart,
     toolMode,
     drawingPoints,
@@ -149,6 +161,12 @@ export default function Canvas() {
     selectFixture,
     setToolMode,
     moveBackground,
+    skylights,
+    addOpening,
+    addSkylight,
+    showRoomHeatLoss,
+    showRooms,
+    selectRoomAt,
   } = useStore();
 
   useEffect(() => {
@@ -187,6 +205,28 @@ export default function Canvas() {
       y: (position.y - stageY) / pxPerMm,
     };
   }, [pxPerMm, stageX, stageY]);
+
+  // The rooms the walls enclose, for selecting one with a click.
+  const rooms = useMemo(() => (designMode === 'construction' ? detectRooms(walls) : []), [designMode, walls]);
+
+  // Where a door or window would go if clicked now, shown as a preview while its tool is active.
+  const openingPreview = useMemo<Opening | null>(() => {
+    if ((toolMode !== 'placeDoor' && toolMode !== 'placeWindow') || !mousePos) return null;
+    const kind = toolMode === 'placeDoor' ? 'door' : 'window';
+    const placement = placeOpeningOnWall(walls, mousePos, DEFAULT_OPENING_WIDTH_MM[kind], OPENING_PLACE_TOLERANCE_PX / pxPerMm);
+    if (!placement) return null;
+    return {
+      id: 'preview',
+      kind,
+      wallId: placement.wallId,
+      positionFraction: placement.positionFraction,
+      widthMm: DEFAULT_OPENING_WIDTH_MM[kind],
+      ...(kind === 'door' ? { swingSide: placement.side } : {}),
+    };
+  }, [toolMode, mousePos, walls, pxPerMm]);
+
+  // Where the wall being drawn would end now: the pointer, or the wall end it would snap to.
+  const wallPreviewEnd = mousePos ? snapToWallEnds(mousePos, walls, WALL_SNAP_RADIUS_PX / pxPerMm) : { x: 0, y: 0 };
 
   const handleStageClick = useCallback(() => {
     const position = getPointerPos();
@@ -227,11 +267,33 @@ export default function Canvas() {
     }
 
     if (toolMode === 'drawWall') {
+      // A wall end close to an existing one snaps onto it, so corners are shared.
+      const point = snapToWallEnds(position, walls, WALL_SNAP_RADIUS_PX / pxPerMm);
       if (!drawWallStart) {
-        startDrawWall(position);
+        startDrawWall(point);
       } else {
-        finishDrawWall(position);
+        finishDrawWall(point);
       }
+      return;
+    }
+
+    if (toolMode === 'placeDoor' || toolMode === 'placeWindow') {
+      const kind = toolMode === 'placeDoor' ? 'door' : 'window';
+      const placement = placeOpeningOnWall(walls, position, DEFAULT_OPENING_WIDTH_MM[kind], OPENING_PLACE_TOLERANCE_PX / pxPerMm);
+      // A door opens toward the side of the wall the pointer was on.
+      if (placement) addOpening(placement.wallId, kind, placement.positionFraction, placement.side);
+      return;
+    }
+
+    if (toolMode === 'placeSkylight') {
+      addSkylight(position);
+      return;
+    }
+
+    // In the construction workspace a click on a room's floor selects the room (a click on a wall selects the wall instead).
+    if (designMode === 'construction' && toolMode === 'select') {
+      const room = roomAt(rooms, position);
+      selectRoomAt(room ? position : null);
       return;
     }
 
@@ -363,6 +425,13 @@ export default function Canvas() {
     calibration.active,
     drawRectStart,
     drawWallStart,
+    pxPerMm,
+    walls,
+    addOpening,
+    addSkylight,
+    rooms,
+    selectRoomAt,
+    designMode,
     ductRouting,
     finishDrawRect,
     finishDrawVentRect,
@@ -443,6 +512,11 @@ export default function Canvas() {
       return;
     }
     if (toolMode === 'drawWall' && drawWallStart) {
+      const pos = getPointerPos();
+      if (pos) setMousePos(pos);
+      return;
+    }
+    if (toolMode === 'placeDoor' || toolMode === 'placeWindow' || toolMode === 'placeSkylight') {
       const pos = getPointerPos();
       if (pos) setMousePos(pos);
       return;
@@ -803,10 +877,21 @@ export default function Canvas() {
         <WallLayer
           walls={walls}
           openings={openings}
-          selectedWallId={selectedWallId}
+          selectedWallIds={selectedWallIds}
+          // Walls take clicks only with the select tool: while drawing or placing, a click on a wall belongs to the tool.
+          interactive={designMode === 'construction' && toolMode === 'select'}
           selectedOpeningId={selectedOpeningId}
+          highlightedOpeningIds={checkedOpeningIds}
+          previewOpening={openingPreview}
           pxPerMm={pxPerMm}
         />
+      )}
+
+      {designMode === 'construction' && showRoomHeatLoss && <RoomHeatLossLayer pxPerMm={pxPerMm} />}
+      {designMode === 'construction' && showRooms && <RoomsLayer pxPerMm={pxPerMm} />}
+
+      {designMode === 'construction' && (
+        <SkylightLayer skylights={skylights} highlightedIds={checkedOpeningIds} interactive={toolMode === 'select'} pxPerMm={pxPerMm} />
       )}
 
       <MeasureLayer measurement={measurement} pointer={mousePos} pxPerMm={pxPerMm} />
@@ -984,13 +1069,29 @@ export default function Canvas() {
           </>
         )}
 
+        {/* Roof window being placed: its outline follows the pointer */}
+        {toolMode === 'placeSkylight' && mousePos && (
+          <Rect
+            x={mousePos.x - DEFAULT_SKYLIGHT_SIZE_MM.widthMm / 2}
+            y={mousePos.y - DEFAULT_SKYLIGHT_SIZE_MM.heightMm / 2}
+            width={DEFAULT_SKYLIGHT_SIZE_MM.widthMm}
+            height={DEFAULT_SKYLIGHT_SIZE_MM.heightMm}
+            fill="rgba(59, 130, 246, 0.25)"
+            stroke={canvas.drawPreview}
+            strokeWidth={2}
+            strokeScaleEnabled={false}
+            dash={[6, 3]}
+            listening={false}
+          />
+        )}
+
         {/* Wall drawing preview */}
         {drawWallStart && (
           <Circle x={drawWallStart.x} y={drawWallStart.y} radius={5} fill={canvas.drawPreview} listening={false} />
         )}
         {drawWallStart && mousePos && (
           <Line
-            points={[drawWallStart.x, drawWallStart.y, mousePos.x, mousePos.y]}
+            points={[drawWallStart.x, drawWallStart.y, wallPreviewEnd.x, wallPreviewEnd.y]}
             stroke={canvas.drawPreview}
             strokeWidth={screenPxToMm(3)}
             dash={[screenPxToMm(6), screenPxToMm(3)]}

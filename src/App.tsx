@@ -24,6 +24,7 @@ export default function App() {
   const cancelPlumbingRouting = useStore((state) => state.cancelPlumbingRouting);
   const finishPlumbingRoutingAtPoint = useStore((state) => state.finishPlumbingRoutingAtPoint);
   const clearMeasurement = useStore((state) => state.clearMeasurement);
+  const endDrawWall = useStore((state) => state.endDrawWall);
 
   const isRoutePlumbingPipeMode =
     toolMode === 'routeColdPipe' ||
@@ -47,6 +48,11 @@ export default function App() {
 
       if (event.key === 'Enter' && toolMode === 'drawCeilingZone') {
         closeCeilingZone();
+      }
+
+      if (event.key === 'Enter' && toolMode === 'drawWall') {
+        // Ends the run of connected walls; the tool stays armed for the next one.
+        endDrawWall();
       }
 
       if (event.key === 'Enter' && toolMode === 'routeLeader' && routing) {
@@ -93,6 +99,7 @@ export default function App() {
       closeTileZone,
       closeCeilingZone,
       ductRouting,
+      endDrawWall,
       finishDuctRoutingAtPoint,
       finishPlumbingRoutingAtPoint,
       finishRoutingAtPoint,

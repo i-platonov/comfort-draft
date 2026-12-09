@@ -6,6 +6,7 @@ import { useStore } from '../../state/store';
 import EditableSelect from './EditableSelect';
 import { mm2ToSquareMeters, mmToMeters } from '../../geometry/length';
 import { getCircuitZones } from '../../geometry/zoneMerge';
+import { zonePipeLengthM } from '../../geometry/quantities';
 
 interface Props {
   zone: Zone;
@@ -43,7 +44,6 @@ export default function ZoneCard({ zone, isSelected, maxCircuitLengthM }: Props)
     updateZoneConnectionCorner,
     updateZoneStartDirection,
     updateZoneName,
-    updateZoneElevation,
     setToolMode,
     resetSpiralOverride,
     unmergeZone,
@@ -62,7 +62,7 @@ export default function ZoneCard({ zone, isSelected, maxCircuitLengthM }: Props)
   const [nameValue, setNameValue] = useState(zone.name);
 
   // Lengths are stored in mm and quoted in metres, like every pipe schedule.
-  const totalLength = mmToMeters(zone.spiralLengthMm + zone.leaderLengthMm);
+  const totalLength = zonePipeLengthM(zone);
   // The length limit applies to the whole loop, so a merged circuit is judged on its sum.
   const circuitLength = mmToMeters(
     circuitZones.reduce((sum, member) => sum + member.spiralLengthMm + member.leaderLengthMm, 0),
@@ -235,37 +235,6 @@ export default function ZoneCard({ zone, isSelected, maxCircuitLengthM }: Props)
               {t(option.labelKey)}
             </button>
           ))}
-        </div>
-      </div>
-
-      <div className="zone-spacing">
-        <label>{t('zoneCard.floorElevation')}</label>
-        <div className="spacing-presets">
-          <input
-            type="number"
-            step={10}
-            value={zone.floorElevationMm}
-            onChange={(event) => updateZoneElevation(zone.id, { floorElevationMm: Number(event.target.value) })}
-            onClick={(event) => event.stopPropagation()}
-            style={{ width: '70px' }}
-          />
-          <span>mm</span>
-        </div>
-      </div>
-
-      <div className="zone-spacing">
-        <label>{t('zoneCard.ceilingHeight')}</label>
-        <div className="spacing-presets">
-          <input
-            type="number"
-            min={1}
-            step={10}
-            value={zone.ceilingHeightMm}
-            onChange={(event) => updateZoneElevation(zone.id, { ceilingHeightMm: Number(event.target.value) })}
-            onClick={(event) => event.stopPropagation()}
-            style={{ width: '70px' }}
-          />
-          <span>mm</span>
         </div>
       </div>
 

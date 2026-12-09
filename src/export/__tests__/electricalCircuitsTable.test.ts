@@ -31,8 +31,8 @@ describe('buildCircuitTableRows', () => {
             'Unassigned',
         );
         expect(rows).toEqual([
-            { circuit: 'Kitchen', rooms: [], devices: ['S1', 'S2', 'L1'], sockets: 3 },
-            { circuit: 'Empty', rooms: [], devices: [], sockets: 0 },
+            { circuit: 'Kitchen', rooms: [], devices: ['S1', 'S2', 'L1'], sockets: 3, lights: 1, switches: 0, wireLengthM: 0 },
+            { circuit: 'Empty', rooms: [], devices: [], sockets: 0, lights: 0, switches: 0, wireLengthM: 0 },
         ]);
     });
 
@@ -42,7 +42,7 @@ describe('buildCircuitTableRows', () => {
             [device('S1', 'socket', null), device('S2', 'socket', 'gone', 4)],
             'Unassigned',
         );
-        expect(rows[rows.length - 1]).toEqual({ circuit: 'Unassigned', rooms: [], devices: ['S1', 'S2'], sockets: 5 });
+        expect(rows[rows.length - 1]).toMatchObject({ circuit: 'Unassigned', rooms: [], devices: ['S1', 'S2'], sockets: 5 });
     });
 
     it('lists distinct, non-blank room names in first-seen order', () => {
@@ -57,6 +57,17 @@ describe('buildCircuitTableRows', () => {
             'Unassigned',
         );
         expect(rows[0].rooms).toEqual(['Kitchen', 'Hall']);
+    });
+
+    it('sums the length of every wire run in a circuit', () => {
+        const withWires = {
+            ...circuit('c1', 'Kitchen'),
+            wires: [
+                { id: 'w1', points: [{ x: 0, y: 0 }, { x: 3000, y: 0 }, { x: 3000, y: 4000 }], fromDeviceId: null, toDeviceId: null },
+                { id: 'w2', points: [{ x: 0, y: 0 }, { x: 0, y: 500 }], fromDeviceId: null, toDeviceId: null },
+            ],
+        };
+        expect(buildCircuitTableRows([withWires], [], 'Unassigned')[0].wireLengthM).toBeCloseTo(7.5);
     });
 });
 

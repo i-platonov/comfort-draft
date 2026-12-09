@@ -8,6 +8,13 @@ import {
   CeilingZone,
   CwProfileSize,
   DesignMode,
+  ConstructionSettings,
+  DrawingSheetSettings,
+  InsulationLayer,
+  InsulationMaterial,
+  MasonryMaterial,
+  RoomDefinition,
+  Skylight,
   DuctRoutingState,
   ElectricalCircuit,
   ElectricalDevice,
@@ -27,6 +34,7 @@ import {
   SewerConnection,
   SpiralStartDirection,
   TileLayout,
+  TitleBlockFields,
   TileZone,
   ToolMode,
   VentDeflector,
@@ -41,6 +49,13 @@ import {
   ZoneConnectionCorner,
 } from '../types';
 import { convertExtractedFloorPlan, type RawExtractedFloorPlan } from '../geometry/floorPlanExtraction';
+import { DEFAULT_OPENING_WIDTH_MM, DEFAULT_SKYLIGHT_SIZE_MM } from '../geometry/openingPlacement';
+import { isValidLambda } from '../geometry/thermalConductivity';
+import { MASONRY } from '../geometry/masonry';
+import { outwardSide } from '../geometry/wallInsulation';
+import { zoneHeatDemand } from '../geometry/zoneHeatDemand';
+import { DEFAULT_CONSTRUCTION, applyConstructionPatch, hydrateConstruction } from './construction';
+import type { ConstructionPatch } from './construction';
 import { generateSerpentine, getSpiralStubs } from '../geometry/spiral';
 import { distanceMm, pathLengthMm } from '../geometry/length';
 import { polygonArea } from '../geometry/offset';
@@ -65,7 +80,6 @@ import {
   DEFAULT_OUTDOOR_DESIGN_TEMP_C,
   DEFAULT_PIPE_OUTER_DIAMETER_MM,
   DEFAULT_TARGET_ROOM_TEMP_C,
-  allocateRequiredHeatW,
   requiredFlowLpmPer100m,
 } from '../geometry/heat';
 import { dxfBoundingBox } from '../geometry/dxfHelpers';
@@ -294,8 +308,13 @@ interface StoreState {
    */
   walls: Wall[];
   openings: Opening[];
-  selectedWallId: string | null;
+  /** The selected walls, in the order they were picked — several at once so a change (insulation, thickness) applies to all. */
+  selectedWallIds: string[];
   selectedOpeningId: string | null;
+  /** The openings (and roof windows) ticked in the Openings tab: they are outlined on the plan while ticked. */
+  checkedOpeningIds: string[];
+  /** Whether the plan shows each room's heat loss: while the Heat loss tab is open. */
+  showRoomHeatLoss: boolean;
   /** First point of a wall being drawn by hand — the wall counterpart of `drawRectStart`. */
   drawWallStart: Point | null;
 
@@ -673,21 +692,82 @@ interface StoreState {
   clearFloorPlanGeometry: () => void;
   addWall: (a: Point, b: Point) => void;
   deleteWall: (id: string) => void;
-  selectWall: (id: string | null) => void;
+  deleteWalls: (ids: string[]) => void;
+  /** Select one wall, or with `additive` add it to the selection (or take it out if it is already in). `null` clears. */
+  selectWall: (id: string | null, additive?: boolean) => void;
+  selectAllWalls: () => void;
   updateWallEndpoint: (id: string, end: 'a' | 'b', pt: Point) => void;
   updateWallThickness: (id: string, thicknessMm: number) => void;
+  updateWallsThickness: (ids: string[], thicknessMm: number) => void;
+  /** Set what the walls are built of (null for the project default); a block sold by width sets their thickness too. */
+  updateWallsMaterial: (ids: string[], material: MasonryMaterial | null) => void;
+  /** Set the walls' masonry λ from a data sheet; undefined goes back to the material's typical value. */
+  updateWallsLambda: (ids: string[], lambda: number | undefined) => void;
+  /** Stop the chain of walls being drawn but stay in the tool, ready to start another. */
+  endDrawWall: () => void;
+  /**
+   * Add one more insulation layer, outermost, to each of the walls. A wall with none yet gets
+   * it on its outer face; one already insulated keeps its face.
+   */
+  addWallInsulationLayer: (wallIds: string[], material: InsulationMaterial, thicknessMm: number, lambda?: number) => void;
+  /** Change a layer; a new material goes back to that material's typical λ unless a λ comes with it. */
+  updateWallInsulationLayer: (wallId: string, layerId: string, patch: Partial<Pick<InsulationLayer, 'material' | 'thicknessMm' | 'lambda'>>) => void;
+  /** Move a layer one place toward the masonry (`-1`) or away from it (`1`). */
+  moveWallInsulationLayer: (wallId: string, layerId: string, direction: -1 | 1) => void;
+  removeWallInsulationLayer: (wallId: string, layerId: string) => void;
+  /** Put the insulation of each wall on its other face. */
+  flipWallInsulationSide: (wallIds: string[]) => void;
+  clearWallInsulation: (wallIds: string[]) => void;
   /** Start drawing a wall by hand: record its first point. */
   startDrawWall: (pt: Point) => void;
   /** Finish the wall being drawn by hand at its second point and stay in the tool. */
   finishDrawWall: (pt: Point) => void;
   /** Add a door or window to the middle of an existing wall — the manual counterpart of an extracted opening. */
-  addOpening: (wallId: string, kind: OpeningKind) => void;
+  addOpening: (wallId: string, kind: OpeningKind, positionFraction?: number, swingSide?: 1 | -1) => void;
+
+  /** The building's own parameters: wall height, plinth, floor and ceiling insulation, north. */
+  construction: ConstructionSettings;
+  updateConstruction: (patch: ConstructionPatch) => void;
+
+  /** Title block and last-used options of the drawing-sheet export. */
+  drawingSheet: DrawingSheetSettings;
+  updateDrawingSheet: (patch: DrawingSheetPatch) => void;
   deleteOpening: (id: string) => void;
   selectOpening: (id: string | null) => void;
+  setCheckedOpeningIds: (ids: string[]) => void;
+  setShowRoomHeatLoss: (show: boolean) => void;
   /** Slide an opening along its wall (0 at `a`, 1 at `b`) — dragging its marker on canvas. */
   updateOpeningPosition: (id: string, positionFraction: number) => void;
   updateOpeningWidth: (id: string, widthMm: number) => void;
   updateOpeningKind: (id: string, kind: OpeningKind) => void;
+  /** Set an opening's height and/or how far it is raised from the floor; a value that makes no sense is ignored. */
+  updateOpeningDimensions: (id: string, patch: Partial<Pick<Opening, 'heightMm' | 'sillMm'>>) => void;
+  /** Set which face a door opens to and/or which end it is hinged at. */
+  updateOpeningSwing: (id: string, patch: Partial<Pick<Opening, 'swingSide' | 'hinge'>>) => void;
+  /** Set the Uw of every opening listed (windows and doors alike); `undefined` clears it. A value that makes no sense is ignored. */
+  updateOpeningsUw: (ids: string[], uw: number | undefined) => void;
+  /** Mark a door as outside or inside; `undefined` goes back to working it out from its wall. */
+  updateOpeningExterior: (id: string, exterior: boolean | undefined) => void;
+
+  /** Names and temperatures given to rooms in the Construction workspace. */
+  roomDefinitions: RoomDefinition[];
+  /** Set a room's name and/or temperature: the setting with this id, or a new one pinned at `anchor`. Nonsense is ignored. */
+  updateRoomDefinition: (anchor: Point, patch: Partial<Pick<RoomDefinition, 'name' | 'temperatureC'>>, id?: string) => void;
+  deleteRoomDefinition: (id: string) => void;
+  /** The room selected on the plan or in the Rooms tab, as a point inside it; null for none. */
+  selectedRoomPoint: Point | null;
+  selectRoomAt: (point: Point | null) => void;
+  /** Whether the plan shows the rooms with their names: while the Rooms tab is open. */
+  showRooms: boolean;
+  setShowRooms: (show: boolean) => void;
+
+  /** Windows in the roof. */
+  skylights: Skylight[];
+  /** Add a roof window, at `position` on the plan if given. */
+  addSkylight: (position?: Point) => void;
+  updateSkylight: (id: string, patch: Partial<Pick<Skylight, 'name' | 'widthMm' | 'heightMm' | 'position'>>) => void;
+  deleteSkylights: (ids: string[]) => void;
+  updateSkylightsUw: (ids: string[], uw: number | undefined) => void;
 }
 
 export type PersistedZone = Pick<
@@ -779,6 +859,12 @@ export interface PersistedStoreState {
   profileStock: Partial<Record<ProfileKey, ProfileStockChoice>>;
   walls: Wall[];
   openings: Opening[];
+  /** Optional: projects saved before drawing export have none, and get the defaults. */
+  drawingSheet?: DrawingSheetSettings;
+  /** Optional: projects saved before the construction workspace have none, and get the defaults. */
+  construction?: ConstructionSettings;
+  skylights?: Skylight[];
+  roomDefinitions?: RoomDefinition[];
 }
 
 export type CeilingZonePatch = Partial<Omit<CeilingZone, 'id' | 'polygon'>>;
@@ -798,6 +884,12 @@ let electricalCircuitCounter = 1;
 let tileZoneCounter = 1;
 let ceilingZoneCounter = 1;
 let manualWallCounter = 1;
+let insulationLayerCounter = 1;
+let skylightCounter = 1;
+let roomCounter = 1;
+const ROOM_NAME_MAX = 60;
+
+
 let manualOpeningCounter = 1;
 /** Minimum wall length, mm — below this a hand-drawn click-pair is treated as a misclick, not a wall. */
 const MIN_WALL_LENGTH_MM = 50;
@@ -825,8 +917,12 @@ function createTransientState(): Pick<
   | 'tileZoneFocusNonce'
   | 'selectedCeilingZoneId'
   | 'ceilingZoneFocusNonce'
-  | 'selectedWallId'
+  | 'selectedWallIds'
   | 'selectedOpeningId'
+  | 'checkedOpeningIds'
+  | 'showRoomHeatLoss'
+  | 'selectedRoomPoint'
+  | 'showRooms'
   | 'toolMode'
   | 'drawingPoints'
   | 'drawRectStart'
@@ -857,8 +953,12 @@ function createTransientState(): Pick<
     tileZoneFocusNonce: 0,
     selectedCeilingZoneId: null,
     ceilingZoneFocusNonce: 0,
-    selectedWallId: null,
+    selectedWallIds: [],
     selectedOpeningId: null,
+    checkedOpeningIds: [],
+    showRoomHeatLoss: false,
+    selectedRoomPoint: null,
+    showRooms: false,
     toolMode: 'select',
     drawingPoints: [],
     drawRectStart: null,
@@ -1824,6 +1924,87 @@ function getNextCeilingZoneCounter(zones: CeilingZone[]): number {
   return Math.max(zones.length + 1, highest + 1, 1);
 }
 
+export type DrawingSheetPatch = Partial<Omit<DrawingSheetSettings, 'titleBlock'>> & {
+  titleBlock?: Partial<TitleBlockFields>;
+};
+
+const TITLE_BLOCK_KEYS: (keyof TitleBlockFields)[] = ['drawnBy', 'checkedBy', 'investor', 'project', 'jobNumber', 'drawingNumber', 'copyNumber'];
+
+export const DEFAULT_DRAWING_SHEET: DrawingSheetSettings = {
+  titleBlock: { drawnBy: '', checkedBy: '', investor: '', project: '', jobNumber: '', drawingNumber: '', copyNumber: '' },
+  paper: 'A3',
+  scale: 'auto',
+  color: false,
+};
+
+const DEFAULT_SKYLIGHT_NAME = 'Roof window';
+
+/** A Uw that can be stored: a positive number up to 10 W/(m²·K). */
+export function isValidUw(uw: unknown): uw is number {
+  return typeof uw === 'number' && Number.isFinite(uw) && uw > 0 && uw <= 10;
+}
+
+/** A room temperature that can be stored: 5 to 35 °C. */
+export function isValidRoomTemperature(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 5 && value <= 35;
+}
+
+function hydrateRoomDefinitions(raw: unknown): RoomDefinition[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((entry): RoomDefinition[] => {
+    if (!entry || typeof entry !== 'object') return [];
+    const value = entry as Partial<Record<keyof RoomDefinition, unknown>>;
+    const anchor = value.anchor as Partial<Point> | undefined;
+    if (typeof value.id !== 'string' || !anchor || typeof anchor.x !== 'number' || typeof anchor.y !== 'number' || !Number.isFinite(anchor.x) || !Number.isFinite(anchor.y)) return [];
+    return [
+      {
+        id: value.id,
+        name: typeof value.name === 'string' ? value.name.slice(0, ROOM_NAME_MAX) : '',
+        temperatureC: isValidRoomTemperature(value.temperatureC) ? value.temperatureC : null,
+        anchor: { x: anchor.x, y: anchor.y },
+      },
+    ];
+  });
+}
+
+function hydrateSkylights(raw: unknown): Skylight[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((entry): Skylight[] => {
+    if (!entry || typeof entry !== 'object') return [];
+    const value = entry as Partial<Record<keyof Skylight, unknown>>;
+    const positive = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0;
+    if (typeof value.id !== 'string' || !positive(value.widthMm) || !positive(value.heightMm)) return [];
+    const position = value.position as Partial<Point> | undefined;
+    const placed = position && typeof position.x === 'number' && Number.isFinite(position.x) && typeof position.y === 'number' && Number.isFinite(position.y);
+    return [
+      {
+        id: value.id,
+        name: typeof value.name === 'string' ? value.name : '',
+        widthMm: value.widthMm,
+        heightMm: value.heightMm,
+        ...(isValidUw(value.uw) ? { uw: value.uw } : {}),
+        ...(placed ? { position: { x: position.x as number, y: position.y as number } } : {}),
+      },
+    ];
+  });
+}
+
+function hydrateDrawingSheet(raw: unknown): DrawingSheetSettings {
+  if (!raw || typeof raw !== 'object') return DEFAULT_DRAWING_SHEET;
+  const value = raw as Partial<Record<keyof DrawingSheetSettings, unknown>>;
+  const rawTitle = value.titleBlock && typeof value.titleBlock === 'object' ? (value.titleBlock as Record<string, unknown>) : {};
+  const titleBlock = { ...DEFAULT_DRAWING_SHEET.titleBlock };
+  for (const key of TITLE_BLOCK_KEYS) {
+    if (typeof rawTitle[key] === 'string') titleBlock[key] = rawTitle[key] as string;
+  }
+  return {
+    titleBlock,
+    paper: value.paper === 'A4' || value.paper === 'A3' ? value.paper : DEFAULT_DRAWING_SHEET.paper,
+    scale: value.scale === 'auto' || (typeof value.scale === 'number' && value.scale > 0) ? value.scale : DEFAULT_DRAWING_SHEET.scale,
+    color: typeof value.color === 'boolean' ? value.color : DEFAULT_DRAWING_SHEET.color,
+  };
+}
+
 function hydrateProfileStock(raw: unknown): Partial<Record<ProfileKey, ProfileStockChoice>> {
   if (!raw || typeof raw !== 'object') return {};
   const result: Partial<Record<ProfileKey, ProfileStockChoice>> = {};
@@ -2141,6 +2322,10 @@ export function partializeStoreState(state: StoreState): PersistedStoreState {
     profileStock: state.profileStock,
     walls: state.walls,
     openings: state.openings,
+    drawingSheet: state.drawingSheet,
+    construction: state.construction,
+    skylights: state.skylights,
+    roomDefinitions: state.roomDefinitions,
   };
 }
 
@@ -2254,6 +2439,10 @@ export function mergePersistedStoreState(
     profileStock: hydrateProfileStock(persisted.profileStock),
     walls: hydratedWalls,
     openings: hydratedOpenings,
+    drawingSheet: hydrateDrawingSheet(persisted.drawingSheet),
+    construction: hydrateConstruction(persisted.construction),
+    skylights: hydrateSkylights(persisted.skylights),
+    roomDefinitions: hydrateRoomDefinitions(persisted.roomDefinitions),
   };
   const zones = recomputeZones(merged.zones, merged.manifolds);
   const deflectors = recomputeDeflectors(merged.deflectors, merged.distributionBoxes);
@@ -2418,6 +2607,10 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   toggleCeilingGrid: () => set((state) => ({ showCeilingGrid: !state.showCeilingGrid })),
   walls: [],
   openings: [],
+  drawingSheet: DEFAULT_DRAWING_SHEET,
+  construction: DEFAULT_CONSTRUCTION,
+  skylights: [],
+  roomDefinitions: [],
   defaultColdDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotReturnDiameterMm: DEFAULT_HOT_RETURN_DIAMETER_MM,
@@ -2829,7 +3022,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
     });
   },
 
-  cancelDrawing: () => set({ drawingPoints: [], toolMode: 'select' }),
+  cancelDrawing: () => set({ drawingPoints: [], drawWallStart: null, toolMode: 'select' }),
 
   startDrawRect: (pt) => set({ drawRectStart: pt }),
 
@@ -2941,15 +3134,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
 
   applyRequiredFlow: (ids) =>
     set((state) => {
-      // The house figure is shared across *all* zones, not just the ones being applied.
-      const required = allocateRequiredHeatW(
-        state.zones.map((zone) => ({
-          areaM2: zone.areaMm2 / 1e6,
-          weight: zone.heatLossWeight,
-          targetRoomTempC: zone.targetRoomTempC,
-        })),
-        state,
-      );
+      // The demand is worked out for *all* zones (from the rooms' heat loss, or the house figure shared out), not just the ones being applied.
+      const required = zoneHeatDemand(state).requiredW;
       return {
       zones: state.zones.map((zone, index) => {
         if (ids && !ids.includes(zone.id)) return zone;
@@ -4460,29 +4646,46 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
       { x: background.x, y: background.y },
       background.mmPerPixel,
     );
-    set({ walls, openings, selectedWallId: null, selectedOpeningId: null });
+    set({ walls, openings, selectedWallIds: [], selectedOpeningId: null });
   },
 
   clearFloorPlanGeometry: () =>
-    set({ walls: [], openings: [], selectedWallId: null, selectedOpeningId: null }),
+    set({ walls: [], openings: [], selectedWallIds: [], selectedOpeningId: null }),
 
   addWall: (a, b) => {
     if (distanceMm(a, b) < MIN_WALL_LENGTH_MM) return;
     const { walls } = get();
     const id = `wall-manual-${Date.now()}-${manualWallCounter++}`;
-    set({ walls: [...walls, { id, a, b, thicknessMm: 150 }], selectedWallId: id });
+    set({ walls: [...walls, { id, a, b, thicknessMm: 150 }], selectedWallIds: [id] });
   },
 
-  deleteWall: (id) => {
-    const { walls, openings, selectedWallId } = get();
+  deleteWall: (id) => get().deleteWalls([id]),
+
+  deleteWalls: (ids) => {
+    const { walls, openings, selectedWallIds } = get();
+    const gone = new Set(ids);
     set({
-      walls: walls.filter((wall) => wall.id !== id),
-      openings: openings.filter((opening) => opening.wallId !== id),
-      selectedWallId: selectedWallId === id ? null : selectedWallId,
+      walls: walls.filter((wall) => !gone.has(wall.id)),
+      openings: openings.filter((opening) => !gone.has(opening.wallId)),
+      selectedWallIds: selectedWallIds.filter((id) => !gone.has(id)),
     });
   },
 
-  selectWall: (id) => set({ selectedWallId: id, selectedOpeningId: id ? null : get().selectedOpeningId }),
+  selectWall: (id, additive = false) => {
+    const { selectedWallIds } = get();
+    if (id === null) {
+      set({ selectedWallIds: [] });
+    } else if (additive) {
+      set({
+        selectedWallIds: selectedWallIds.includes(id) ? selectedWallIds.filter((other) => other !== id) : [...selectedWallIds, id],
+        selectedOpeningId: null,
+      });
+    } else {
+      set({ selectedWallIds: [id], selectedOpeningId: null });
+    }
+  },
+
+  selectAllWalls: () => set({ selectedWallIds: get().walls.map((wall) => wall.id), selectedOpeningId: null }),
 
   updateWallEndpoint: (id, end, pt) => {
     const { walls } = get();
@@ -4491,11 +4694,111 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
     });
   },
 
-  updateWallThickness: (id, thicknessMm) => {
+  updateWallThickness: (id, thicknessMm) => get().updateWallsThickness([id], thicknessMm),
+
+  updateWallsThickness: (ids, thicknessMm) => {
     const { walls } = get();
     if (!Number.isFinite(thicknessMm) || thicknessMm <= 0) return;
+    const chosen = new Set(ids);
     set({
-      walls: walls.map((wall) => (wall.id === id ? { ...wall, thicknessMm } : wall)),
+      walls: walls.map((wall) => (chosen.has(wall.id) ? { ...wall, thicknessMm } : wall)),
+    });
+  },
+
+  endDrawWall: () => set({ drawWallStart: null }),
+
+  updateWallsMaterial: (ids, material) => {
+    const chosen = new Set(ids);
+    const nominal = material ? MASONRY[material].thicknessMm : undefined;
+    set({
+      walls: get().walls.map((wall) =>
+        chosen.has(wall.id)
+          ? { ...wall, material: material ?? undefined, lambda: undefined, ...(nominal ? { thicknessMm: nominal } : {}) }
+          : wall,
+      ),
+    });
+  },
+
+  updateWallsLambda: (ids, lambda) => {
+    if (lambda !== undefined && !isValidLambda(lambda)) return;
+    const chosen = new Set(ids);
+    set({ walls: get().walls.map((wall) => (chosen.has(wall.id) ? { ...wall, lambda } : wall)) });
+  },
+
+  addWallInsulationLayer: (wallIds, material, thicknessMm, lambda) => {
+    if (!Number.isFinite(thicknessMm) || thicknessMm <= 0) return;
+    if (lambda !== undefined && !isValidLambda(lambda)) return;
+    const { walls } = get();
+    const chosen = new Set(wallIds);
+    set({
+      walls: walls.map((wall) => {
+        if (!chosen.has(wall.id)) return wall;
+        const layer: InsulationLayer = { id: `ins-${Date.now()}-${insulationLayerCounter++}`, material, thicknessMm, ...(lambda !== undefined ? { lambda } : {}) };
+        const side = wall.insulation?.side ?? outwardSide(wall, walls);
+        return { ...wall, insulation: { side, layers: [...(wall.insulation?.layers ?? []), layer] } };
+      }),
+    });
+  },
+
+  updateWallInsulationLayer: (wallId, layerId, patch) => {
+    if (patch.thicknessMm !== undefined && (!Number.isFinite(patch.thicknessMm) || patch.thicknessMm <= 0)) return;
+    if (patch.lambda !== undefined && !isValidLambda(patch.lambda)) return;
+    // Another material starts from its own typical λ, unless one is given along with it.
+    const change = patch.material !== undefined && !('lambda' in patch) ? { ...patch, lambda: undefined } : patch;
+    const { walls } = get();
+    set({
+      walls: walls.map((wall) =>
+        wall.id === wallId && wall.insulation
+          ? { ...wall, insulation: { ...wall.insulation, layers: wall.insulation.layers.map((layer) => (layer.id === layerId ? { ...layer, ...change } : layer)) } }
+          : wall,
+      ),
+    });
+  },
+
+  moveWallInsulationLayer: (wallId, layerId, direction) => {
+    const { walls } = get();
+    set({
+      walls: walls.map((wall) => {
+        if (wall.id !== wallId || !wall.insulation) return wall;
+        const layers = [...wall.insulation.layers];
+        const from = layers.findIndex((layer) => layer.id === layerId);
+        const to = from + direction;
+        if (from < 0 || to < 0 || to >= layers.length) return wall;
+        [layers[from], layers[to]] = [layers[to], layers[from]];
+        return { ...wall, insulation: { ...wall.insulation, layers } };
+      }),
+    });
+  },
+
+  removeWallInsulationLayer: (wallId, layerId) => {
+    const { walls } = get();
+    set({
+      walls: walls.map((wall) => {
+        if (wall.id !== wallId || !wall.insulation) return wall;
+        const layers = wall.insulation.layers.filter((layer) => layer.id !== layerId);
+        return { ...wall, insulation: layers.length > 0 ? { ...wall.insulation, layers } : undefined };
+      }),
+    });
+  },
+
+  flipWallInsulationSide: (wallIds) => {
+    const { walls } = get();
+    const chosen = new Set(wallIds);
+    set({
+      walls: walls.map((wall) =>
+        chosen.has(wall.id) && wall.insulation ? { ...wall, insulation: { ...wall.insulation, side: wall.insulation.side === 1 ? -1 : 1 } } : wall,
+      ),
+    });
+  },
+
+  clearWallInsulation: (wallIds) => {
+    const { walls } = get();
+    const chosen = new Set(wallIds);
+    set({
+      walls: walls.map((wall) => {
+        if (!chosen.has(wall.id)) return wall;
+        return { ...wall, insulation: undefined };
+      }),
     });
   },
 
@@ -4514,19 +4817,43 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
       // Chains onto the point just placed, so an outline of connected walls can be drawn
       // as one continuous click-click-click rather than re-arming the tool each segment.
       drawWallStart: pt,
-      selectedWallId: id,
+      selectedWallIds: [id],
     });
   },
 
-  addOpening: (wallId, kind) => {
+  updateConstruction: (patch) => set({ construction: applyConstructionPatch(get().construction, patch) }),
+
+  updateDrawingSheet: (patch) => {
+    const current = get().drawingSheet;
+    set({
+      drawingSheet: {
+        ...current,
+        ...patch,
+        titleBlock: { ...current.titleBlock, ...patch.titleBlock },
+      },
+    });
+  },
+
+  addOpening: (wallId, kind, positionFraction = 0.5, swingSide) => {
     const { walls, openings } = get();
     if (!walls.some((wall) => wall.id === wallId)) return;
     const id = `opening-manual-${Date.now()}-${manualOpeningCounter++}`;
-    const widthMm = kind === 'door' ? 900 : 1200;
+    const widthMm = DEFAULT_OPENING_WIDTH_MM[kind];
     set({
-      openings: [...openings, { id, kind, wallId, positionFraction: 0.5, widthMm }],
+      openings: [
+        ...openings,
+        {
+          id,
+          kind,
+          wallId,
+          positionFraction: Number.isFinite(positionFraction) ? Math.max(0, Math.min(1, positionFraction)) : 0.5,
+          widthMm,
+          // A door opens toward the side it was placed from; a window has no swing.
+          ...(kind === 'door' && swingSide ? { swingSide } : {}),
+        },
+      ],
       selectedOpeningId: id,
-      selectedWallId: null,
+      selectedWallIds: [],
     });
   },
 
@@ -4538,7 +4865,30 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
     });
   },
 
-  selectOpening: (id) => set({ selectedOpeningId: id, selectedWallId: id ? null : get().selectedWallId }),
+  selectOpening: (id) => set({ selectedOpeningId: id, selectedWallIds: id ? [] : get().selectedWallIds }),
+
+  setCheckedOpeningIds: (ids) => set({ checkedOpeningIds: ids }),
+
+  setShowRoomHeatLoss: (show) => set({ showRoomHeatLoss: show }),
+
+  updateRoomDefinition: (anchor, patch, id) => {
+    if (patch.temperatureC !== undefined && patch.temperatureC !== null && !isValidRoomTemperature(patch.temperatureC)) return;
+    if (!Number.isFinite(anchor.x) || !Number.isFinite(anchor.y)) return;
+    const clean = { ...patch, ...(patch.name !== undefined ? { name: patch.name.slice(0, ROOM_NAME_MAX) } : {}) };
+    const { roomDefinitions } = get();
+    if (id && roomDefinitions.some((definition) => definition.id === id)) {
+      set({ roomDefinitions: roomDefinitions.map((definition) => (definition.id === id ? { ...definition, ...clean } : definition)) });
+      return;
+    }
+    const created: RoomDefinition = { id: `room-${Date.now()}-${roomCounter++}`, name: '', temperatureC: null, ...clean, anchor: { x: anchor.x, y: anchor.y } };
+    set({ roomDefinitions: [...roomDefinitions, created] });
+  },
+
+  deleteRoomDefinition: (id) => set({ roomDefinitions: get().roomDefinitions.filter((definition) => definition.id !== id) }),
+
+  selectRoomAt: (point) => set({ selectedRoomPoint: point ? { x: point.x, y: point.y } : null }),
+
+  setShowRooms: (show) => set({ showRooms: show }),
 
   updateOpeningPosition: (id, positionFraction) => {
     const { openings } = get();
@@ -4559,8 +4909,63 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   updateOpeningKind: (id, kind) => {
     const { openings } = get();
     set({
-      openings: openings.map((opening) => (opening.id === id ? { ...opening, kind } : opening)),
+      // The standard height and sill differ between a door and a window, so a change of kind
+      // starts from the new kind's own; a window has no swing to keep.
+      openings: openings.map((opening) =>
+        opening.id === id && opening.kind !== kind
+          ? { ...opening, kind, heightMm: undefined, sillMm: undefined, swingSide: undefined, hinge: undefined, exterior: undefined }
+          : opening,
+      ),
     });
+  },
+
+  updateOpeningDimensions: (id, patch) => {
+    const heightOk = patch.heightMm === undefined || (Number.isFinite(patch.heightMm) && patch.heightMm > 0);
+    const sillOk = patch.sillMm === undefined || (Number.isFinite(patch.sillMm) && patch.sillMm >= 0);
+    if (!heightOk || !sillOk) return;
+    const { openings } = get();
+    set({ openings: openings.map((opening) => (opening.id === id ? { ...opening, ...patch } : opening)) });
+  },
+
+  updateOpeningsUw: (ids, uw) => {
+    if (uw !== undefined && !isValidUw(uw)) return;
+    const chosen = new Set(ids);
+    set({ openings: get().openings.map((opening) => (chosen.has(opening.id) ? { ...opening, uw } : opening)) });
+  },
+
+  updateOpeningExterior: (id, exterior) => {
+    set({ openings: get().openings.map((opening) => (opening.id === id && opening.kind === 'door' ? { ...opening, exterior } : opening)) });
+  },
+
+  addSkylight: (position) => {
+    const { skylights } = get();
+    const id = `skylight-${Date.now()}-${skylightCounter++}`;
+    set({
+      skylights: [...skylights, { id, name: `${DEFAULT_SKYLIGHT_NAME} ${skylights.length + 1}`, ...DEFAULT_SKYLIGHT_SIZE_MM, ...(position ? { position: { x: position.x, y: position.y } } : {}) }],
+    });
+  },
+
+  updateSkylight: (id, patch) => {
+    if (patch.widthMm !== undefined && !(Number.isFinite(patch.widthMm) && patch.widthMm > 0)) return;
+    if (patch.heightMm !== undefined && !(Number.isFinite(patch.heightMm) && patch.heightMm > 0)) return;
+    if (patch.position !== undefined && !(Number.isFinite(patch.position.x) && Number.isFinite(patch.position.y))) return;
+    set({ skylights: get().skylights.map((skylight) => (skylight.id === id ? { ...skylight, ...patch } : skylight)) });
+  },
+
+  deleteSkylights: (ids) => {
+    const gone = new Set(ids);
+    set({ skylights: get().skylights.filter((skylight) => !gone.has(skylight.id)) });
+  },
+
+  updateSkylightsUw: (ids, uw) => {
+    if (uw !== undefined && !isValidUw(uw)) return;
+    const chosen = new Set(ids);
+    set({ skylights: get().skylights.map((skylight) => (chosen.has(skylight.id) ? { ...skylight, uw } : skylight)) });
+  },
+
+  updateOpeningSwing: (id, patch) => {
+    const { openings } = get();
+    set({ openings: openings.map((opening) => (opening.id === id && opening.kind === 'door' ? { ...opening, ...patch } : opening)) });
   },
   };
 };

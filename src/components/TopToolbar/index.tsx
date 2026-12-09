@@ -1,6 +1,8 @@
-import { Check } from 'lucide-react';
+import { useState } from 'react';
+import { Check, DraftingCompass } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from '../../state/store';
+import ExportDrawingDialog from '../ExportDrawingDialog';
 import Toolbar from '../Toolbar';
 
 function useToolHint(): string | null {
@@ -87,6 +89,7 @@ export default function TopToolbar() {
   const ceilingZoneCount = useStore((state) => state.ceilingZones.length);
   const designMode = useStore((state) => state.designMode);
   const hint = useToolHint();
+  const [exportOpen, setExportOpen] = useState(false);
 
   return (
     <div className="top-toolbar">
@@ -134,6 +137,15 @@ export default function TopToolbar() {
           </span>
         )}
       </div>
+      <button
+        className="btn tool-btn icon-btn"
+        onClick={() => setExportOpen(true)}
+        title={t('exportDrawing.open')}
+        aria-label={t('exportDrawing.open')}
+      >
+        <DraftingCompass />
+      </button>
+      {exportOpen && <ExportDrawingDialog onClose={() => setExportOpen(false)} />}
     </div>
   );
 }

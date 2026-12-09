@@ -1,5 +1,7 @@
 import {
+    BrickWall,
     Box,
+    DoorOpen,
     Droplet,
     Flame,
     Lightbulb,
@@ -9,6 +11,7 @@ import {
     RectangleHorizontal,
     Repeat,
     Snowflake,
+    Sun,
     ToggleLeft,
     Waves,
     Wind,
@@ -59,6 +62,14 @@ const TILE_TOOL_OPTIONS: ToolOption[] = [
   { mode: 'drawTileRect', labelKey: 'toolbar.rectZone', Icon: RectangleHorizontal },
 ];
 
+const CONSTRUCTION_TOOL_OPTIONS: ToolOption[] = [
+  { mode: 'select', labelKey: 'toolbar.select', Icon: MousePointer2 },
+  { mode: 'drawWall', labelKey: 'toolbar.drawWall', Icon: BrickWall },
+  { mode: 'placeDoor', labelKey: 'toolbar.placeDoor', Icon: DoorOpen },
+  { mode: 'placeWindow', labelKey: 'toolbar.placeWindow', Icon: RectangleHorizontal },
+  { mode: 'placeSkylight', labelKey: 'toolbar.placeSkylight', Icon: Sun },
+];
+
 const CEILING_TOOL_OPTIONS: ToolOption[] = [
   { mode: 'select', labelKey: 'toolbar.select', Icon: MousePointer2 },
   { mode: 'drawCeilingZone', labelKey: 'toolbar.polygonZone', Icon: Waypoints },
@@ -81,7 +92,9 @@ export default function Toolbar() {
             ? ELECTRICAL_TOOL_OPTIONS
             : designMode === 'ceiling'
               ? CEILING_TOOL_OPTIONS
-              : TILE_TOOL_OPTIONS;
+              : designMode === 'construction'
+                ? CONSTRUCTION_TOOL_OPTIONS
+                : TILE_TOOL_OPTIONS;
 
   return (
     <div className="top-toolbar-tools" role="toolbar">
