@@ -1,3 +1,5 @@
+import { DOOR_TYPES } from '../../types';
+import type { DoorType } from '../../types';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -118,6 +120,7 @@ export default function FloorPlanExtractionCard({ background }: Props) {
   const updateOpeningKind = useStore((state) => state.updateOpeningKind);
   const updateOpeningDimensions = useStore((state) => state.updateOpeningDimensions);
   const updateOpeningSwing = useStore((state) => state.updateOpeningSwing);
+  const updateOpeningDoorType = useStore((state) => state.updateOpeningDoorType);
   const toolMode = useStore((state) => state.toolMode);
   const setToolMode = useStore((state) => state.setToolMode);
 
@@ -246,7 +249,12 @@ export default function FloorPlanExtractionCard({ background }: Props) {
       </label>
       {toolMode === 'drawWall' && (
         <p className="info" style={{ fontSize: '0.75rem' }}>
-          {t('sidePanel.floorPlanExtraction.drawWallHint')} {t(wallOrthoSnap ? 'sidePanel.floorPlanExtraction.orthoSnapHintOn' : 'sidePanel.floorPlanExtraction.orthoSnapHintOff')}
+          {t('sidePanel.floorPlanExtraction.drawWallHint')}{' '}
+          {t(
+            wallOrthoSnap
+              ? 'sidePanel.floorPlanExtraction.orthoSnapHintOn'
+              : 'sidePanel.floorPlanExtraction.orthoSnapHintOff',
+          )}
         </p>
       )}
 
@@ -579,30 +587,66 @@ export default function FloorPlanExtractionCard({ background }: Props) {
             />
             <span>mm</span>
           </div>
-          {selectedOpening.kind === 'door' && openingWall && (
+          {selectedOpening.kind === 'door' && (
+            <div className="setting-row">
+              <label>{t('sidePanel.floorPlanExtraction.doorType')}</label>
+              <select
+                value={selectedOpening.doorType ?? 'swing'}
+                onChange={(event) => updateOpeningDoorType(selectedOpening.id, event.target.value as DoorType)}
+              >
+                {DOOR_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {t(`sidePanel.floorPlanExtraction.doorTypes.${type}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {selectedOpening.kind === 'door' && selectedOpening.doorType === 'opening' && (
+            <p className="info" style={{ fontSize: '0.75rem' }}>
+              {t('sidePanel.floorPlanExtraction.portalNote')}
+            </p>
+          )}
+          {selectedOpening.kind === 'door' && openingWall && selectedOpening.doorType !== 'opening' && (
             <>
+              {
+                <div className="setting-row">
+                  <label>
+                    {t(
+                      selectedOpening.doorType === 'sliding'
+                        ? 'sidePanel.floorPlanExtraction.slidesOnSide'
+                        : selectedOpening.doorType === 'pocket'
+                          ? 'sidePanel.floorPlanExtraction.pocketViewedFrom'
+                          : 'sidePanel.floorPlanExtraction.doorOpens',
+                    )}
+                  </label>
+                  <select
+                    value={swingTowards(openingWall, walls, doorSwing(selectedOpening).side)}
+                    onChange={(event) =>
+                      updateOpeningSwing(selectedOpening.id, {
+                        swingSide: swingSideFor(openingWall, walls, event.target.value as 'inside' | 'outside'),
+                        // Keep the hinge on the same hand, as seen from the new side.
+                        hinge: hingeFor(
+                          openingWall,
+                          swingSideFor(openingWall, walls, event.target.value as 'inside' | 'outside'),
+                          hingeSeenFrom(openingWall, doorSwing(selectedOpening)),
+                        ),
+                      })
+                    }
+                  >
+                    <option value="inside">{t('sidePanel.floorPlanExtraction.opensInside')}</option>
+                    <option value="outside">{t('sidePanel.floorPlanExtraction.opensOutside')}</option>
+                  </select>
+                </div>
+              }
               <div className="setting-row">
-                <label>{t('sidePanel.floorPlanExtraction.doorOpens')}</label>
-                <select
-                  value={swingTowards(openingWall, walls, doorSwing(selectedOpening).side)}
-                  onChange={(event) =>
-                    updateOpeningSwing(selectedOpening.id, {
-                      swingSide: swingSideFor(openingWall, walls, event.target.value as 'inside' | 'outside'),
-                      // Keep the hinge on the same hand, as seen from the new side.
-                      hinge: hingeFor(
-                        openingWall,
-                        swingSideFor(openingWall, walls, event.target.value as 'inside' | 'outside'),
-                        hingeSeenFrom(openingWall, doorSwing(selectedOpening)),
-                      ),
-                    })
-                  }
-                >
-                  <option value="inside">{t('sidePanel.floorPlanExtraction.opensInside')}</option>
-                  <option value="outside">{t('sidePanel.floorPlanExtraction.opensOutside')}</option>
-                </select>
-              </div>
-              <div className="setting-row">
-                <label>{t('sidePanel.floorPlanExtraction.doorHinge')}</label>
+                <label>
+                  {t(
+                    selectedOpening.doorType === 'sliding' || selectedOpening.doorType === 'pocket'
+                      ? 'sidePanel.floorPlanExtraction.slidesToward'
+                      : 'sidePanel.floorPlanExtraction.doorHinge',
+                  )}
+                </label>
                 <select
                   value={hingeSeenFrom(openingWall, doorSwing(selectedOpening))}
                   onChange={(event) =>
@@ -620,7 +664,13 @@ export default function FloorPlanExtractionCard({ background }: Props) {
                 </select>
               </div>
               <p className="info" style={{ fontSize: '0.75rem' }}>
-                {t('sidePanel.floorPlanExtraction.hingeNote')}
+                {t(
+                  selectedOpening.doorType === 'pocket'
+                    ? 'sidePanel.floorPlanExtraction.pocketNote'
+                    : selectedOpening.doorType === 'sliding'
+                      ? 'sidePanel.floorPlanExtraction.slidingNote'
+                      : 'sidePanel.floorPlanExtraction.hingeNote',
+                )}
               </p>
             </>
           )}

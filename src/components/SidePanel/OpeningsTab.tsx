@@ -67,7 +67,7 @@ export default function OpeningsTab() {
     .filter((opening) => opening.kind === 'door')
     .map((opening, index) => ({
       id: opening.id,
-      label: `${t('openingsTab.door')} ${index + 1}`,
+      label: `${t('openingsTab.door')} ${index + 1}${opening.doorType && opening.doorType !== 'swing' ? ` · ${t(`sidePanel.floorPlanExtraction.doorTypes.${opening.doorType}`)}` : ''}`,
       widthMm: opening.widthMm,
       heightMm: openingHeightMm(opening),
       uw: opening.uw,

@@ -353,6 +353,10 @@ export type OpeningKind = 'door' | 'window';
  * wall (0 at `a`, 1 at `b`) the opening's centre sits, which stays correct however long
  * the wall is instead of drifting when it's resized.
  */
+/** How a door opens: a hinged leaf, a leaf sliding along a wall face, one sliding into a pocket in the wall, or no door at all (a portal). */
+export const DOOR_TYPES = ['swing', 'sliding', 'pocket', 'opening'] as const;
+export type DoorType = (typeof DOOR_TYPES)[number];
+
 export interface Opening {
   id: string;
   kind: OpeningKind;
@@ -366,8 +370,10 @@ export interface Opening {
   sillMm?: number;
   /** Doors: the face the leaf swings toward, as the sign of the wall's normal (a→b turned a quarter turn); defaults to +1. */
   swingSide?: 1 | -1;
-  /** Doors: which end of the opening the hinge is at, `'a'` being the wall's start; defaults to `'a'`. */
+  /** Doors: which end of the opening the hinge is at, `'a'` being the wall's start; defaults to `'a'`. A sliding or pocket door slides open toward this end. */
   hinge?: 'a' | 'b';
+  /** Doors: how it opens; defaults to `'swing'`. A sliding door runs on the `swingSide` face. */
+  doorType?: DoorType;
   /** Thermal transmittance of the whole window or door, Uw in W/(m²·K). */
   uw?: number;
   /** Doors: whether it is an outside door. Unset, it is worked out from whether its wall is on the building's outline. */

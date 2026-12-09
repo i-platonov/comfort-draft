@@ -200,7 +200,20 @@
       "wallMaterialNote": "Obvyklé hodnoty dané řady; použijte λ z technického listu výrobce. Volba tvárnice dané šířky nastaví i tloušťku zdi.",
       "orthoSnap": "Přichytávat stěny na 90°",
       "orthoSnapHintOn": "Podržením Shift nakreslíte stěnu v libovolném úhlu.",
-      "orthoSnapHintOff": "Podržením Shift přichytíte stěnu na 90°."
+      "orthoSnapHintOff": "Podržením Shift přichytíte stěnu na 90°.",
+      "doorType": "Typ dveří",
+      "doorTypes": {
+        "swing": "Otočné",
+        "sliding": "Posuvné (po stěně)",
+        "pocket": "Posuvné do pouzdra (do stěny)",
+        "opening": "Otvor bez dveří (portál)"
+      },
+      "slidesOnSide": "Pojíždí na straně",
+      "slidesToward": "Otevírají se posunem",
+      "slidingNote": "Vlevo a vpravo při pohledu ze strany, po které dveře pojíždějí.",
+      "pocketNote": "Vlevo a vpravo při pohledu ze zvolené strany. Stěna vedle otvoru musí být dost silná a dlouhá pro stavební pouzdro.",
+      "portalNote": "Otvor bez dveří: zobrazí se jako mezera ve stěně. Nepočítá se jako venkovní dveře, pokud jej tak neoznačíte v záložce Otvory.",
+      "pocketViewedFrom": "Při pohledu z"
     },
     "calibration": {
       "title": "Kalibrace měřítka",
