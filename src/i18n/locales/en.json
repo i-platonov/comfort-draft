@@ -25,7 +25,8 @@
     "ceiling": "Ceiling",
     "ceilingMaterials": "Shopping list",
     "walls": "Walls",
-    "building": "Building"
+    "building": "Building",
+    "openings": "Openings"
   },
   "toolbar": {
     "select": "Select",
@@ -162,7 +163,9 @@
       "quantities": {
         "title": "Wall quantities",
         "walls": "Walls, openings deducted",
-        "note": "Taken at a wall height of {{height}} m (the tallest room ceiling, at least 2.6 m); doors count as 2.1 m and windows as 1.2 m high. Insulation area is the face it covers, volume is that times the layer thickness."
+        "note": "Taken at the wall height set on the Building tab ({{height}} m); each opening is taken out at its own height. Insulation area is the face it covers, volume is that times the layer thickness.",
+        "plinth": "of which plinth (sokl)",
+        "abovePlinth": "Wall above the plinth"
       },
       "openingHeight": "Height",
       "openingSill": "Raised from floor",
@@ -733,5 +736,34 @@
     "orientation": "Orientation",
     "northOffset": "North offset",
     "northNote": "The angle, clockwise from the top of the drawing, to plan north. The north arrow on exported sheets turns by it."
+  },
+  "openingsTab": {
+    "window": "Window",
+    "door": "Door",
+    "none": {
+      "windows": "No windows yet. Add them from the Walls tab.",
+      "doors": "No outside doors.",
+      "skylights": "No roof windows yet."
+    },
+    "meanUw": "mean Uw",
+    "selectAll": "Select all",
+    "windows": "Windows",
+    "outsideDoors": "Outside doors",
+    "allDoors": "All doors",
+    "doorsNote": "Doors on the building's outer walls are outside doors. Tick Outside to change that for a door.",
+    "show": "Show on the plan",
+    "outside": "Outside",
+    "roofWindows": "Roof windows",
+    "name": "Name",
+    "addRoofWindow": "Add roof window",
+    "deleteRoofWindow": "Delete roof window",
+    "width": "width",
+    "height": "height",
+    "summary_one": "{{count}} item",
+    "summary_other": "{{count}} items",
+    "withoutUw_one": "{{count}} without Uw",
+    "withoutUw_other": "{{count}} without Uw",
+    "applyToSelected_one": "Apply to {{count}} selected",
+    "applyToSelected_other": "Apply to {{count}} selected"
   }
 }

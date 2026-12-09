@@ -25,7 +25,8 @@
     "ceiling": "Podhled",
     "ceilingMaterials": "Nákupní seznam",
     "walls": "Zdi",
-    "building": "Budova"
+    "building": "Budova",
+    "openings": "Otvory"
   },
   "toolbar": {
     "select": "Vybrat",
@@ -171,7 +172,9 @@
       "quantities": {
         "title": "Výměry stěn",
         "walls": "Stěny, po odečtení otvorů",
-        "note": "Počítáno při výšce stěn {{height}} m (nejvyšší strop místnosti, nejméně 2,6 m); dveře se počítají jako 2,1 m a okna jako 1,2 m vysoké. Plocha izolace je plocha, kterou kryje, objem je její součin s tloušťkou vrstvy."
+        "note": "Počítáno při výšce stěn nastavené na záložce Budova ({{height}} m); každý otvor se odečítá ve své výšce. Plocha izolace je plocha, kterou kryje, objem je její součin s tloušťkou vrstvy.",
+        "plinth": "z toho sokl",
+        "abovePlinth": "Stěna nad soklem"
       },
       "openingHeight": "Výška",
       "openingSill": "Výška od podlahy",
@@ -759,5 +762,37 @@
     "orientation": "Orientace",
     "northOffset": "Odklon severu",
     "northNote": "Úhel po směru hodinových ručiček od horního okraje výkresu k severu. O tento úhel se otočí severka na exportovaných výkresech."
+  },
+  "openingsTab": {
+    "window": "Okno",
+    "door": "Dveře",
+    "none": {
+      "windows": "Zatím žádná okna. Přidejte je na záložce Zdi.",
+      "doors": "Žádné vstupní dveře.",
+      "skylights": "Zatím žádná střešní okna."
+    },
+    "meanUw": "průměrné Uw",
+    "selectAll": "Vybrat vše",
+    "windows": "Okna",
+    "outsideDoors": "Venkovní dveře",
+    "allDoors": "Všechny dveře",
+    "doorsNote": "Dveře ve vnějších stěnách budovy jsou venkovní. Zaškrtnutím Venkovní to u dveří změníte.",
+    "show": "Ukázat v plánu",
+    "outside": "Venkovní",
+    "roofWindows": "Střešní okna",
+    "name": "Název",
+    "addRoofWindow": "Přidat střešní okno",
+    "deleteRoofWindow": "Smazat střešní okno",
+    "width": "šířka",
+    "height": "výška",
+    "summary_one": "{{count}} položka",
+    "summary_few": "{{count}} položky",
+    "summary_other": "{{count}} položek",
+    "withoutUw_one": "{{count}} bez Uw",
+    "withoutUw_few": "{{count}} bez Uw",
+    "withoutUw_other": "{{count}} bez Uw",
+    "applyToSelected_one": "Použít na {{count}} vybrané",
+    "applyToSelected_few": "Použít na {{count}} vybrané",
+    "applyToSelected_other": "Použít na {{count}} vybraných"
   }
 }

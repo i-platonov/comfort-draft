@@ -25,7 +25,8 @@
     "ceiling": "Decke",
     "ceilingMaterials": "Einkaufsliste",
     "walls": "Wände",
-    "building": "Gebäude"
+    "building": "Gebäude",
+    "openings": "Öffnungen"
   },
   "toolbar": {
     "select": "Auswählen",
@@ -162,7 +163,9 @@
       "quantities": {
         "title": "Wandmengen",
         "walls": "Wände, abzüglich Öffnungen",
-        "note": "Bei einer Wandhöhe von {{height}} m (höchste Raumdecke, mindestens 2,6 m); Türen zählen mit 2,1 m, Fenster mit 1,2 m Höhe. Die Dämmfläche ist die bedeckte Fläche, das Volumen ist sie mal die Schichtdicke."
+        "note": "Bei der auf dem Reiter Gebäude eingestellten Wandhöhe ({{height}} m); jede Öffnung wird mit ihrer eigenen Höhe abgezogen. Die Dämmfläche ist die bedeckte Fläche, das Volumen ist sie mal die Schichtdicke.",
+        "plinth": "davon Sockel",
+        "abovePlinth": "Wand über dem Sockel"
       },
       "openingHeight": "Höhe",
       "openingSill": "Brüstungshöhe",
@@ -733,5 +736,34 @@
     "orientation": "Ausrichtung",
     "northOffset": "Nordabweichung",
     "northNote": "Der Winkel im Uhrzeigersinn von der Oberkante der Zeichnung bis Plannorden. Der Nordpfeil auf exportierten Plänen dreht sich um ihn."
+  },
+  "openingsTab": {
+    "window": "Fenster",
+    "door": "Tür",
+    "none": {
+      "windows": "Noch keine Fenster. Fügen Sie sie im Reiter Wände hinzu.",
+      "doors": "Keine Außentüren.",
+      "skylights": "Noch keine Dachfenster."
+    },
+    "meanUw": "mittleres Uw",
+    "selectAll": "Alle auswählen",
+    "windows": "Fenster",
+    "outsideDoors": "Außentüren",
+    "allDoors": "Alle Türen",
+    "doorsNote": "Türen in den Außenwänden des Gebäudes sind Außentüren. Mit „Außen“ ändern Sie das für eine Tür.",
+    "show": "Im Plan zeigen",
+    "outside": "Außen",
+    "roofWindows": "Dachfenster",
+    "name": "Name",
+    "addRoofWindow": "Dachfenster hinzufügen",
+    "deleteRoofWindow": "Dachfenster löschen",
+    "width": "Breite",
+    "height": "Höhe",
+    "summary_one": "{{count}} Eintrag",
+    "summary_other": "{{count}} Einträge",
+    "withoutUw_one": "{{count}} ohne Uw",
+    "withoutUw_other": "{{count}} ohne Uw",
+    "applyToSelected_one": "Auf {{count}} Ausgewählte anwenden",
+    "applyToSelected_other": "Auf {{count}} Ausgewählte anwenden"
   }
 }

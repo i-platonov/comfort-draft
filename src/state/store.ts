@@ -12,6 +12,7 @@ import {
   DrawingSheetSettings,
   InsulationLayer,
   InsulationMaterial,
+  Skylight,
   DuctRoutingState,
   ElectricalCircuit,
   ElectricalDevice,
@@ -727,6 +728,17 @@ interface StoreState {
   updateOpeningDimensions: (id: string, patch: Partial<Pick<Opening, 'heightMm' | 'sillMm'>>) => void;
   /** Set which face a door opens to and/or which end it is hinged at. */
   updateOpeningSwing: (id: string, patch: Partial<Pick<Opening, 'swingSide' | 'hinge'>>) => void;
+  /** Set the Uw of every opening listed (windows and doors alike); `undefined` clears it. A value that makes no sense is ignored. */
+  updateOpeningsUw: (ids: string[], uw: number | undefined) => void;
+  /** Mark a door as outside or inside; `undefined` goes back to working it out from its wall. */
+  updateOpeningExterior: (id: string, exterior: boolean | undefined) => void;
+
+  /** Windows in the roof. */
+  skylights: Skylight[];
+  addSkylight: () => void;
+  updateSkylight: (id: string, patch: Partial<Pick<Skylight, 'name' | 'widthMm' | 'heightMm'>>) => void;
+  deleteSkylights: (ids: string[]) => void;
+  updateSkylightsUw: (ids: string[], uw: number | undefined) => void;
 }
 
 export type PersistedZone = Pick<
@@ -822,6 +834,7 @@ export interface PersistedStoreState {
   drawingSheet?: DrawingSheetSettings;
   /** Optional: projects saved before the construction workspace have none, and get the defaults. */
   construction?: ConstructionSettings;
+  skylights?: Skylight[];
 }
 
 export type CeilingZonePatch = Partial<Omit<CeilingZone, 'id' | 'polygon'>>;
@@ -842,6 +855,7 @@ let tileZoneCounter = 1;
 let ceilingZoneCounter = 1;
 let manualWallCounter = 1;
 let insulationLayerCounter = 1;
+let skylightCounter = 1;
 
 let manualOpeningCounter = 1;
 /** Minimum wall length, mm — below this a hand-drawn click-pair is treated as a misclick, not a wall. */
@@ -1882,6 +1896,26 @@ export const DEFAULT_DRAWING_SHEET: DrawingSheetSettings = {
   color: false,
 };
 
+/** A roof window's size when it is added: a common 78 × 118 cm. */
+const DEFAULT_SKYLIGHT_SIZE_MM = { widthMm: 780, heightMm: 1180 } as const;
+const DEFAULT_SKYLIGHT_NAME = 'Roof window';
+
+/** A Uw that can be stored: a positive number up to 10 W/(m²·K). */
+export function isValidUw(uw: unknown): uw is number {
+  return typeof uw === 'number' && Number.isFinite(uw) && uw > 0 && uw <= 10;
+}
+
+function hydrateSkylights(raw: unknown): Skylight[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((entry): Skylight[] => {
+    if (!entry || typeof entry !== 'object') return [];
+    const value = entry as Partial<Record<keyof Skylight, unknown>>;
+    const positive = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0;
+    if (typeof value.id !== 'string' || !positive(value.widthMm) || !positive(value.heightMm)) return [];
+    return [{ id: value.id, name: typeof value.name === 'string' ? value.name : '', widthMm: value.widthMm, heightMm: value.heightMm, ...(isValidUw(value.uw) ? { uw: value.uw } : {}) }];
+  });
+}
+
 function hydrateDrawingSheet(raw: unknown): DrawingSheetSettings {
   if (!raw || typeof raw !== 'object') return DEFAULT_DRAWING_SHEET;
   const value = raw as Partial<Record<keyof DrawingSheetSettings, unknown>>;
@@ -2217,6 +2251,7 @@ export function partializeStoreState(state: StoreState): PersistedStoreState {
     openings: state.openings,
     drawingSheet: state.drawingSheet,
     construction: state.construction,
+    skylights: state.skylights,
   };
 }
 
@@ -2332,6 +2367,7 @@ export function mergePersistedStoreState(
     openings: hydratedOpenings,
     drawingSheet: hydrateDrawingSheet(persisted.drawingSheet),
     construction: hydrateConstruction(persisted.construction),
+    skylights: hydrateSkylights(persisted.skylights),
   };
   const zones = recomputeZones(merged.zones, merged.manifolds);
   const deflectors = recomputeDeflectors(merged.deflectors, merged.distributionBoxes);
@@ -2498,6 +2534,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   openings: [],
   drawingSheet: DEFAULT_DRAWING_SHEET,
   construction: DEFAULT_CONSTRUCTION,
+  skylights: [],
   defaultColdDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotReturnDiameterMm: DEFAULT_HOT_RETURN_DIAMETER_MM,
@@ -4751,7 +4788,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
       // starts from the new kind's own; a window has no swing to keep.
       openings: openings.map((opening) =>
         opening.id === id && opening.kind !== kind
-          ? { ...opening, kind, heightMm: undefined, sillMm: undefined, swingSide: undefined, hinge: undefined }
+          ? { ...opening, kind, heightMm: undefined, sillMm: undefined, swingSide: undefined, hinge: undefined, exterior: undefined }
           : opening,
       ),
     });
@@ -4763,6 +4800,39 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
     if (!heightOk || !sillOk) return;
     const { openings } = get();
     set({ openings: openings.map((opening) => (opening.id === id ? { ...opening, ...patch } : opening)) });
+  },
+
+  updateOpeningsUw: (ids, uw) => {
+    if (uw !== undefined && !isValidUw(uw)) return;
+    const chosen = new Set(ids);
+    set({ openings: get().openings.map((opening) => (chosen.has(opening.id) ? { ...opening, uw } : opening)) });
+  },
+
+  updateOpeningExterior: (id, exterior) => {
+    set({ openings: get().openings.map((opening) => (opening.id === id && opening.kind === 'door' ? { ...opening, exterior } : opening)) });
+  },
+
+  addSkylight: () => {
+    const { skylights } = get();
+    const id = `skylight-${Date.now()}-${skylightCounter++}`;
+    set({ skylights: [...skylights, { id, name: `${DEFAULT_SKYLIGHT_NAME} ${skylights.length + 1}`, ...DEFAULT_SKYLIGHT_SIZE_MM }] });
+  },
+
+  updateSkylight: (id, patch) => {
+    if (patch.widthMm !== undefined && !(Number.isFinite(patch.widthMm) && patch.widthMm > 0)) return;
+    if (patch.heightMm !== undefined && !(Number.isFinite(patch.heightMm) && patch.heightMm > 0)) return;
+    set({ skylights: get().skylights.map((skylight) => (skylight.id === id ? { ...skylight, ...patch } : skylight)) });
+  },
+
+  deleteSkylights: (ids) => {
+    const gone = new Set(ids);
+    set({ skylights: get().skylights.filter((skylight) => !gone.has(skylight.id)) });
+  },
+
+  updateSkylightsUw: (ids, uw) => {
+    if (uw !== undefined && !isValidUw(uw)) return;
+    const chosen = new Set(ids);
+    set({ skylights: get().skylights.map((skylight) => (chosen.has(skylight.id) ? { ...skylight, uw } : skylight)) });
   },
 
   updateOpeningSwing: (id, patch) => {

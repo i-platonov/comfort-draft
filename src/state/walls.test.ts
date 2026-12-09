@@ -204,3 +204,85 @@ describe('opening settings', () => {
     expect(reloaded.getState().openings[0]).toMatchObject({ swingSide: -1, hinge: 'b', heightMm: 2200 });
   });
 });
+
+describe('Uw, outside doors and roof windows', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  function storeWithOpenings() {
+    const store = storeWithWalls();
+    const wallId = store.getState().walls[0].id;
+    store.getState().addOpening(wallId, 'window');
+    store.getState().addOpening(wallId, 'window');
+    store.getState().addOpening(wallId, 'door');
+    return { store, ids: store.getState().openings.map((opening) => opening.id) };
+  }
+
+  it('sets the Uw of several openings at once and no others', () => {
+    const { store, ids } = storeWithOpenings();
+    store.getState().updateOpeningsUw([ids[0], ids[2]], 0.9);
+    expect(store.getState().openings.map((opening) => opening.uw)).toEqual([0.9, undefined, 0.9]);
+    store.getState().updateOpeningsUw([ids[0]], undefined);
+    expect(store.getState().openings[0].uw).toBeUndefined();
+  });
+
+  it('refuses a Uw that makes no sense', () => {
+    const { store, ids } = storeWithOpenings();
+    store.getState().updateOpeningsUw(ids, 1.1);
+    for (const bad of [0, -1, Number.NaN, 11, Number.POSITIVE_INFINITY]) store.getState().updateOpeningsUw(ids, bad);
+    expect(store.getState().openings.map((opening) => opening.uw)).toEqual([1.1, 1.1, 1.1]);
+  });
+
+  it('marks a door outside or inside, and ignores a window', () => {
+    const { store, ids } = storeWithOpenings();
+    store.getState().updateOpeningExterior(ids[2], false);
+    store.getState().updateOpeningExterior(ids[0], true);
+    expect(store.getState().openings.map((opening) => opening.exterior)).toEqual([undefined, undefined, false]);
+    store.getState().updateOpeningExterior(ids[2], undefined);
+    expect(store.getState().openings[2].exterior).toBeUndefined();
+  });
+
+  it('adds roof windows with a standard size and a name each, edits and deletes them', () => {
+    const store = createUfhStore();
+    store.getState().addSkylight();
+    store.getState().addSkylight();
+    const [a, b] = store.getState().skylights;
+    expect([a.widthMm, a.heightMm]).toEqual([780, 1180]);
+    expect(a.name).not.toBe(b.name);
+    store.getState().updateSkylight(a.id, { widthMm: 1140, heightMm: 1400, name: 'Loft' });
+    store.getState().updateSkylight(a.id, { widthMm: 0 });
+    store.getState().updateSkylight(a.id, { heightMm: -3 });
+    expect(store.getState().skylights[0]).toMatchObject({ widthMm: 1140, heightMm: 1400, name: 'Loft' });
+    store.getState().deleteSkylights([a.id]);
+    expect(store.getState().skylights.map((s) => s.id)).toEqual([b.id]);
+  });
+
+  it('sets the Uw of several roof windows at once', () => {
+    const store = createUfhStore();
+    store.getState().addSkylight();
+    store.getState().addSkylight();
+    store.getState().addSkylight();
+    const ids = store.getState().skylights.map((s) => s.id);
+    store.getState().updateSkylightsUw([ids[0], ids[2]], 1.2);
+    expect(store.getState().skylights.map((s) => s.uw)).toEqual([1.2, undefined, 1.2]);
+    store.getState().updateSkylightsUw(ids, 99);
+    expect(store.getState().skylights.map((s) => s.uw)).toEqual([1.2, undefined, 1.2]);
+  });
+
+  it('are saved with the project, and a bad saved roof window is dropped on load', async () => {
+    const { store, ids } = storeWithOpenings();
+    store.getState().updateOpeningsUw([ids[0]], 0.95);
+    store.getState().addSkylight();
+    store.getState().updateSkylightsUw([store.getState().skylights[0].id], 1.3);
+    const reloaded = createUfhStore();
+    await reloaded.persist.rehydrate();
+    expect(reloaded.getState().openings[0].uw).toBe(0.95);
+    expect(reloaded.getState().skylights[0]).toMatchObject({ widthMm: 780, uw: 1.3 });
+    window.localStorage.setItem(
+      'ufh-designer-store',
+      JSON.stringify({ state: { skylights: [{ id: 'ok', name: 'A', widthMm: 800, heightMm: 900, uw: -1 }, { id: 'bad', widthMm: 0, heightMm: 5 }, 'junk'] }, version: 0 }),
+    );
+    const damaged = createUfhStore();
+    await damaged.persist.rehydrate();
+    expect(damaged.getState().skylights).toEqual([{ id: 'ok', name: 'A', widthMm: 800, heightMm: 900 }]);
+  });
+});

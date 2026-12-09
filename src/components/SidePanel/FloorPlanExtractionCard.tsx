@@ -79,7 +79,10 @@ export default function FloorPlanExtractionCard({ background }: Props) {
   const openings = useStore((state) => state.openings);
   const wallHeight = useStore((state) => state.construction.wallHeightMm);
   const soklHeight = useStore((state) => state.construction.soklHeightMm);
-  const quantities = useMemo(() => wallQuantities(walls, openings, wallHeight, soklHeight), [walls, openings, wallHeight, soklHeight]);
+  const quantities = useMemo(
+    () => wallQuantities(walls, openings, wallHeight, soklHeight),
+    [walls, openings, wallHeight, soklHeight],
+  );
   const number = (value: number) =>
     new Intl.NumberFormat(i18n.resolvedLanguage ?? 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
       value,
@@ -234,6 +237,18 @@ export default function FloorPlanExtractionCard({ background }: Props) {
             <label>{t('sidePanel.floorPlanExtraction.quantities.walls')}</label>
             <span>{number(quantities.wallAreaM2)} m²</span>
           </div>
+          {quantities.plinthAreaM2 > 0 && (
+            <>
+              <div className="setting-row">
+                <label>{t('sidePanel.floorPlanExtraction.quantities.plinth')}</label>
+                <span>{number(quantities.plinthAreaM2)} m²</span>
+              </div>
+              <div className="setting-row">
+                <label>{t('sidePanel.floorPlanExtraction.quantities.abovePlinth')}</label>
+                <span>{number(quantities.wallAreaM2 - quantities.plinthAreaM2)} m²</span>
+              </div>
+            </>
+          )}
           {quantities.insulation.map((row) => (
             <div className="setting-row" key={`${row.material}-${row.thicknessMm}`}>
               <label>

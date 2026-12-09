@@ -135,8 +135,10 @@ input {
 }
 
 .side-panel-tab {
-  flex: 1;
-  padding: 10px 8px;
+  /* Tabs share the width equally and shrink their padding, so four fit as well as three. */
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 4px;
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
