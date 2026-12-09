@@ -11,7 +11,8 @@
     "plumbing": "Sanitär",
     "electrical": "Elektro",
     "tiles": "Fliesen",
-    "ceiling": "Decke"
+    "ceiling": "Decke",
+    "construction": "Konstruktion"
   },
   "tabs": {
     "setup": "Einrichtung",
@@ -23,7 +24,8 @@
     "tiles": "Fliesen",
     "ceiling": "Decke",
     "ceilingMaterials": "Einkaufsliste",
-    "walls": "Wände"
+    "walls": "Wände",
+    "building": "Gebäude"
   },
   "toolbar": {
     "select": "Auswählen",
@@ -44,7 +46,8 @@
     "addLight": "Leuchte hinzufügen",
     "addSwitch": "Schalter hinzufügen",
     "addSocket": "Steckdose hinzufügen",
-    "addMainUnit": "Verteilungstafel hinzufügen"
+    "addMainUnit": "Verteilungstafel hinzufügen",
+    "drawWall": "Wand zeichnen"
   },
   "toolHints": {
     "drawZone": "Klicken, um Punkte hinzuzufügen. Doppelklick oder Enter zum Schließen.",
@@ -669,7 +672,9 @@
       "legend": {
         "wall": "Mauerwerkswand",
         "cut": "Mauerwerk, geschnitten",
-        "slab": "Bodenplatte {{thickness}} mm"
+        "slab": "Bodenplatte {{thickness}} mm",
+        "plinth": "Sockel {{height}} mm",
+        "floorInsulation": "Bodendämmung: {{material}} {{thickness}} mm"
       }
     }
   },
@@ -709,5 +714,24 @@
     "greyEps": "Graues EPS (Graphit)",
     "stoneWool": "Steinwolle",
     "glassWool": "Glaswolle"
+  },
+  "building": {
+    "heights": "Höhen",
+    "wallHeight": "Wandhöhe",
+    "soklHeight": "Sockelhöhe",
+    "soklNote": "Der Sockel ist der untere Teil der Wände am Fuß des Gebäudes. Er wird in der 3D-Ansicht als eigenes Band gezeigt und in den Wandmengen getrennt gezählt.",
+    "floor": "Boden",
+    "insulation": "Dämmung",
+    "none": "Keine",
+    "thickness": "Dicke",
+    "floorArea": "Bodenfläche",
+    "notEnclosed": "Die Wände umschließen keinen Raum, daher ist dies die Fläche innerhalb ihres Umrisses.",
+    "volume": "Dämmvolumen",
+    "ceiling": "Decke",
+    "ceilingAreaAuto": "Wie die Bodenfläche",
+    "ceilingArea": "Deckenfläche",
+    "orientation": "Ausrichtung",
+    "northOffset": "Nordabweichung",
+    "northNote": "Der Winkel im Uhrzeigersinn von der Oberkante der Zeichnung bis Plannorden. Der Nordpfeil auf exportierten Plänen dreht sich um ihn."
   }
 }

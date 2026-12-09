@@ -251,6 +251,7 @@ export function buildHeatingPlan(ctx: DrawContext, source: DrawingSource): PlanS
     legend: legend.items,
     schedules,
     scheduleWidthMm: 140,
+    northOffsetDeg: source.construction.northOffsetDeg,
     viewTitle: t('drawing.heating.viewTitle'),
     title: t('drawing.heating.title'),
     subtitle: t('drawing.heating.subtitle'),

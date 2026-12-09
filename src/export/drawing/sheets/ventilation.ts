@@ -229,6 +229,7 @@ export function buildVentilationPlan(ctx: DrawContext, source: DrawingSource): P
     legend: legend.items,
     schedules,
     scheduleWidthMm: 130,
+    northOffsetDeg: source.construction.northOffsetDeg,
     viewTitle: t('drawing.ventilation.viewTitle'),
     title: t('drawing.ventilation.title'),
     subtitle: t('drawing.ventilation.subtitle'),

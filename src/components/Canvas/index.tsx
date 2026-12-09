@@ -814,6 +814,7 @@ export default function Canvas() {
           walls={walls}
           openings={openings}
           selectedWallIds={selectedWallIds}
+          interactive={designMode === 'construction'}
           selectedOpeningId={selectedOpeningId}
           pxPerMm={pxPerMm}
         />

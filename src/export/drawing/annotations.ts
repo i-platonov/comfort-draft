@@ -179,18 +179,33 @@ export function breakLine(ctx: DrawContext, a: Point, b: Point): string {
 
 export const NORTH_ARROW_SIZE_MM = 12;
 
-/** North arrow: a circle with a half-filled arrow pointing up the sheet and the north letter over it. */
-export function northArrow(ctx: DrawContext, centre: Point): string {
+/**
+ * North arrow: a circle with a half-filled arrow and the north letter beyond its tip. With no
+ * rotation it points up the sheet; `rotationDeg` turns it clockwise, for a plan whose north is
+ * not at the top of the drawing. The letter stays upright.
+ */
+export function northArrow(ctx: DrawContext, centre: Point, rotationDeg = 0): string {
   const r = ctx.p(NORTH_ARROW_SIZE_MM / 2 - 1.5);
-  const tip = { x: centre.x, y: centre.y - r };
-  const tail = { x: centre.x, y: centre.y + r };
+  const angle = (rotationDeg * Math.PI) / 180;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  // A point `across` to the right of and `along` above the centre in the arrow's own frame, turned into the sheet's.
+  const at = (across: number, along: number): Point => ({
+    x: centre.x + across * cos + along * sin,
+    y: centre.y + across * sin - along * cos,
+  });
   const halfWidth = r * 0.38;
-  const waist = { x: centre.x, y: centre.y + r * 0.45 };
+  const tip = at(0, r);
+  const waist = at(0, -r * 0.45);
+  const tailRight = at(halfWidth, -r);
+  const tailLeft = at(-halfWidth, -r);
   const letter = ctx.t('drawing.northLetter');
+  // The letter's middle sits just beyond the tip, along the arrow.
+  const beyond = at(0, r + ctx.p(0.8) + ctx.p(0.9));
   return (
     circle(centre, r, { role: 'thin' }) +
-    polygon([tip, { x: centre.x + halfWidth, y: tail.y }, waist], { role: 'thin', fill: 'paper' }) +
-    polygon([tip, waist, { x: centre.x - halfWidth, y: tail.y }], { role: 'thin', fill: 'ink' }) +
-    text(ctx, letter, { x: centre.x, y: tip.y - ctx.p(0.8) }, { size: 'label', kind: 'label', anchor: 'middle', bold: true, group: 'north' })
+    polygon([tip, tailRight, waist], { role: 'thin', fill: 'paper' }) +
+    polygon([tip, waist, tailLeft], { role: 'thin', fill: 'ink' }) +
+    text(ctx, letter, { x: beyond.x, y: baselineForMiddle(ctx, 'label', beyond.y) }, { size: 'label', kind: 'label', anchor: 'middle', bold: true, group: 'north' })
   );
 }

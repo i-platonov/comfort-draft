@@ -57,6 +57,14 @@ function device(id: string, name: string, kind: string, position: { x: number; y
 }
 
 export const SAMPLE_PROJECT = {
+  // The building around the sample's rooms: a plinth, insulated floor and ceiling, and a plan whose north is 25° off the top.
+  construction: {
+    wallHeightMm: 2600,
+    soklHeightMm: 300,
+    floorInsulation: { material: 'greyEps', thicknessMm: 100 },
+    ceiling: { areaSqM: null, insulation: { material: 'glassWool', thicknessMm: 250 } },
+    northOffsetDeg: 25,
+  },
   schemaVersion: 8,
   supplyTempC: 35,
   returnTempC: 30,

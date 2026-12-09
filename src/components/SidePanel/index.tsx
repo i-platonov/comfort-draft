@@ -24,6 +24,7 @@ import {
     Wrench,
     Zap,
     BrickWall,
+    Building2,
 } from 'lucide-react';
 import { parseDxfEntities, placeDxfInDrawing } from '../../geometry/dxfHelpers';
 import { zonePipeLengthM } from '../../geometry/quantities';
@@ -40,6 +41,7 @@ import { COMMON_PIPE_OUTER_DIAMETERS_MM, PIPE_WALL_MM } from '../../geometry/hea
 import { COMMON_DUCT_DIAMETERS_MM } from '../../geometry/ductRouting';
 import { COMMON_DRAIN_PIPE_DIAMETERS_MM, COMMON_SUPPLY_PIPE_DIAMETERS_MM } from '../../geometry/plumbingRouting';
 import ZoneCard from './ZoneCard';
+import BuildingTab from './BuildingTab';
 import FloorPlanExtractionCard from './FloorPlanExtractionCard';
 import ManifoldCard from './ManifoldCard';
 import LanguageSelector from './LanguageSelector';
@@ -120,13 +122,13 @@ export default function SidePanel() {
     const [importError, setImportError] = useState<string | null>(null);
     const [projectError, setProjectError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<
-        'setup' | 'walls' | 'zones' | 'heat' | 'vent' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling' | 'ceilingMaterials'
+        'setup' | 'walls' | 'building' | 'zones' | 'heat' | 'vent' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling' | 'ceilingMaterials'
     >('setup');
 
     // The tab bar's own options depend on which workspace is active (see below) — jump back
     // to Setup on a switch rather than leaving the panel on a tab that no longer has a button.
     useEffect(() => {
-        setActiveTab('setup');
+        setActiveTab(designMode === 'construction' ? 'walls' : 'setup');
     }, [designMode]);
 
     // Selecting a deflector on the canvas should bring its card on screen — which first
@@ -156,8 +158,8 @@ export default function SidePanel() {
 
     // Selecting a wall or an opening on the canvas shows its settings, which live on the Walls tab.
     useEffect(() => {
-        if (hasWallSelection) setActiveTab('walls');
-    }, [hasWallSelection]);
+        if (hasWallSelection && designMode === 'construction') setActiveTab('walls');
+    }, [hasWallSelection, designMode]);
 
     // Same reasoning, for a ceiling zone selected on the canvas.
     useEffect(() => {
@@ -336,6 +338,12 @@ export default function SidePanel() {
                 >
                     <Layers /> {t('designMode.ceiling')}
                 </button>
+                <button
+                    className={`design-mode-btn ${designMode === 'construction' ? 'active' : ''}`}
+                    onClick={() => setDesignMode('construction')}
+                >
+                    <BrickWall /> {t('designMode.construction')}
+                </button>
             </div>
 
             <div className="side-panel-tabs">
@@ -344,12 +352,6 @@ export default function SidePanel() {
                     onClick={() => setActiveTab('setup')}
                 >
                     <Settings /> {t('tabs.setup')}
-                </button>
-                <button
-                    className={`side-panel-tab ${activeTab === 'walls' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('walls')}
-                >
-                    <BrickWall /> {t('tabs.walls')} {wallCount > 0 && <><br/><span className="zone-count">{wallCount}</span></>}
                 </button>
                 {designMode === 'heating' && (
                     <>
@@ -423,9 +425,27 @@ export default function SidePanel() {
                         </button>
                     </>
                 )}
+                {designMode === 'construction' && (
+                    <>
+                        <button
+                            className={`side-panel-tab ${activeTab === 'walls' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('walls')}
+                        >
+                            <BrickWall /> {t('tabs.walls')} {wallCount > 0 && <><br/><span className="zone-count">{wallCount}</span></>}
+                        </button>
+                        <button
+                            className={`side-panel-tab ${activeTab === 'building' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('building')}
+                        >
+                            <Building2 /> {t('tabs.building')}
+                        </button>
+                    </>
+                )}
             </div>
 
-            {activeTab === 'walls' && (
+            {activeTab === 'building' && designMode === 'construction' && <BuildingTab />}
+
+            {activeTab === 'walls' && designMode === 'construction' && (
                 <div className="side-panel-tab-content">
                     <FloorPlanExtractionCard background={background} />
                 </div>

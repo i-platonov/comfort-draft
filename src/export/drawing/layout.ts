@@ -52,6 +52,8 @@ export interface PlanSheet {
   scheduleWidthMm: number;
   /** Draw the north arrow beside the view title; true unless the view has no single north (default true). */
   northArrow?: boolean;
+  /** How far the north arrow is turned clockwise from pointing up the sheet, degrees. */
+  northOffsetDeg?: number;
   viewTitle: string;
   title: string;
   subtitle: string;
@@ -333,7 +335,7 @@ export function composePlanSheet(plan: PlanSheet, options: SheetOptions, t: Tran
     text(ctx, plan.viewTitle, { x: titleX, y: titleY }, { size: 'heading', kind: 'label', bold: true, group: 'view-title' }) +
     line({ x: titleX, y: titleY + ctx.p(1.2) }, { x: titleX + titleWidth, y: titleY + ctx.p(1.2) }, { role: 'outline' }) +
     text(ctx, scaleLabel, { x: titleX, y: titleY + ctx.p(1.2) + ctx.fontSize('label') * 1.4 }, { size: 'label', kind: 'value', group: 'view-scale' }) +
-    (plan.northArrow === false ? '' : northArrow(ctx, arrowCentre));
+    (plan.northArrow === false ? '' : northArrow(ctx, arrowCentre, plan.northOffsetDeg ?? 0));
 
   const tables = arrangement.blocks.map((block, index) => renderTable(ctx, at(block.at), block.spec, `table-${index}`).svg).join('');
   const titleBlock = renderTitleBlock(ctx, arrangement.titleBlockSpecs, at({ x: frameMm.x + frameMm.w, y: frameMm.y + frameMm.h })).svg;

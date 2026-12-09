@@ -434,6 +434,7 @@ export function buildElectricalPlan(
     legend: legend.items,
     schedules,
     scheduleWidthMm: 140,
+    northOffsetDeg: source.construction.northOffsetDeg,
     viewTitle: t("drawing.electrical.viewTitle"),
     title: t("drawing.electrical.title"),
     subtitle: t("drawing.electrical.subtitle"),

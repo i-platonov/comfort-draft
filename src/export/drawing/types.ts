@@ -1,5 +1,6 @@
 import type {
   Background,
+  ConstructionSettings,
   ElectricalCircuit,
   ElectricalDevice,
   Manifold,
@@ -51,6 +52,8 @@ export interface DrawingSource {
    * none have been drawn; it is ignored once there are walls.
    */
   background?: Background | null;
+  /** Wall height, plinth, floor and ceiling insulation, north. */
+  construction: ConstructionSettings;
 }
 
 export const EMPTY_TITLE_BLOCK: TitleBlockFields = {

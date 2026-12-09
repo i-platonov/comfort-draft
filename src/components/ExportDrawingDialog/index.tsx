@@ -61,6 +61,7 @@ export default function ExportDrawingDialog({ onClose }: { onClose: () => void }
       electricalDevices: state.electricalDevices,
       electricalCircuits: state.electricalCircuits,
       background: state.background,
+      construction: state.construction,
     })),
   );
   const drawingSheet = useStore((state) => state.drawingSheet);

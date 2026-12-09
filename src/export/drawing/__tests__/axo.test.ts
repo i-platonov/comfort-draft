@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { snapshotSvg } from './snapshotSvg';
 import type { Opening, Wall } from '../../../types';
-import { cutaway, floorSlab, insulationBoxes, isoPoint, isometric, renderAxoSvg, sortBoxes, wallBoxes } from '../axo';
+import { cutaway, floorInsulationBox, floorSlab, insulationBoxes, isoPoint, isometric, renderAxoSvg, sortBoxes, splitAtHeight, wallBoxes } from '../axo';
 import type { AxoBox } from '../axo';
 import { loadSampleProject } from '../fixtures/sampleProject';
 import { perspectiveCamera } from '../perspective';
@@ -203,6 +203,42 @@ describe('insulation boxes', () => {
     const bare: Wall = { ...wall, id: 'bare', insulation: undefined };
     const slanted: Wall = { ...wall, id: 's', a: { x: 0, y: 0 }, b: { x: 1000, y: 700 } };
     expect(insulationBoxes([bare, slanted], [], { wallHeightMm: 2600 })).toEqual([]);
+  });
+});
+
+describe('plinth and floor insulation', () => {
+  const tall = box('wall', 0, 0, 0, 4000, 200, 2600);
+
+  it('splits a box at the plinth height into a hatched lower part and the wall above it', () => {
+    const [lower, upper] = splitAtHeight([tall], 300, 'concrete');
+    expect(lower).toMatchObject({ id: 'wall:plinth', z: 0, h: 300, material: 'concrete', hatched: true });
+    expect(upper).toMatchObject({ id: 'wall', z: 300, h: 2300, material: 'masonry' });
+    expect(lower.w).toBe(4000);
+    // Together they fill the original box.
+    expect(lower.h + upper.h).toBe(tall.h);
+  });
+
+  it('recolours a box that is entirely in the plinth and leaves one entirely above it alone', () => {
+    const sill = box('sill', 0, 0, 0, 900, 200, 200);
+    const lintel = box('lintel', 0, 0, 2100, 900, 200, 500);
+    expect(splitAtHeight([sill], 300, 'concrete')).toEqual([{ ...sill, id: 'sill:plinth', material: 'concrete', hatched: true }]);
+    expect(splitAtHeight([lintel], 300, 'concrete')).toEqual([lintel]);
+  });
+
+  it('keeps a box that straddles nothing whole when the plinth is exactly its height', () => {
+    expect(splitAtHeight([tall], 2600, 'concrete')).toHaveLength(1);
+    expect(splitAtHeight([tall], 0, 'concrete')).toEqual([tall]);
+  });
+
+  it('puts the floor insulation between the slab and the floor, over the same footprint', () => {
+    const slab = floorSlab([tall], 200, 'concrete', 100);
+    const insulation = floorInsulationBox([tall], 100, 'greyEps');
+    expect(slab).toMatchObject({ z: -300, h: 200, w: 4000, d: 200 });
+    expect(insulation).toMatchObject({ id: 'floor-insulation', z: -100, h: 100, w: 4000, d: 200, material: 'greyEps', hatched: 'sides' });
+    // The slab's top meets the insulation's underside, which meets the floor.
+    expect(slab!.z + slab!.h).toBe(insulation!.z);
+    expect(insulation!.z + insulation!.h).toBe(0);
+    expect(floorInsulationBox([], 100, 'eps')).toBeNull();
   });
 });
 

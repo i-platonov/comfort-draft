@@ -11,7 +11,8 @@
     "plumbing": "Plumbing",
     "electrical": "Electrical",
     "tiles": "Tiles",
-    "ceiling": "Ceiling"
+    "ceiling": "Ceiling",
+    "construction": "Construction"
   },
   "tabs": {
     "setup": "Setup",
@@ -23,7 +24,8 @@
     "tiles": "Tiles",
     "ceiling": "Ceiling",
     "ceilingMaterials": "Shopping list",
-    "walls": "Walls"
+    "walls": "Walls",
+    "building": "Building"
   },
   "toolbar": {
     "select": "Select",
@@ -44,7 +46,8 @@
     "addLight": "Add Light",
     "addSwitch": "Add Switch",
     "addSocket": "Add Socket",
-    "addMainUnit": "Add Distribution Board"
+    "addMainUnit": "Add Distribution Board",
+    "drawWall": "Draw wall"
   },
   "toolHints": {
     "drawZone": "Click to add points. Double-click or Enter to close.",
@@ -669,7 +672,9 @@
       "legend": {
         "wall": "Masonry wall",
         "cut": "Masonry, cut",
-        "slab": "Floor slab {{thickness}} mm"
+        "slab": "Floor slab {{thickness}} mm",
+        "plinth": "Plinth (sokl) {{height}} mm",
+        "floorInsulation": "Floor insulation: {{material}} {{thickness}} mm"
       }
     }
   },
@@ -709,5 +714,24 @@
     "greyEps": "Grey EPS (graphite)",
     "stoneWool": "Stone wool",
     "glassWool": "Glass wool"
+  },
+  "building": {
+    "heights": "Heights",
+    "wallHeight": "Wall height",
+    "soklHeight": "Plinth (sokl) height",
+    "soklNote": "The plinth is the lower part of the walls at the foot of the building. It is shown as a separate band in the 3D view and counted separately in the wall quantities.",
+    "floor": "Floor",
+    "insulation": "Insulation",
+    "none": "None",
+    "thickness": "Thickness",
+    "floorArea": "Floor area",
+    "notEnclosed": "The walls enclose no room, so this is the area inside their outline.",
+    "volume": "Insulation volume",
+    "ceiling": "Ceiling",
+    "ceilingAreaAuto": "Same as the floor area",
+    "ceilingArea": "Ceiling area",
+    "orientation": "Orientation",
+    "northOffset": "North offset",
+    "northNote": "The angle, clockwise from the top of the drawing, to plan north. The north arrow on exported sheets turns by it."
   }
 }

@@ -69,8 +69,8 @@ export interface AxoBox {
   material: Material;
   /** The box was sliced by a cutaway: its top is a section, drawn hatched with a heavy outline. */
   cut?: boolean;
-  /** Hatch every visible face with the material's pattern, so materials the monochrome tones can't tell apart (insulation) still read. */
-  hatched?: boolean;
+  /** Hatch the visible faces with the material's pattern, so materials the monochrome tones can't tell apart (insulation) still read; `'sides'` leaves the top plain. */
+  hatched?: boolean | 'sides';
 }
 
 function low(box: AxoBox, axis: Axis): number {
@@ -350,14 +350,46 @@ export function insulationBoxes(walls: readonly Wall[], openings: readonly Openi
   return boxes.map((box) => ({ ...box, hatched: true }));
 }
 
-/** A slab under the whole building: the bounds of the given boxes, `thicknessMm` thick, below z = 0. */
-export function floorSlab(boxes: readonly AxoBox[], thicknessMm: number, material: Material = 'concrete'): AxoBox | null {
+/** The footprint of the given boxes in plan, or null for none. */
+function boxesFootprint(boxes: readonly AxoBox[]): { x: number; y: number; w: number; d: number } | null {
   if (boxes.length === 0) return null;
   const x0 = Math.min(...boxes.map((box) => box.x));
   const y0 = Math.min(...boxes.map((box) => box.y));
   const x1 = Math.max(...boxes.map((box) => box.x + box.w));
   const y1 = Math.max(...boxes.map((box) => box.y + box.d));
-  return { id: 'slab', x: x0, y: y0, z: -thicknessMm, w: x1 - x0, d: y1 - y0, h: thicknessMm, material };
+  return { x: x0, y: y0, w: x1 - x0, d: y1 - y0 };
+}
+
+/** A slab under the whole building: the bounds of the given boxes, `thicknessMm` thick, its top `topZ` below z = 0. */
+export function floorSlab(boxes: readonly AxoBox[], thicknessMm: number, material: Material = 'concrete', topZ = 0): AxoBox | null {
+  const footprint = boxesFootprint(boxes);
+  return footprint ? { id: 'slab', ...footprint, z: -topZ - thicknessMm, h: thicknessMm, material } : null;
+}
+
+/** Floor insulation: a board `thicknessMm` thick over the same footprint, between the slab and z = 0, hatched so its material reads. */
+export function floorInsulationBox(boxes: readonly AxoBox[], thicknessMm: number, hatch: Material): AxoBox | null {
+  const footprint = boxesFootprint(boxes);
+  return footprint ? { id: 'floor-insulation', ...footprint, z: -thicknessMm, h: thicknessMm, material: hatch, hatched: 'sides' } : null;
+}
+
+/**
+ * Split boxes at height `z`: the part below takes the `below` material (and is hatched), the
+ * part above is unchanged. A box entirely on one side is just recoloured or left alone.
+ */
+export function splitAtHeight(boxes: readonly AxoBox[], z: number, below: Material): AxoBox[] {
+  const out: AxoBox[] = [];
+  for (const box of boxes) {
+    const top = box.z + box.h;
+    if (z <= box.z) {
+      out.push(box);
+    } else if (z >= top) {
+      out.push({ ...box, id: `${box.id}:plinth`, material: below, hatched: true });
+    } else {
+      out.push({ ...box, id: `${box.id}:plinth`, h: z - box.z, material: below, hatched: true });
+      out.push({ ...box, z, h: top - z });
+    }
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -406,7 +438,7 @@ export function renderBoxes(boxes: readonly AxoBox[], view: Projection, scale: n
       const points = face.points.map((point) => view.project(point));
       const isCutTop = box.cut === true && face.axis === 'z' && face.sign === 1;
       parts.push(polygon(points, { role: isCutTop ? 'cut' : 'outline', fill: faceFill(box.material, face.axis) }));
-      if (isCutTop || box.hatched) parts.push(hatchRegion([points], box.material, scale));
+      if (isCutTop || box.hatched === true || (box.hatched === 'sides' && face.axis !== 'z')) parts.push(hatchRegion([points], box.material, scale));
     }
     out.push(el('g', { 'data-id': box.id }, parts));
   }

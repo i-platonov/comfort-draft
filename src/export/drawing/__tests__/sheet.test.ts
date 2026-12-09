@@ -175,6 +175,18 @@ describe('axonometric sheet', () => {
     expect(sheet.svg).not.toContain('data-id');
   });
 
+  it('draws the plinth and the floor insulation, and lists them', () => {
+    const svg = renderDrawingSheet(source, { ...axo, cutaway: false }, sampleTranslator('en')).svg;
+    expect(svg).toContain('Plinth (sokl) 300 mm');
+    expect(svg).toContain('Floor insulation: Grey EPS (graphite) 100 mm');
+    expect(svg).toContain('data-id="floor-insulation"');
+    expect(svg).toContain('data-id="w-top:run0:plinth"');
+    const bare = { ...source, construction: { ...source.construction, soklHeightMm: 0, floorInsulation: null } };
+    const without = renderDrawingSheet(bare, { ...axo, cutaway: false }, sampleTranslator('en')).svg;
+    expect(without).not.toContain('Plinth');
+    expect(without).not.toContain('floor-insulation');
+  });
+
   it('matches the snapshot (isometric cutaway, monochrome, Czech, A3)', async () => {
     await expect(snapshotSvg(renderDrawingSheet(source, axo, sampleTranslator('cs')).svg)).toMatchFileSnapshot('./__snapshots__/axonometric-a3-cs.svg');
   });
@@ -258,5 +270,35 @@ describe('wall insulation on the plan sheets', () => {
     const svg = renderDrawingSheet(layered, { ...base, locale: 'en' }, sampleTranslator('en')).svg;
     expect(svg.indexOf('>EPS 100 mm<')).toBeGreaterThan(-1);
     expect(svg.indexOf('>EPS 100 mm<')).toBeLessThan(svg.indexOf('>Stone wool 40 mm<'));
+  });
+});
+
+describe('north arrow', () => {
+  const source = loadSampleProject();
+  const arrow = (svg: string) => /<g id="view-title">(.*?)<\/g>/s.exec(svg)?.[1] ?? '';
+
+  it('turns the arrow by the north offset', () => {
+    const up = arrow(renderDrawingSheet({ ...source, construction: { ...source.construction, northOffsetDeg: 0 } }, base, sampleTranslator('en')).svg);
+    const turned = arrow(renderDrawingSheet({ ...source, construction: { ...source.construction, northOffsetDeg: 90 } }, base, sampleTranslator('en')).svg);
+    expect(up).toContain('<polygon');
+    expect(turned).not.toEqual(up);
+    // Pointing east, the arrow's tip is level with its centre: the circle and the tip share a y.
+    const circle = /<circle cx="([-\d.]+)" cy="([-\d.]+)"/.exec(turned)!;
+    const tipY = /<polygon points="[-\d.]+,([-\d.]+) /.exec(turned)!;
+    expect(Number(tipY[1])).toBeCloseTo(Number(circle[2]), 1);
+  });
+
+  it('draws the same arrow for a north offset of zero and one full turn', () => {
+    const at = (deg: number) => arrow(renderDrawingSheet({ ...source, construction: { ...source.construction, northOffsetDeg: deg } }, base, sampleTranslator('en')).svg);
+    expect(at(360 % 360)).toEqual(at(0));
+  });
+
+  it('keeps the letter inside the frame at every angle', () => {
+    for (const deg of [0, 45, 90, 135, 180, 225, 270, 315]) {
+      for (const paper of ['A3', 'A4'] as const) {
+        const sheet = renderDrawingSheet({ ...source, construction: { ...source.construction, northOffsetDeg: deg } }, { ...base, paper }, sampleTranslator('en'));
+        expect({ deg, paper, issues: sheet.issues }).toEqual({ deg, paper, issues: [] });
+      }
+    }
   });
 });

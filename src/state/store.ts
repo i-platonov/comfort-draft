@@ -8,6 +8,7 @@ import {
   CeilingZone,
   CwProfileSize,
   DesignMode,
+  ConstructionSettings,
   DrawingSheetSettings,
   InsulationLayer,
   InsulationMaterial,
@@ -46,6 +47,8 @@ import {
 } from '../types';
 import { convertExtractedFloorPlan, type RawExtractedFloorPlan } from '../geometry/floorPlanExtraction';
 import { outwardSide } from '../geometry/wallInsulation';
+import { DEFAULT_CONSTRUCTION, applyConstructionPatch, hydrateConstruction } from './construction';
+import type { ConstructionPatch } from './construction';
 import { generateSerpentine, getSpiralStubs } from '../geometry/spiral';
 import { distanceMm, pathLengthMm } from '../geometry/length';
 import { polygonArea } from '../geometry/offset';
@@ -707,6 +710,10 @@ interface StoreState {
   /** Add a door or window to the middle of an existing wall — the manual counterpart of an extracted opening. */
   addOpening: (wallId: string, kind: OpeningKind) => void;
 
+  /** The building's own parameters: wall height, plinth, floor and ceiling insulation, north. */
+  construction: ConstructionSettings;
+  updateConstruction: (patch: ConstructionPatch) => void;
+
   /** Title block and last-used options of the drawing-sheet export. */
   drawingSheet: DrawingSheetSettings;
   updateDrawingSheet: (patch: DrawingSheetPatch) => void;
@@ -813,6 +820,8 @@ export interface PersistedStoreState {
   openings: Opening[];
   /** Optional: projects saved before drawing export have none, and get the defaults. */
   drawingSheet?: DrawingSheetSettings;
+  /** Optional: projects saved before the construction workspace have none, and get the defaults. */
+  construction?: ConstructionSettings;
 }
 
 export type CeilingZonePatch = Partial<Omit<CeilingZone, 'id' | 'polygon'>>;
@@ -2207,6 +2216,7 @@ export function partializeStoreState(state: StoreState): PersistedStoreState {
     walls: state.walls,
     openings: state.openings,
     drawingSheet: state.drawingSheet,
+    construction: state.construction,
   };
 }
 
@@ -2321,6 +2331,7 @@ export function mergePersistedStoreState(
     walls: hydratedWalls,
     openings: hydratedOpenings,
     drawingSheet: hydrateDrawingSheet(persisted.drawingSheet),
+    construction: hydrateConstruction(persisted.construction),
   };
   const zones = recomputeZones(merged.zones, merged.manifolds);
   const deflectors = recomputeDeflectors(merged.deflectors, merged.distributionBoxes);
@@ -2486,6 +2497,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   walls: [],
   openings: [],
   drawingSheet: DEFAULT_DRAWING_SHEET,
+  construction: DEFAULT_CONSTRUCTION,
   defaultColdDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotReturnDiameterMm: DEFAULT_HOT_RETURN_DIAMETER_MM,
@@ -4680,6 +4692,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
       selectedWallIds: [id],
     });
   },
+
+  updateConstruction: (patch) => set({ construction: applyConstructionPatch(get().construction, patch) }),
 
   updateDrawingSheet: (patch) => {
     const current = get().drawingSheet;

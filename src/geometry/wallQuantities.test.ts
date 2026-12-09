@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { insulationBoxes } from '../export/drawing/axo';
 import type { InsulationMaterial, Opening, Wall } from '../types';
 import { loadSampleProject } from '../export/drawing/fixtures/sampleProject';
-import { DEFAULT_WALL_HEIGHT_MM, wallHeightMm, wallQuantities } from './wallQuantities';
+import { wallQuantities } from './wallQuantities';
 
 const wall = (id: string, layers: Array<[InsulationMaterial, number]> = [], a = { x: 0, y: 0 }, b = { x: 4000, y: 0 }): Wall => ({
   id,
@@ -14,14 +14,6 @@ const wall = (id: string, layers: Array<[InsulationMaterial, number]> = [], a = 
 const window: Opening = { id: 'win', kind: 'window', wallId: 'w', positionFraction: 0.5, widthMm: 1000 };
 const door: Opening = { id: 'door', kind: 'door', wallId: 'w', positionFraction: 0.15, widthMm: 900 };
 
-describe('wall height', () => {
-  it('is the tallest ceiling, never under the default', () => {
-    expect(wallHeightMm([])).toBe(DEFAULT_WALL_HEIGHT_MM);
-    expect(wallHeightMm([{ ceilingHeightMm: 2400 }])).toBe(DEFAULT_WALL_HEIGHT_MM);
-    expect(wallHeightMm([{ ceilingHeightMm: 2400 }, { ceilingHeightMm: 3100 }])).toBe(3100);
-  });
-});
-
 describe('wall quantities', () => {
   it('takes doors and windows out of the wall area', () => {
     const q = wallQuantities([wall('w')], [window, door], 2600);
@@ -29,6 +21,18 @@ describe('wall quantities', () => {
     expect(q.openingAreaM2).toBeCloseTo(1 * 1.2 + 0.9 * 2.1, 9);
     expect(q.wallAreaM2).toBeCloseTo(4 * 2.6 - 3.09, 9);
     expect(q.insulation).toEqual([]);
+  });
+
+  it('splits off the plinth, less what openings take out of it', () => {
+    // A 4 m wall with a 300 mm plinth: 1.2 m² of it, the door (900 wide, from the floor) taking out 0.27 m².
+    const q = wallQuantities([wall('w')], [door], 2600, 300);
+    expect(q.plinthAreaM2).toBeCloseTo(4 * 0.3 - 0.9 * 0.3, 9);
+    // A window raised above the plinth takes nothing out of it; one that starts lower takes the part below the top.
+    expect(wallQuantities([wall('w')], [window], 2600, 300).plinthAreaM2).toBeCloseTo(4 * 0.3, 9);
+    expect(wallQuantities([wall('w')], [{ ...window, sillMm: 100 }], 2600, 300).plinthAreaM2).toBeCloseTo(4 * 0.3 - 1 * 0.2, 9);
+    // No plinth, or one taller than the wall, is kept sensible.
+    expect(wallQuantities([wall('w')], [], 2600).plinthAreaM2).toBe(0);
+    expect(wallQuantities([wall('w')], [], 2600, 9000).plinthAreaM2).toBeCloseTo(4 * 2.6, 9);
   });
 
   it('takes each opening\'s own height out', () => {

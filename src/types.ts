@@ -238,7 +238,7 @@ export type ToolMode =
   | 'editCeilingZoneBoundary';
 
 /** Which workspace is active: which system's geometry is shown and can be edited. */
-export type DesignMode = 'heating' | 'ventilation' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling';
+export type DesignMode = 'heating' | 'ventilation' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling' | 'construction';
 
 /**
  * In-progress manual leader routing session for a single zone. The user draws
@@ -342,6 +342,48 @@ export interface Opening {
   swingSide?: 1 | -1;
   /** Doors: which end of the opening the hinge is at, `'a'` being the wall's start; defaults to `'a'`. */
   hinge?: 'a' | 'b';
+  /** Thermal transmittance of the whole window or door, Uw in W/(m²·K). */
+  uw?: number;
+  /** Doors: whether it is an outside door. Unset, it is worked out from whether its wall is on the building's outline. */
+  exterior?: boolean;
+}
+
+/** A window in the roof — no position, as the model has no roof geometry. */
+export interface Skylight {
+  id: string;
+  name: string;
+  widthMm: number;
+  heightMm: number;
+  /** Thermal transmittance, Uw in W/(m²·K). */
+  uw?: number;
+}
+
+/** Floor insulation is EPS or graphite EPS. */
+export const FLOOR_INSULATION_MATERIALS = ['eps', 'greyEps'] as const;
+export type FloorInsulationMaterial = (typeof FLOOR_INSULATION_MATERIALS)[number];
+
+/** One layer of board insulation over a whole surface: a floor or a ceiling. */
+export interface InsulationBoard<M extends InsulationMaterial = InsulationMaterial> {
+  material: M;
+  thicknessMm: number;
+}
+
+/** The building's own parameters, apart from its walls: heights, floor and ceiling build-up, orientation. */
+export interface ConstructionSettings {
+  /** Floor to ceiling height of the walls, mm. */
+  wallHeightMm: number;
+  /** Height of the plinth (sokl) at the foot of the walls, mm; 0 for none. */
+  soklHeightMm: number;
+  /** Insulation under the floor, or null for none. */
+  floorInsulation: InsulationBoard<FloorInsulationMaterial> | null;
+  ceiling: {
+    /** Area of the ceiling, m²; null takes the floor area. */
+    areaSqM: number | null;
+    /** Insulation on the ceiling, or null for none. */
+    insulation: InsulationBoard | null;
+  };
+  /** Which way plan north lies: degrees clockwise from the top of the drawing, 0 to under 360. */
+  northOffsetDeg: number;
 }
 
 /** Discriminated union for the background floor-plan layer */

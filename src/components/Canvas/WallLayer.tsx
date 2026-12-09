@@ -19,6 +19,8 @@ interface Props {
   openings: Opening[];
   selectedWallIds: string[];
   selectedOpeningId: string | null;
+  /** Whether walls can be selected and edited: only in the construction workspace, elsewhere they are background. */
+  interactive: boolean;
   /** Screen pixels per millimetre — handles are sized in screen terms, not drawing ones. */
   pxPerMm: number;
 }
@@ -156,7 +158,7 @@ function symbolPoints(part: OpeningSymbolPart): number[] {
  * window lines in the openings. Clicking and dragging work on invisible hit shapes laid
  * over that drawing.
  */
-function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, pxPerMm }: Props) {
+function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, interactive, pxPerMm }: Props) {
   const selectWall = useStore((state) => state.selectWall);
   const selectOpening = useStore((state) => state.selectOpening);
   const updateWallEndpoint = useStore((state) => state.updateWallEndpoint);
@@ -180,7 +182,7 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, pxPerM
   const hatchScale = 1 / (HATCH_TILE_SCALE * pxPerMm);
 
   return (
-    <Layer>
+    <Layer listening={interactive}>
       {strips.map((strip, index) => (
         <Line
           key={`${strip.layerId}-${index}`}
@@ -231,7 +233,7 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, pxPerM
       {walls.map((wall) => {
         const isSelected = selectedWallIds.includes(wall.id);
         // Handles only for a lone selected wall: with several selected there is nothing to drag.
-        const showHandles = isSelected && selectedWallIds.length === 1;
+        const showHandles = interactive && isSelected && selectedWallIds.length === 1;
         const a = dragPreview && dragPreview.wallId === wall.id ? dragPreview.a : wall.a;
         const b = dragPreview && dragPreview.wallId === wall.id ? dragPreview.b : wall.b;
 

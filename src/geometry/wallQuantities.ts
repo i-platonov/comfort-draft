@@ -5,16 +5,9 @@ import { insulationStrips, openingSpans } from './wallInsulation';
 
 /**
  * What the walls and their insulation come to, for ordering. The model stores walls in plan
- * only, so the height is an input (the tallest room's ceiling height, see `wallHeightMm`), and
- * each opening's own height (or the standard one for its kind) is taken out.
+ * only, so the wall height (and the plinth height) are inputs, and each opening's own height
+ * (or the standard one for its kind) is taken out.
  */
-
-export const DEFAULT_WALL_HEIGHT_MM = 2600;
-
-/** Wall height for a design: the tallest room's ceiling, but never under the default. */
-export function wallHeightMm(rooms: ReadonlyArray<{ ceilingHeightMm: number }>): number {
-  return Math.max(DEFAULT_WALL_HEIGHT_MM, ...rooms.map((room) => room.ceilingHeightMm));
-}
 
 /** How tall an opening is, mm, within a wall of the given height. */
 function openingHeightWithin(opening: Opening, wallHeight: number): number {
@@ -34,6 +27,8 @@ export interface InsulationQuantity {
 export interface WallQuantities {
   /** Wall face area along the centrelines, openings taken out, m². */
   wallAreaM2: number;
+  /** The part of that below the top of the plinth (sokl), m²; the rest is the wall above it. */
+  plinthAreaM2: number;
   /** What doors and windows take out of that, m². */
   openingAreaM2: number;
   /** One entry per material and thickness, in the order EPS, grey EPS, stone wool, glass wool, thinnest first. */
@@ -53,14 +48,21 @@ function polygonAreaMm2(points: ReadonlyArray<{ x: number; y: number }>): number
 const M2_PER_MM2 = 1e-6;
 const M3_PER_MM3 = 1e-9;
 
-export function wallQuantities(walls: readonly Wall[], openings: readonly Opening[], heightMm: number): WallQuantities {
+export function wallQuantities(walls: readonly Wall[], openings: readonly Opening[], heightMm: number, soklHeightMm = 0): WallQuantities {
+  const plinthMm = Math.min(Math.max(soklHeightMm, 0), heightMm);
   const byId = new Map(walls.map((wall) => [wall.id, wall]));
   let wallAreaMm2 = 0;
   let openingAreaMm2 = 0;
+  let plinthAreaMm2 = 0;
   for (const wall of walls) {
-    wallAreaMm2 += Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y) * heightMm;
+    const length = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y);
+    wallAreaMm2 += length * heightMm;
+    plinthAreaMm2 += length * plinthMm;
     for (const span of openingSpans(wall, openings)) {
       openingAreaMm2 += (span.to - span.from) * openingHeightWithin(span.opening, heightMm);
+      // The part of the opening below the top of the plinth takes its share out of the plinth.
+      const [bottom, top] = openingExtentMm(span.opening, heightMm);
+      plinthAreaMm2 -= (span.to - span.from) * Math.max(0, Math.min(top, plinthMm) - bottom);
     }
   }
 
@@ -90,6 +92,7 @@ export function wallQuantities(walls: readonly Wall[], openings: readonly Openin
   const order = (material: InsulationMaterial) => INSULATION_MATERIALS.indexOf(material);
   return {
     wallAreaM2: (wallAreaMm2 - openingAreaMm2) * M2_PER_MM2,
+    plinthAreaM2: plinthAreaMm2 * M2_PER_MM2,
     openingAreaM2: openingAreaMm2 * M2_PER_MM2,
     insulation: [...groups.values()].sort((a, b) => order(a.material) - order(b.material) || a.thicknessMm - b.thicknessMm),
   };

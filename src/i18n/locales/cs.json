@@ -11,7 +11,8 @@
     "plumbing": "Sanitární",
     "electrical": "Elektro",
     "tiles": "Dlažba",
-    "ceiling": "Podhled"
+    "ceiling": "Podhled",
+    "construction": "Konstrukce"
   },
   "tabs": {
     "setup": "Nastavení",
@@ -23,7 +24,8 @@
     "tiles": "Dlažba",
     "ceiling": "Podhled",
     "ceilingMaterials": "Nákupní seznam",
-    "walls": "Zdi"
+    "walls": "Zdi",
+    "building": "Budova"
   },
   "toolbar": {
     "select": "Vybrat",
@@ -44,7 +46,8 @@
     "addLight": "Přidat svítidlo",
     "addSwitch": "Přidat vypínač",
     "addSocket": "Přidat zásuvku",
-    "addMainUnit": "Přidat rozváděč"
+    "addMainUnit": "Přidat rozváděč",
+    "drawWall": "Kreslit zeď"
   },
   "toolHints": {
     "drawZone": "Klikáním přidávejte body. Dvojklikem nebo klávesou Enter zónu uzavřete.",
@@ -694,7 +697,9 @@
       "legend": {
         "wall": "Zděná stěna",
         "cut": "Zdivo, řez",
-        "slab": "Podlahová deska {{thickness}} mm"
+        "slab": "Podlahová deska {{thickness}} mm",
+        "plinth": "Sokl {{height}} mm",
+        "floorInsulation": "Izolace podlahy: {{material}} {{thickness}} mm"
       }
     }
   },
@@ -735,5 +740,24 @@
     "greyEps": "Šedý EPS (grafitový)",
     "stoneWool": "Kamenná vata",
     "glassWool": "Skelná vata"
+  },
+  "building": {
+    "heights": "Výšky",
+    "wallHeight": "Výška stěn",
+    "soklHeight": "Výška soklu",
+    "soklNote": "Sokl je spodní část stěn u paty budovy. Ve 3D pohledu je zobrazen jako zvláštní pás a ve výměrách stěn je počítán zvlášť.",
+    "floor": "Podlaha",
+    "insulation": "Izolace",
+    "none": "Žádná",
+    "thickness": "Tloušťka",
+    "floorArea": "Plocha podlahy",
+    "notEnclosed": "Zdi neohraničují žádnou místnost, proto je to plocha uvnitř jejich obrysu.",
+    "volume": "Objem izolace",
+    "ceiling": "Strop",
+    "ceilingAreaAuto": "Stejná jako plocha podlahy",
+    "ceilingArea": "Plocha stropu",
+    "orientation": "Orientace",
+    "northOffset": "Odklon severu",
+    "northNote": "Úhel po směru hodinových ručiček od horního okraje výkresu k severu. O tento úhel se otočí severka na exportovaných výkresech."
   }
 }
