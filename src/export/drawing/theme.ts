@@ -70,6 +70,18 @@ const MATERIAL_COLORS: Record<Material, string> = {
   timber: '#e3c08f',
 };
 
+/** Multiply a `#rrggbb` colour's channels by `factor` (< 1 darkens) — for the shaded faces of a solid. */
+export function shadeHex(hex: string, factor: number): string {
+  const channel = (offset: number) => {
+    const value = Math.round(Number.parseInt(hex.slice(offset, offset + 2), 16) * factor);
+    return Math.min(255, Math.max(0, value)).toString(16).padStart(2, '0');
+  };
+  return `#${channel(1)}${channel(3)}${channel(5)}`;
+}
+
+/** How much darker a solid's two visible side faces are than its top (which keeps the material colour). */
+export const FACE_SHADE = { left: 0.86, right: 0.72 } as const;
+
 export function createTheme(color: boolean): DrawingTheme {
   const hatchInk = Object.fromEntries(
     MATERIALS.map((material) => [material, material === 'masonry' ? palette.slate500 : '#000000']),
@@ -118,6 +130,8 @@ export function styleSheet(theme: DrawingTheme, scale: number): string {
   for (const [material, fill] of Object.entries(theme.materialFill)) {
     rules.push(`.fb-${material}{fill:${fill}}`);
     rules.push(`.fh-${material}{fill:url(#hatch-${material})}`);
+    rules.push(`.fb-${material}-l{fill:${shadeHex(fill, FACE_SHADE.left)}}`);
+    rules.push(`.fb-${material}-r{fill:${shadeHex(fill, FACE_SHADE.right)}}`);
   }
   for (const [material, ink] of Object.entries(theme.hatchInk)) {
     rules.push(`.hl-${material}{stroke:${ink};fill:none;stroke-width:${u(LINE_WEIGHTS_MM.thin * 0.7)}}`);

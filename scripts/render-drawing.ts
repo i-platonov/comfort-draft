@@ -14,6 +14,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildPrintDocument, renderDrawingSheet } from '../src/export/drawing';
+import { cutaway, floorSlab, isometric, renderAxoSvg, wallBoxes } from '../src/export/drawing/axo';
+import { perspectiveCamera } from '../src/export/drawing/perspective';
+import { createTheme } from '../src/export/drawing/theme';
 import type { SheetOptions } from '../src/export/drawing';
 import { loadSampleProject, sampleTranslator } from '../src/export/drawing/fixtures/sampleProject';
 import { EMPTY_TITLE_BLOCK } from '../src/export/drawing/types';
@@ -91,4 +94,28 @@ for (const variant of variants) {
   const pageOk = pageMm !== null && Math.abs(pageMm[0] - sheet.paperWidthMm) < 0.5 && Math.abs(pageMm[1] - sheet.paperHeightMm) < 0.5;
   console.log(`  PDF page ${pageMm ? pageMm.map((mm) => mm.toFixed(1)).join(' × ') : '?'} mm ${pageOk ? 'matches' : 'DOES NOT MATCH'} the paper → ${pdfPath}`);
   for (const issue of sheet.issues) console.log(`  ! ${issue}`);
+}
+
+// Axonometric and perspective views of the sample building's walls.
+const { boxes: walls } = wallBoxes(source.walls, source.openings, { wallHeightMm: 2600 });
+const slab = floorSlab(walls, 200);
+const scene = slab ? [slab, ...walls] : walls;
+const cut = cutaway(scene, { origin: { x: 4500, y: 3500 }, toward: { x: 1, y: 1 }, heightMm: 1200, stepMm: 400, runMm: 1500, minHeightMm: 300 });
+const camera = perspectiveCamera({ position: { x: 15500, y: 14500, z: 8500 }, target: { x: 4500, y: 3500, z: 1000 }, focalLengthMm: 40 });
+const views = [
+  { name: 'axo-iso', svg: renderAxoSvg(scene, isometric, { theme: createTheme(false), scale: 100 }) },
+  { name: 'axo-iso-cutaway-color', svg: renderAxoSvg(cut, isometric, { theme: createTheme(true), scale: 100 }) },
+  { name: 'axo-perspective', svg: renderAxoSvg(scene, camera, { theme: createTheme(false), scale: 100, view: camera.frame }) },
+  { name: 'axo-perspective-cutaway', svg: renderAxoSvg(cut, camera, { theme: createTheme(true), scale: 100, view: camera.frame }) },
+];
+for (const view of views) {
+  const size = /width="([\d.]+)mm" height="([\d.]+)mm"/.exec(view.svg);
+  const width = Math.round(Number(size?.[1]) * PX_PER_PAPER_MM);
+  const height = Math.round(Number(size?.[2]) * PX_PER_PAPER_MM);
+  const htmlPath = join(outDir, `${view.name}.html`);
+  const pngPath = join(outDir, `${view.name}.png`);
+  writeFileSync(join(outDir, `${view.name}.svg`), view.svg);
+  writeFileSync(htmlPath, `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#fff}svg{display:block;width:${width}px;height:${height}px}</style>${view.svg}`);
+  execFileSync(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', `--window-size=${width},${height}`, `--screenshot=${pngPath}`, pathToFileURL(htmlPath).href], { stdio: 'ignore' });
+  console.log(`${view.name}: ${width}×${height}px → ${pngPath}`);
 }
