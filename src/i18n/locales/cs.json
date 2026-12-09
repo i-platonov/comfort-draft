@@ -177,7 +177,7 @@
       },
       "quantities": {
         "title": "Výměry stěn",
-        "walls": "Stěny, po odečtení otvorů",
+        "walls": "Obvodové stěny, po odečtení otvorů",
         "note": "Počítáno při výšce stěn nastavené na záložce Budova ({{height}} m); každý otvor se odečítá ve své výšce. Plocha izolace je plocha, kterou kryje, objem je její součin s tloušťkou vrstvy.",
         "plinth": "z toho sokl",
         "abovePlinth": "Stěna nad soklem"
@@ -743,7 +743,7 @@
       "title": "Budova",
       "wallHeight": "Výška stěn",
       "plinth": "Sokl",
-      "wallArea": "Stěny, čisté",
+      "wallArea": "Obvodové stěny, čisté",
       "floorArea": "Plocha podlahy",
       "floorInsulation": "Izolace podlahy",
       "ceilingArea": "Plocha stropu",

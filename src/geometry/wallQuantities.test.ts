@@ -15,6 +15,15 @@ const window: Opening = { id: 'win', kind: 'window', wallId: 'w', positionFracti
 const door: Opening = { id: 'door', kind: 'door', wallId: 'w', positionFraction: 0.15, widthMm: 900 };
 
 describe('wall quantities', () => {
+  it('counts the outside walls only, not the partitions or their doors', () => {
+    const room = [wall('n', [], { x: 0, y: 0 }, { x: 6000, y: 0 }), wall('e', [], { x: 6000, y: 0 }, { x: 6000, y: 4000 }), wall('s', [], { x: 6000, y: 4000 }, { x: 0, y: 4000 }), wall('w', [], { x: 0, y: 4000 }, { x: 0, y: 0 })];
+    const partition = wall('p', [], { x: 3000, y: 0 }, { x: 3000, y: 4000 });
+    const insideDoor: Opening = { id: 'd', kind: 'door', wallId: 'p', positionFraction: 0.5, widthMm: 900 };
+    const q = wallQuantities([...room, partition], [insideDoor], 2600);
+    expect(q.wallAreaM2).toBeCloseTo(20 * 2.6, 9);
+    expect(q.openingAreaM2).toBe(0);
+  });
+
   it('takes doors and windows out of the wall area', () => {
     const q = wallQuantities([wall('w')], [window, door], 2600);
     // 4 m × 2.6 m, less a 1.0 × 1.2 m window and a 0.9 × 2.1 m door.

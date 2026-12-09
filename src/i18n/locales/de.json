@@ -168,7 +168,7 @@
       },
       "quantities": {
         "title": "Wandmengen",
-        "walls": "Wände, abzüglich Öffnungen",
+        "walls": "Außenwände, abzüglich Öffnungen",
         "note": "Bei der auf dem Reiter Gebäude eingestellten Wandhöhe ({{height}} m); jede Öffnung wird mit ihrer eigenen Höhe abgezogen. Die Dämmfläche ist die bedeckte Fläche, das Volumen ist sie mal die Schichtdicke.",
         "plinth": "davon Sockel",
         "abovePlinth": "Wand über dem Sockel"
@@ -718,7 +718,7 @@
       "title": "Gebäude",
       "wallHeight": "Wandhöhe",
       "plinth": "Sockel",
-      "wallArea": "Wände, netto",
+      "wallArea": "Außenwände, netto",
       "floorArea": "Bodenfläche",
       "floorInsulation": "Bodendämmung",
       "ceilingArea": "Deckenfläche",

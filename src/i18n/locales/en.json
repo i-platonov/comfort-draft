@@ -168,7 +168,7 @@
       },
       "quantities": {
         "title": "Wall quantities",
-        "walls": "Walls, openings deducted",
+        "walls": "Outside walls, openings deducted",
         "note": "Taken at the wall height set on the Building tab ({{height}} m); each opening is taken out at its own height. Insulation area is the face it covers, volume is that times the layer thickness.",
         "plinth": "of which plinth",
         "abovePlinth": "Wall above the plinth"
@@ -718,7 +718,7 @@
       "title": "Building",
       "wallHeight": "Wall height",
       "plinth": "Plinth",
-      "wallArea": "Walls, net",
+      "wallArea": "Outside walls, net",
       "floorArea": "Floor area",
       "floorInsulation": "Floor insulation",
       "ceilingArea": "Ceiling area",

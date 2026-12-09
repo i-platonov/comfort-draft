@@ -1,5 +1,6 @@
 import type { InsulationMaterial, Opening, Wall } from '../types';
 import { INSULATION_MATERIALS } from '../types';
+import { exteriorWallIds } from './exteriorWalls';
 import { openingExtentMm } from './openingDimensions';
 import { plinthZoneAreaMm2 } from './plinthInsulation';
 import { insulationStrips, openingSpans } from './wallInsulation';
@@ -26,11 +27,11 @@ export interface InsulationQuantity {
 }
 
 export interface WallQuantities {
-  /** Wall face area along the centrelines, openings taken out, m². */
+  /** Face area of the outside walls along their centrelines, their openings taken out, m². */
   wallAreaM2: number;
   /** The part of that below the top of the plinth, m²; the rest is the wall above it. */
   plinthAreaM2: number;
-  /** What doors and windows take out of that, m². */
+  /** What the doors and windows in the outside walls take out of that, m². */
   openingAreaM2: number;
   /** One entry per material and thickness, in the order EPS, grey EPS, stone wool, glass wool, thinnest first. */
   insulation: InsulationQuantity[];
@@ -62,7 +63,9 @@ export function wallQuantities(
   let wallAreaMm2 = 0;
   let openingAreaMm2 = 0;
   let plinthAreaMm2 = 0;
-  for (const wall of walls) {
+  // The face area counts the outside walls only: partitions are no part of the building's envelope.
+  const outside = exteriorWallIds(walls);
+  for (const wall of walls.filter((candidate) => outside.has(candidate.id))) {
     const length = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y);
     wallAreaMm2 += length * heightMm;
     plinthAreaMm2 += length * plinthMm;
