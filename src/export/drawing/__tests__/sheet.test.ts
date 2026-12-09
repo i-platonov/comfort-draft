@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { snapshotSvg } from './snapshotSvg';
+import { calculateHeatLoss } from '../../../geometry/heatLoss';
 import { heatingTotals, ventTotals } from '../../../geometry/quantities';
 import { buildCircuitTableRows } from '../../electricalCircuitsTable';
 import { SHEET_KINDS, renderDrawingSheet } from '..';
@@ -364,6 +365,30 @@ describe('schedule sheet', () => {
     expect(texts).toContain('Building');
     // Two dashes for the missing insulation, one for the title block's scale.
     expect(texts.filter((text) => text === '–')).toHaveLength(3);
+  });
+
+  it('prints the design heat loss from the same calculation as the panel', () => {
+    const texts = textOf(render());
+    const result = calculateHeatLoss({
+      walls: source.walls,
+      openings: source.openings,
+      skylights: source.skylights,
+      deflectors: source.deflectors,
+      construction: source.construction,
+      indoorC: source.designIndoorTempC,
+      outdoorC: source.outdoorDesignTempC,
+    });
+    expect(texts).toContain('Design heat loss');
+    expect(texts).toContain(result.totalW.toFixed(0));
+    expect(texts).toContain(result.transmissionW.toFixed(0));
+    expect(texts).toContain('Floor on ground');
+    expect(texts.some((text) => text.startsWith('θi 20 °C, θe -10 °C'))).toBe(true);
+  });
+
+  it('lays its tables out in columns that stay clear of the title block, on A4 too', () => {
+    const sheet = renderDrawingSheet(source, { ...schedule, paper: 'A4' }, sampleTranslator('en'));
+    expect(sheet.issues).toEqual([]);
+    expect(sheet.fits).toBe(true);
   });
 
   it('matches the snapshot (monochrome, Czech, A3)', async () => {

@@ -130,15 +130,17 @@ input {
 
 .side-panel-tabs {
   display: flex;
+  /* Five tabs don't fit one row of the panel: they wrap to a second rather than clip their labels. */
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--border);
   background: var(--surface-sunken);
 }
 
 .side-panel-tab {
-  /* Tabs share the width equally and shrink their padding, so four fit as well as three. */
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 10px 4px;
+  /* Each tab is as wide as its label and the row's spare width is shared out. */
+  flex: 1 0 auto;
+  white-space: nowrap;
+  padding: 10px 6px;
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
@@ -1094,4 +1096,35 @@ input {
   max-height: 100%;
   background: #ffffff;
   box-shadow: var(--shadow-md);
+}
+
+/* Heat-loss results: element, area, U and loss in tight columns, figures right-aligned. */
+.heat-loss-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.heat-loss-table th,
+.heat-loss-table td {
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.heat-loss-table th:first-child,
+.heat-loss-table td:first-child {
+  text-align: left;
+  white-space: normal;
+}
+
+.heat-loss-subtotal td {
+  font-weight: 600;
+}
+
+.heat-loss-total td {
+  font-weight: 700;
+  border-top: 2px solid var(--text);
 }

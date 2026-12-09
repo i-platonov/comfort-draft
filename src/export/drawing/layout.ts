@@ -65,9 +65,11 @@ export interface PlanSheet {
  * Where the schedules and legend go:
  * - `side`: a column above the title block, as wide as it, drawing to the left;
  * - `bottom`: a band left of the title block, drawing above;
- * - `left`: a column down the frame's left edge, drawing between it and the title block's column.
+ * - `left`: a column down the frame's left edge, drawing between it and the title block's column;
+ * - `columns`: for a sheet of tables with no drawing — the tables flow down columns across the
+ *   sheet, left to right, each column stopping above the title block where it would meet it.
  */
-type Mode = 'side' | 'bottom' | 'left';
+type Mode = 'side' | 'bottom' | 'left' | 'columns';
 
 const GAP_MM = 4;
 const AREA_INSET_MM = 5;
@@ -109,7 +111,26 @@ function arrange(plan: PlanSheet, options: SheetOptions, t: Translate, scale: nu
   const blocks: Array<{ spec: TableSpec; at: Point }> = [];
   let drawingArea: Box;
   let blocksFit: boolean;
-  if (mode === 'side') {
+  if (mode === 'columns') {
+    const columnWidth = Math.min(plan.scheduleWidthMm, (frame.w - GAP_MM) / 2);
+    const titleBlockLeft = right - TITLE_BLOCK_WIDTH_MM;
+    // A column that reaches over the title block has to stop above it.
+    const columnBottom = (x: number) => (x + columnWidth > titleBlockLeft ? bottom - tbHeight - GAP_MM : bottom);
+    let x = frame.x;
+    let y = frame.y;
+    blocksFit = true;
+    for (const spec of buildSpecs(columnWidth, columnWidth)) {
+      const height = tableHeightMm(spec);
+      if (y + height > columnBottom(x) && y > frame.y) {
+        x += columnWidth + GAP_MM;
+        y = frame.y;
+      }
+      blocks.push({ spec, at: { x, y } });
+      if (x + columnWidth > right + 0.01 || y + height > columnBottom(x) + 0.01) blocksFit = false;
+      y += height + GAP_MM;
+    }
+    drawingArea = { x: frame.x, y: frame.y, w: frame.w, h: frame.h };
+  } else if (mode === 'side') {
     // A column as wide as the title block, stacked down from the top of the frame.
     let y = frame.y;
     for (const spec of buildSpecs(TITLE_BLOCK_WIDTH_MM, TITLE_BLOCK_WIDTH_MM)) {
@@ -190,7 +211,8 @@ function arrange(plan: PlanSheet, options: SheetOptions, t: Translate, scale: nu
 function chooseArrangement(plan: PlanSheet, options: SheetOptions, t: Translate): { arrangement: Arrangement; issue?: string } {
   const scales = options.scale === 'auto' ? [...STANDARD_SCALES] : [options.scale];
   for (const scale of scales) {
-    const options2 = (['side', 'bottom', 'left'] as const).map((mode) => arrange(plan, options, t, scale, mode)).filter((a) => a.fits);
+    const modes: Mode[] = plan.scaled === false ? ['columns'] : ['side', 'bottom', 'left'];
+    const options2 = modes.map((mode) => arrange(plan, options, t, scale, mode)).filter((a) => a.fits);
     if (options2.length > 0) {
       // Prefer the arrangement leaving the most room around the drawing.
       const slack = (a: Arrangement) => Math.min(a.drawingArea.w - a.content.w, a.drawingArea.h - a.content.h);
@@ -199,7 +221,7 @@ function chooseArrangement(plan: PlanSheet, options: SheetOptions, t: Translate)
   }
   const scale = scales[scales.length - 1];
   return {
-    arrangement: arrange(plan, options, t, scale, 'side'),
+    arrangement: arrange(plan, options, t, scale, plan.scaled === false ? 'columns' : 'side'),
     issue: `The drawing does not fit ${options.paper} at 1:${scale}`,
   };
 }

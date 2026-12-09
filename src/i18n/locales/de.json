@@ -26,7 +26,8 @@
     "ceilingMaterials": "Einkaufsliste",
     "walls": "Wände",
     "building": "Gebäude",
-    "openings": "Öffnungen"
+    "openings": "Öffnungen",
+    "heatLoss": "Verluste"
   },
   "toolbar": {
     "select": "Auswählen",
@@ -721,7 +722,15 @@
     },
     "schedule": {
       "title": "Listen",
-      "subtitle": "Fenster, Türen und Gebäude"
+      "subtitle": "Fenster, Türen, Gebäude, Heizlast"
+    },
+    "heatLoss": {
+      "title": "Norm-Heizlast",
+      "element": "Bauteil",
+      "area": "Fläche",
+      "loss": "Verlust",
+      "note": "θi {{indoor}} °C, θe {{outdoor}} °C · {{perArea}} W/m² Bodenfläche",
+      "assumed": "* Uw angenommen, wo keines angegeben ist"
     }
   },
   "exportDrawing": {
@@ -815,5 +824,44 @@
     "applyToSelected_other": "Auf {{count}} Ausgewählte anwenden",
     "donePlacing": "Fertig",
     "placeHint": "Klicken Sie in den Plan, um ein Dachfenster zu platzieren. Esc beendet. Ziehen verschiebt es."
+  },
+  "heatLoss": {
+    "temperatures": "Temperaturen",
+    "indoor": "Innen (Auslegung)",
+    "outdoor": "Außen (Auslegung)",
+    "meanAnnual": "Jahresmittel außen",
+    "envelope": "Gebäudehülle",
+    "masonryLambda": "λ Mauerwerk",
+    "thermalBridges": "Wärmebrücken ΔU",
+    "envelopeNote": "Dämmplatten mit üblichen λ-Werten (EPS 0,038, graues EPS 0,031, Steinwolle 0,036, Glaswolle 0,035, XPS 0,034 W/mK). Der Boden liegt auf dem Erdreich auf 200 mm Betonplatte; die Decke ist Gipskarton unter einem unbeheizten Dachraum.",
+    "ventilation": "Lüftung",
+    "ventilationKind": "Lüftung",
+    "mechanical": "Mechanisch mit Wärmerückgewinnung",
+    "natural": "Natürlich",
+    "airChange": "Luftwechsel",
+    "heatRecovery": "Wärmerückgewinnung",
+    "airflowFromDesign": "Zuluft aus der Lüftungsplanung ({{airflow}} m³/h)",
+    "supplyAirflow": "Zuluft",
+    "n50": "Luftdichtheit n50",
+    "result": "Norm-Heizlast",
+    "element": {
+      "walls": "Außenwände",
+      "plinth": "Sockel",
+      "windows": "Fenster",
+      "doors": "Außentüren",
+      "roofWindows": "Dachfenster",
+      "floor": "Boden gegen Erdreich",
+      "ceiling": "Decke",
+      "thermalBridges": "Wärmebrücken"
+    },
+    "transmission": "Transmission",
+    "ventilationLoss": "Lüftung ({{airflow}} m³/h erwärmt)",
+    "total": "Heizlast gesamt",
+    "summary": "Bei ΔT {{deltaT}} K: {{perArea}} W/m² auf {{area}} m² Boden, {{volume}} m³ beheiztes Volumen.",
+    "assumedNote": "Einige Öffnungen haben noch kein Uw und werden mit einem üblichen Wert gerechnet (Fenster 1,2, Tür 1,5, Dachfenster 1,4 W/m²K).",
+    "useForHeating": "{{watts}} W für die Heizungsplanung verwenden",
+    "inUse": "Für die Heizungsplanung verwendet",
+    "useNote": "Die Heizungsplanung verteilt die Heizlast des Hauses auf die Räume; derzeit {{current}} W.",
+    "noSupply": "Keine Zuluft: die Lüftungsplanung hat noch keine Zuluftventile. Geben Sie den Volumenstrom ein oder wählen Sie natürliche Lüftung, sonst ist der Lüftungsverlust nur die Infiltration."
   }
 }

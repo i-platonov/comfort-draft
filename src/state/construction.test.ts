@@ -11,6 +11,7 @@ describe('building parameters', () => {
       floorInsulation: null,
       ceiling: { areaSqM: null, insulation: null },
       northOffsetDeg: 0,
+      thermal: DEFAULT_CONSTRUCTION.thermal,
     });
   });
 
@@ -97,6 +98,7 @@ describe('loading building parameters', () => {
       floorInsulation: { material: 'greyEps', thicknessMm: 120 },
       ceiling: { areaSqM: 64, insulation: null },
       northOffsetDeg: 5,
+      thermal: DEFAULT_CONSTRUCTION.thermal,
     });
   });
 });
@@ -116,5 +118,32 @@ describe('construction in the store', () => {
       ceiling: { insulation: { material: 'stoneWool', thicknessMm: 250 } },
       northOffsetDeg: 135,
     });
+  });
+});
+
+describe('thermal settings', () => {
+  it('start with sensible defaults', () => {
+    expect(DEFAULT_CONSTRUCTION.thermal).toEqual({
+      masonryLambda: 0.2,
+      thermalBridgeU: 0.05,
+      meanAnnualTempC: 8,
+      n50: 1.5,
+      ventilation: 'mechanical',
+      airChangePerH: 0.5,
+      heatRecoveryPct: 80,
+      supplyAirflowM3h: null,
+    });
+  });
+
+  it('change one at a time and refuse values out of range', () => {
+    const next = applyConstructionPatch(DEFAULT_CONSTRUCTION, { thermal: { masonryLambda: 0.12, ventilation: 'natural', supplyAirflowM3h: 150 } });
+    expect(next.thermal).toMatchObject({ masonryLambda: 0.12, ventilation: 'natural', supplyAirflowM3h: 150, n50: 1.5 });
+    const refused = applyConstructionPatch(next, { thermal: { masonryLambda: 0, heatRecoveryPct: 120, n50: -1, ventilation: 'fan' as never, thermalBridgeU: 3 } });
+    expect(refused.thermal).toEqual(next.thermal);
+    expect(applyConstructionPatch(next, { thermal: { supplyAirflowM3h: null } }).thermal.supplyAirflowM3h).toBeNull();
+  });
+
+  it('load what is valid from a saved project', () => {
+    expect(hydrateConstruction({ thermal: { masonryLambda: 0.9, n50: 'x' } }).thermal).toEqual({ ...DEFAULT_CONSTRUCTION.thermal, masonryLambda: 0.9 });
   });
 });

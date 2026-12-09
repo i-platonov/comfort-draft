@@ -1,4 +1,5 @@
 import { buildingQuantities } from '../../../geometry/buildingQuantities';
+import { calculateHeatLoss } from '../../../geometry/heatLoss';
 import { exteriorWallIds, isExteriorOpening } from '../../../geometry/exteriorWalls';
 import { openingHeightMm, openingSillMm } from '../../../geometry/openingDimensions';
 import { summarizeOpenings } from '../../../geometry/openingQuantities';
@@ -132,6 +133,71 @@ export function buildingSchedule(ctx: DrawContext, source: DrawingSource, widthM
   };
 }
 
+/** The design heat loss: each envelope element's area, U and loss, the ventilation loss and the total. Null with no walls. */
+export function heatLossSchedule(ctx: DrawContext, source: DrawingSource, widthMm: number): TableSpec | null {
+  if (source.walls.length === 0) return null;
+  const t = ctx.t;
+  const result = calculateHeatLoss({
+    walls: source.walls,
+    openings: source.openings,
+    skylights: source.skylights,
+    deflectors: source.deflectors,
+    construction: source.construction,
+    indoorC: source.designIndoorTempC,
+    outdoorC: source.outdoorDesignTempC,
+  });
+  const base = [44, 16, 18, 22];
+  const sum = base.reduce((a, b) => a + b, 0);
+  const columnsMm = base.map((w) => (w * widthMm) / sum);
+  const header = (text: string, unit?: string): TableCell => ({
+    align: 'middle',
+    lines: [{ text, size: 'small', kind: 'label', bold: true }, ...(unit ? [{ text: unit, size: 'small' as const, kind: 'value' as const }] : [])],
+  });
+  const bold = (text: string, span: number): TableCell => ({ span, lines: [{ text, size: 'small', kind: 'label', bold: true }] });
+  const strong = (text: string): TableCell => ({ align: 'end', lines: [{ text, size: 'small', kind: 'value', bold: true }] });
+  const assumed = result.elements.some((element) => element.assumed > 0);
+  return {
+    columnsMm,
+    rows: [
+      title(ctx, 'drawing.heatLoss.title', 4),
+      { heightMm: 8, cells: [header(t('drawing.heatLoss.element')), header(t('drawing.heatLoss.area'), 'm²'), header('U', 'W/m²K'), header(t('drawing.heatLoss.loss'), 'W')] },
+      ...result.elements.map(
+        (element): TableRow => ({
+          heightMm: ROW_MM,
+          cells: [
+            label(`${t(`heatLoss.element.${element.key}`)}${element.assumed > 0 ? ' *' : ''}`),
+            value(ctx.fmt(element.areaM2, 1)),
+            value(element.uValue === null ? `+${ctx.fmt(source.construction.thermal.thermalBridgeU, 2)}` : ctx.fmt(element.uValue, 2)),
+            value(ctx.fmt(element.heatW, 0)),
+          ],
+        }),
+      ),
+      { heightMm: ROW_MM + 0.4, cells: [bold(t('heatLoss.transmission'), 3), strong(ctx.fmt(result.transmissionW, 0))] },
+      { heightMm: ROW_MM, cells: [{ span: 3, lines: [{ text: t('heatLoss.ventilationLoss', { airflow: ctx.fmt(result.ventilation.effectiveM3h, 0) }), size: 'small', kind: 'value' }] }, value(ctx.fmt(result.ventilation.heatW, 0))] },
+      { heightMm: ROW_MM + 0.6, cells: [bold(t('heatLoss.total'), 3), strong(ctx.fmt(result.totalW, 0))] },
+      {
+        heightMm: ROW_MM,
+        cells: [
+          {
+            span: 4,
+            lines: [
+              {
+                text: t('drawing.heatLoss.note', {
+                  indoor: ctx.fmt(result.indoorC, 0),
+                  outdoor: ctx.fmt(result.outdoorC, 0),
+                  perArea: ctx.fmt(result.perFloorAreaWm2, 1),
+                }) + (assumed ? ` · ${t('drawing.heatLoss.assumed')}` : ''),
+                size: 'tiny',
+                kind: 'value',
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
 /**
  * The schedule sheet: no drawing, only the openings schedule and the building table, laid out
  * on the same sheet furniture as the plans (title block, frame).
@@ -148,7 +214,8 @@ export function buildSchedulePlan(ctx: DrawContext, source: DrawingSource): Plan
     legend: [],
     schedules: (tableCtx, widthMm) => {
       const openings = openingsSchedule(tableCtx, source, widthMm);
-      return [...(openings ? [openings] : []), buildingSchedule(tableCtx, source, widthMm)];
+      const heatLoss = heatLossSchedule(tableCtx, source, widthMm);
+      return [...(openings ? [openings] : []), buildingSchedule(tableCtx, source, widthMm), ...(heatLoss ? [heatLoss] : [])];
     },
     scheduleWidthMm: 150,
     northArrow: false,

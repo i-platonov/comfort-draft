@@ -26,7 +26,8 @@
     "ceilingMaterials": "Nákupní seznam",
     "walls": "Zdi",
     "building": "Budova",
-    "openings": "Otvory"
+    "openings": "Otvory",
+    "heatLoss": "Ztráty"
   },
   "toolbar": {
     "select": "Vybrat",
@@ -746,7 +747,15 @@
     },
     "schedule": {
       "title": "Výpisy",
-      "subtitle": "Okna, dveře a budova"
+      "subtitle": "Okna, dveře, budova, tepelná ztráta"
+    },
+    "heatLoss": {
+      "title": "Tepelná ztráta",
+      "element": "Konstrukce",
+      "area": "Plocha",
+      "loss": "Ztráta",
+      "note": "θi {{indoor}} °C, θe {{outdoor}} °C · {{perArea}} W/m² podlahy",
+      "assumed": "* Uw odhadnuto, kde není zadáno"
     }
   },
   "exportDrawing": {
@@ -844,5 +853,44 @@
     "applyToSelected_other": "Použít na {{count}} vybraných",
     "donePlacing": "Hotovo",
     "placeHint": "Kliknutím do plánu umístíte střešní okno. Esc ukončí. Přetažením ho přesunete."
+  },
+  "heatLoss": {
+    "temperatures": "Teploty",
+    "indoor": "Výpočtová vnitřní",
+    "outdoor": "Výpočtová venkovní",
+    "meanAnnual": "Průměrná roční venkovní",
+    "envelope": "Obálka budovy",
+    "masonryLambda": "λ zdiva",
+    "thermalBridges": "Tepelné mosty ΔU",
+    "envelopeNote": "Izolační desky mají obvyklé hodnoty λ (EPS 0,038, šedý EPS 0,031, kamenná vata 0,036, skelná vata 0,035, XPS 0,034 W/mK). Podlaha leží na terénu na 200 mm betonové desce; strop je ze sádrokartonu pod nevytápěnou půdou.",
+    "ventilation": "Větrání",
+    "ventilationKind": "Větrání",
+    "mechanical": "Nucené s rekuperací",
+    "natural": "Přirozené",
+    "airChange": "Intenzita výměny vzduchu",
+    "heatRecovery": "Účinnost rekuperace",
+    "airflowFromDesign": "Přívodní vzduch z návrhu větrání ({{airflow}} m³/h)",
+    "supplyAirflow": "Přívodní vzduch",
+    "n50": "Neprůvzdušnost n50",
+    "result": "Tepelná ztráta budovy",
+    "element": {
+      "walls": "Obvodové stěny",
+      "plinth": "Sokl",
+      "windows": "Okna",
+      "doors": "Vstupní dveře",
+      "roofWindows": "Střešní okna",
+      "floor": "Podlaha na terénu",
+      "ceiling": "Strop",
+      "thermalBridges": "Tepelné mosty"
+    },
+    "transmission": "Prostupem",
+    "ventilationLoss": "Větráním (ohřev {{airflow}} m³/h)",
+    "total": "Tepelná ztráta celkem",
+    "summary": "Při ΔT {{deltaT}} K: {{perArea}} W/m² na {{area}} m² podlahy, vytápěný objem {{volume}} m³.",
+    "assumedNote": "Některé otvory zatím nemají Uw a počítají se s obvyklou hodnotou (okno 1,2, dveře 1,5, střešní okno 1,4 W/m²K).",
+    "useForHeating": "Použít {{watts}} W pro návrh vytápění",
+    "inUse": "Použito pro návrh vytápění",
+    "useNote": "Návrh vytápění rozděluje tepelnou ztrátu domu do místností; nyní je {{current}} W.",
+    "noSupply": "Žádný přívodní vzduch: návrh větrání zatím nemá přívodní ventily. Zadejte průtok, nebo zvolte přirozené větrání, jinak je ztráta větráním jen infiltrace."
   }
 }

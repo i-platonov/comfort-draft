@@ -26,7 +26,8 @@
     "ceilingMaterials": "Shopping list",
     "walls": "Walls",
     "building": "Building",
-    "openings": "Openings"
+    "openings": "Openings",
+    "heatLoss": "Heat loss"
   },
   "toolbar": {
     "select": "Select",
@@ -721,7 +722,15 @@
     },
     "schedule": {
       "title": "Schedules",
-      "subtitle": "Windows, doors and building"
+      "subtitle": "Windows, doors, building, heat loss"
+    },
+    "heatLoss": {
+      "title": "Design heat loss",
+      "element": "Element",
+      "area": "Area",
+      "loss": "Loss",
+      "note": "θi {{indoor}} °C, θe {{outdoor}} °C · {{perArea}} W/m² of floor",
+      "assumed": "* Uw assumed where none is set"
     }
   },
   "exportDrawing": {
@@ -815,5 +824,44 @@
     "applyToSelected_other": "Apply to {{count}} selected",
     "donePlacing": "Done placing",
     "placeHint": "Click the plan to place a roof window. Esc stops. Drag one to move it."
+  },
+  "heatLoss": {
+    "temperatures": "Temperatures",
+    "indoor": "Indoor design",
+    "outdoor": "Outdoor design",
+    "meanAnnual": "Mean annual outdoor",
+    "envelope": "Envelope",
+    "masonryLambda": "Masonry λ",
+    "thermalBridges": "Thermal bridges ΔU",
+    "envelopeNote": "Insulation boards use typical λ values (EPS 0.038, grey EPS 0.031, stone wool 0.036, glass wool 0.035, XPS 0.034 W/mK). The floor lies on the ground on a 200 mm concrete slab; the ceiling is plasterboard under an unheated roof space.",
+    "ventilation": "Ventilation",
+    "ventilationKind": "Ventilation",
+    "mechanical": "Mechanical with heat recovery",
+    "natural": "Natural",
+    "airChange": "Air change",
+    "heatRecovery": "Heat recovery",
+    "airflowFromDesign": "Supply airflow from the ventilation design ({{airflow}} m³/h)",
+    "supplyAirflow": "Supply airflow",
+    "n50": "Airtightness n50",
+    "result": "Design heat loss",
+    "element": {
+      "walls": "Outside walls",
+      "plinth": "Plinth",
+      "windows": "Windows",
+      "doors": "Outside doors",
+      "roofWindows": "Roof windows",
+      "floor": "Floor on ground",
+      "ceiling": "Ceiling",
+      "thermalBridges": "Thermal bridges"
+    },
+    "transmission": "Transmission",
+    "ventilationLoss": "Ventilation ({{airflow}} m³/h heated)",
+    "total": "Design heat loss",
+    "summary": "At ΔT {{deltaT}} K: {{perArea}} W/m² over {{area}} m² of floor, {{volume}} m³ heated volume.",
+    "assumedNote": "Some openings have no Uw yet and are counted at a typical value (window 1.2, door 1.5, roof window 1.4 W/m²K).",
+    "useForHeating": "Use {{watts}} W for the heating design",
+    "inUse": "Used for the heating design",
+    "useNote": "The heating design spreads the house heat loss over the rooms; it is now {{current}} W.",
+    "noSupply": "No supply air: the ventilation design has no supply valves yet. Enter the airflow, or choose natural ventilation, or the ventilation loss is only the infiltration."
   }
 }

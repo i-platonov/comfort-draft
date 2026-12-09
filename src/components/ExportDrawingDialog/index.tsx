@@ -63,6 +63,8 @@ export default function ExportDrawingDialog({ onClose }: { onClose: () => void }
       background: state.background,
       construction: state.construction,
       skylights: state.skylights,
+      designIndoorTempC: state.designIndoorTempC,
+      outdoorDesignTempC: state.outdoorDesignTempC,
     })),
   );
   const drawingSheet = useStore((state) => state.drawingSheet);

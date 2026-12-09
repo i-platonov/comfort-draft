@@ -26,6 +26,7 @@ import {
     BrickWall,
     Building2,
     DoorOpen,
+    Thermometer,
 } from 'lucide-react';
 import { parseDxfEntities, placeDxfInDrawing } from '../../geometry/dxfHelpers';
 import { zonePipeLengthM } from '../../geometry/quantities';
@@ -44,6 +45,7 @@ import { COMMON_DRAIN_PIPE_DIAMETERS_MM, COMMON_SUPPLY_PIPE_DIAMETERS_MM } from 
 import ZoneCard from './ZoneCard';
 import BuildingTab from './BuildingTab';
 import OpeningsTab from './OpeningsTab';
+import HeatLossTab from './HeatLossTab';
 import FloorPlanExtractionCard from './FloorPlanExtractionCard';
 import ManifoldCard from './ManifoldCard';
 import LanguageSelector from './LanguageSelector';
@@ -124,7 +126,7 @@ export default function SidePanel() {
     const [importError, setImportError] = useState<string | null>(null);
     const [projectError, setProjectError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<
-        'setup' | 'walls' | 'building' | 'openings' | 'zones' | 'heat' | 'vent' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling' | 'ceilingMaterials'
+        'setup' | 'walls' | 'building' | 'openings' | 'heatLoss' | 'zones' | 'heat' | 'vent' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling' | 'ceilingMaterials'
     >('setup');
 
     // The tab bar's own options depend on which workspace is active (see below) — jump back
@@ -447,6 +449,12 @@ export default function SidePanel() {
                         >
                             <DoorOpen /> {t('tabs.openings')}
                         </button>
+                        <button
+                            className={`side-panel-tab ${activeTab === 'heatLoss' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('heatLoss')}
+                        >
+                            <Thermometer /> {t('tabs.heatLoss')}
+                        </button>
                     </>
                 )}
             </div>
@@ -454,6 +462,8 @@ export default function SidePanel() {
             {activeTab === 'building' && designMode === 'construction' && <BuildingTab />}
 
             {activeTab === 'openings' && designMode === 'construction' && <OpeningsTab />}
+
+            {activeTab === 'heatLoss' && designMode === 'construction' && <HeatLossTab />}
 
             {activeTab === 'walls' && designMode === 'construction' && (
                 <div className="side-panel-tab-content">

@@ -1,4 +1,4 @@
-import type { ConstructionSettings, FloorInsulationMaterial, InsulationBoard, PlinthInsulationMaterial } from '../types';
+import type { ConstructionSettings, FloorInsulationMaterial, InsulationBoard, PlinthInsulationMaterial, ThermalSettings } from '../types';
 import { FLOOR_INSULATION_MATERIALS, INSULATION_MATERIALS, PLINTH_INSULATION_MATERIALS } from '../types';
 
 /** The building parameters of a new project. */
@@ -9,6 +9,16 @@ export const DEFAULT_CONSTRUCTION: ConstructionSettings = {
   floorInsulation: null,
   ceiling: { areaSqM: null, insulation: null },
   northOffsetDeg: 0,
+  thermal: {
+    masonryLambda: 0.2,
+    thermalBridgeU: 0.05,
+    meanAnnualTempC: 8,
+    n50: 1.5,
+    ventilation: 'mechanical',
+    airChangePerH: 0.5,
+    heatRecoveryPct: 80,
+    supplyAirflowM3h: null,
+  },
 };
 
 export const WALL_HEIGHT_RANGE_MM = { min: 500, max: 10000 } as const;
@@ -22,6 +32,7 @@ export interface ConstructionPatch {
   floorInsulation?: InsulationBoard<FloorInsulationMaterial> | null;
   ceiling?: { areaSqM?: number | null; insulation?: InsulationBoard | null };
   northOffsetDeg?: number;
+  thermal?: Partial<ThermalSettings>;
 }
 
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
@@ -65,6 +76,23 @@ export function applyConstructionPatch(current: ConstructionSettings, patch: Con
     next.ceiling.insulation = patch.ceiling.insulation === null ? null : (board(patch.ceiling.insulation, INSULATION_MATERIALS) ?? current.ceiling.insulation);
   }
   if (isNumber(patch.northOffsetDeg)) next.northOffsetDeg = normalizeDegrees(patch.northOffsetDeg);
+  if (patch.thermal) next.thermal = applyThermalPatch(current.thermal, patch.thermal);
+  return next;
+}
+
+/** Each thermal setting kept within a sensible range; anything outside it leaves the setting as it was. */
+function applyThermalPatch(current: ThermalSettings, patch: Partial<ThermalSettings>): ThermalSettings {
+  const next = { ...current };
+  const within = (value: unknown, min: number, max: number): value is number => isNumber(value) && value >= min && value <= max;
+  if (within(patch.masonryLambda, 0.02, 3)) next.masonryLambda = patch.masonryLambda;
+  if (within(patch.thermalBridgeU, 0, 0.5)) next.thermalBridgeU = patch.thermalBridgeU;
+  if (within(patch.meanAnnualTempC, -20, 30)) next.meanAnnualTempC = patch.meanAnnualTempC;
+  if (within(patch.n50, 0, 20)) next.n50 = patch.n50;
+  if (patch.ventilation === 'natural' || patch.ventilation === 'mechanical') next.ventilation = patch.ventilation;
+  if (within(patch.airChangePerH, 0, 5)) next.airChangePerH = patch.airChangePerH;
+  if (within(patch.heatRecoveryPct, 0, 100)) next.heatRecoveryPct = patch.heatRecoveryPct;
+  if (patch.supplyAirflowM3h === null) next.supplyAirflowM3h = null;
+  else if (within(patch.supplyAirflowM3h, 0, 100000)) next.supplyAirflowM3h = patch.supplyAirflowM3h;
   return next;
 }
 
@@ -83,5 +111,6 @@ export function hydrateConstruction(raw: unknown): ConstructionSettings {
       insulation: board(ceiling.insulation, INSULATION_MATERIALS),
     },
     northOffsetDeg: value.northOffsetDeg as number,
+    thermal: value.thermal && typeof value.thermal === 'object' ? (value.thermal as Partial<ThermalSettings>) : undefined,
   });
 }

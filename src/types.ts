@@ -398,6 +398,29 @@ export interface ConstructionSettings {
   };
   /** Which way plan north lies: degrees clockwise from the top of the drawing, 0 to under 360. */
   northOffsetDeg: number;
+  /** What the heat-loss calculation needs beyond the geometry. */
+  thermal: ThermalSettings;
+}
+
+/** How the building is ventilated, for the ventilation heat loss. */
+export type VentilationKind = 'natural' | 'mechanical';
+
+export interface ThermalSettings {
+  /** Thermal conductivity of the wall masonry, W/(m·K). */
+  masonryLambda: number;
+  /** Thermal-bridge allowance added to every envelope element's U, W/(m²·K). */
+  thermalBridgeU: number;
+  /** Mean annual outdoor temperature, °C — sets how much the ground tempers the floor's loss. */
+  meanAnnualTempC: number;
+  /** Air changes per hour at 50 Pa from a blower-door test (n50). */
+  n50: number;
+  ventilation: VentilationKind;
+  /** Natural ventilation: the minimum air change per hour. */
+  airChangePerH: number;
+  /** Mechanical ventilation: heat-recovery efficiency, %. */
+  heatRecoveryPct: number;
+  /** Mechanical ventilation: supply airflow, m³/h; null takes the supply valves' total from the ventilation design. */
+  supplyAirflowM3h: number | null;
 }
 
 /** Discriminated union for the background floor-plan layer */

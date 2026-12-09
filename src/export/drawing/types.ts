@@ -57,6 +57,9 @@ export interface DrawingSource {
   construction: ConstructionSettings;
   /** Windows in the roof, for the openings schedule. */
   skylights: Skylight[];
+  /** Design temperatures, for the heat-loss table. */
+  designIndoorTempC: number;
+  outdoorDesignTempC: number;
 }
 
 export const EMPTY_TITLE_BLOCK: TitleBlockFields = {
