@@ -760,6 +760,9 @@ interface StoreState {
   /** Whether the plan shows the rooms with their names: while the Rooms tab is open. */
   showRooms: boolean;
   setShowRooms: (show: boolean) => void;
+  /** Whether a wall being drawn is kept horizontal or vertical (Shift draws one at any angle meanwhile). Saved with the project. */
+  wallOrthoSnap: boolean;
+  setWallOrthoSnap: (on: boolean) => void;
 
   /** Windows in the roof. */
   skylights: Skylight[];
@@ -865,6 +868,7 @@ export interface PersistedStoreState {
   construction?: ConstructionSettings;
   skylights?: Skylight[];
   roomDefinitions?: RoomDefinition[];
+  wallOrthoSnap?: boolean;
 }
 
 export type CeilingZonePatch = Partial<Omit<CeilingZone, 'id' | 'polygon'>>;
@@ -2326,6 +2330,7 @@ export function partializeStoreState(state: StoreState): PersistedStoreState {
     construction: state.construction,
     skylights: state.skylights,
     roomDefinitions: state.roomDefinitions,
+    wallOrthoSnap: state.wallOrthoSnap,
   };
 }
 
@@ -2443,6 +2448,7 @@ export function mergePersistedStoreState(
     construction: hydrateConstruction(persisted.construction),
     skylights: hydrateSkylights(persisted.skylights),
     roomDefinitions: hydrateRoomDefinitions(persisted.roomDefinitions),
+    wallOrthoSnap: typeof persisted.wallOrthoSnap === 'boolean' ? persisted.wallOrthoSnap : true,
   };
   const zones = recomputeZones(merged.zones, merged.manifolds);
   const deflectors = recomputeDeflectors(merged.deflectors, merged.distributionBoxes);
@@ -2611,6 +2617,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   construction: DEFAULT_CONSTRUCTION,
   skylights: [],
   roomDefinitions: [],
+  wallOrthoSnap: true,
   defaultColdDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotReturnDiameterMm: DEFAULT_HOT_RETURN_DIAMETER_MM,
@@ -4889,6 +4896,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   selectRoomAt: (point) => set({ selectedRoomPoint: point ? { x: point.x, y: point.y } : null }),
 
   setShowRooms: (show) => set({ showRooms: show }),
+  setWallOrthoSnap: (on) => set({ wallOrthoSnap: on }),
 
   updateOpeningPosition: (id, positionFraction) => {
     const { openings } = get();
