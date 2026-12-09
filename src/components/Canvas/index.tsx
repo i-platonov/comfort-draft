@@ -233,7 +233,54 @@ export default function Canvas() {
     ? wallEndPoint(drawWallStart, mousePos, walls, WALL_SNAP_RADIUS_PX / pxPerMm, orthoWalls)
     : { x: 0, y: 0 };
 
-  const handleStageClick = useCallback(() => {
+  // Panning with the middle mouse button, in any tool: the plan follows the pointer while the button is held.
+  const viewRef = useRef({ pxPerMm, stageX, stageY });
+  viewRef.current = { pxPerMm, stageX, stageY };
+  const [middlePanning, setMiddlePanning] = useState(false);
+  useEffect(() => {
+    const container = stageRef.current?.container();
+    if (!container) return;
+    let from: { x: number; y: number; stageX: number; stageY: number } | null = null;
+    const down = (event: PointerEvent) => {
+      if (event.button !== 1) return;
+      // No browser autoscroll, and no tool acting on the press.
+      event.preventDefault();
+      event.stopPropagation();
+      from = { x: event.clientX, y: event.clientY, stageX: viewRef.current.stageX, stageY: viewRef.current.stageY };
+      setMiddlePanning(true);
+    };
+    const move = (event: PointerEvent) => {
+      if (!from) return;
+      setStageTransform(viewRef.current.pxPerMm, from.stageX + event.clientX - from.x, from.stageY + event.clientY - from.y);
+    };
+    const up = (event: PointerEvent) => {
+      if (!from || event.button !== 1) return;
+      from = null;
+      setMiddlePanning(false);
+    };
+    // A middle click on a page would otherwise start the browser's autoscroll (or open a link).
+    const noAuxClick = (event: MouseEvent) => {
+      if (event.button !== 1) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    container.addEventListener('pointerdown', down, { capture: true });
+    container.addEventListener('mousedown', noAuxClick, { capture: true });
+    container.addEventListener('auxclick', noAuxClick);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    return () => {
+      container.removeEventListener('pointerdown', down, { capture: true });
+      container.removeEventListener('mousedown', noAuxClick, { capture: true });
+      container.removeEventListener('auxclick', noAuxClick);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+  }, [setStageTransform]);
+
+  const handleStageClick = useCallback((event?: Konva.KonvaEventObject<MouseEvent>) => {
+    // Only the main button acts with a tool; the middle one pans.
+    if (event && event.evt.button !== 0) return;
     const position = getPointerPos();
     if (!position) return;
 
@@ -798,7 +845,7 @@ export default function Canvas() {
         if (event.target !== stageRef.current) return;
         setStageTransform(pxPerMm, event.target.x(), event.target.y());
       }}
-      style={{ cursor, background: canvas.background }}
+      style={{ cursor: middlePanning ? 'grabbing' : cursor, background: canvas.background }}
     >
       {/* Background layer */}
       {background?.kind === 'dxf' && (
