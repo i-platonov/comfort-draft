@@ -2,12 +2,15 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from '../../state/store';
 import { buildingQuantities } from '../../geometry/buildingQuantities';
-import { FLOOR_INSULATION_MATERIALS, INSULATION_MATERIALS, PLINTH_INSULATION_MATERIALS } from '../../types';
-import type { FloorInsulationMaterial, InsulationMaterial, PlinthInsulationMaterial } from '../../types';
+import { FLOOR_INSULATION_MATERIALS, INSULATION_MATERIALS, PLINTH_INSULATION_MATERIALS, RING_BEAM_INSULATION_MATERIALS } from '../../types';
+import type { FloorInsulationMaterial, InsulationMaterial, PlinthInsulationMaterial, RingBeamInsulationMaterial } from '../../types';
+import { RING_BEAM_CONCRETE_LAMBDA } from '../../geometry/heatLoss';
 import { insulationLambda } from '../../geometry/thermalConductivity';
 import NumberInput from '../NumberInput';
 
 const DEFAULT_THICKNESS_MM = 100;
+/** Insulation first put in front of a ring beam, mm: a common thickness for one set into the wall's line. */
+const DEFAULT_RING_BEAM_INSULATION_MM = 80;
 const DEFAULT_CEILING_THICKNESS_MM = 250;
 
 /**
@@ -27,7 +30,7 @@ export default function BuildingTab() {
       maximumFractionDigits: digits,
     }).format(value);
 
-  const { floorInsulation, plinthInsulation, ceiling } = construction;
+  const { floorInsulation, plinthInsulation, ceiling, ringBeam } = construction;
 
   return (
     <div className="side-panel-tab-content">
@@ -135,6 +138,98 @@ export default function BuildingTab() {
         )}
         <p className="info" style={{ fontSize: '0.75rem' }}>
           {t('building.soklNote')}
+        </p>
+      </section>
+
+      <section className="panel-section">
+        <h2>{t('building.ringBeam')}</h2>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', margin: '4px 0 8px', fontSize: '0.85rem' }}>
+          <input
+            type="checkbox"
+            checked={ringBeam !== null}
+            onChange={(event) => updateConstruction({ ringBeam: event.target.checked ? {} : null })}
+          />
+          {t('building.ringBeamOn')}
+        </label>
+        {ringBeam && (
+          <>
+            <div className="setting-row">
+              <label htmlFor="ring-beam-height">{t('building.ringBeamHeight')}</label>
+              <NumberInput
+                id="ring-beam-height"
+                type="number"
+                min={50}
+                step={10}
+                value={ringBeam.heightMm}
+                onChange={(event) => updateConstruction({ ringBeam: { heightMm: Number(event.target.value) } })}
+              />
+              <span>mm</span>
+            </div>
+            <div className="setting-row">
+              <label htmlFor="ring-beam-insulation">{t('building.ringBeamInsulation')}</label>
+              <select
+                id="ring-beam-insulation"
+                value={ringBeam.insulation?.material ?? 'none'}
+                onChange={(event) =>
+                  updateConstruction({
+                    ringBeam: {
+                      insulation:
+                        event.target.value === 'none'
+                          ? null
+                          : {
+                              material: event.target.value as RingBeamInsulationMaterial,
+                              thicknessMm: ringBeam.insulation?.thicknessMm ?? DEFAULT_RING_BEAM_INSULATION_MM,
+                            },
+                    },
+                  })
+                }
+              >
+                <option value="none">{t('building.none')}</option>
+                {RING_BEAM_INSULATION_MATERIALS.map((material) => (
+                  <option key={material} value={material}>
+                    {t(`insulationMaterial.${material}`)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {ringBeam.insulation && (
+              <>
+                <div className="setting-row">
+                  <label htmlFor="ring-beam-thickness">{t('building.thickness')}</label>
+                  <NumberInput
+                    id="ring-beam-thickness"
+                    type="number"
+                    min={5}
+                    step={10}
+                    value={ringBeam.insulation.thicknessMm}
+                    onChange={(event) =>
+                      updateConstruction({
+                        ringBeam: { insulation: { material: ringBeam.insulation!.material, thicknessMm: Number(event.target.value) } },
+                      })
+                    }
+                  />
+                  <span>mm</span>
+                </div>
+                <div className="setting-row">
+                  <label htmlFor="ring-beam-lambda">λ</label>
+                  <NumberInput
+                    id="ring-beam-lambda"
+                    type="number"
+                    min={0.01}
+                    step={0.001}
+                    value={insulationLambda(ringBeam.insulation)}
+                    onChange={(event) =>
+                      updateConstruction({ ringBeam: { insulation: { ...ringBeam.insulation!, lambda: Number(event.target.value) } } })
+                    }
+                  />
+                  <span>W/mK</span>
+                </div>
+              </>
+            )}
+          </>
+        )}
+        <p className="info" style={{ fontSize: '0.75rem' }}>
+          {t('building.ringBeamNote', { lambda: RING_BEAM_CONCRETE_LAMBDA })}
         </p>
       </section>
 

@@ -420,6 +420,18 @@ export interface InsulationBoard<M extends string = InsulationMaterial> {
 }
 
 /** The building's own parameters, apart from its walls: heights, floor and ceiling build-up, orientation. */
+/** What the ring beam can be insulated with on its outer side. */
+export const RING_BEAM_INSULATION_MATERIALS = ['eps', 'greyEps', 'xps', 'stoneWool'] as const;
+export type RingBeamInsulationMaterial = (typeof RING_BEAM_INSULATION_MATERIALS)[number];
+
+/** The concrete ring beam along the top of the outside walls, in the masonry's place there. */
+export interface RingBeam {
+  /** Its height, mm, measured down from the top of the wall. */
+  heightMm: number;
+  /** Insulation set into the wall's outer side in front of the concrete, taking that much of the wall's thickness; null for none. */
+  insulation: InsulationBoard<RingBeamInsulationMaterial> | null;
+}
+
 export interface ConstructionSettings {
   /** Floor to ceiling height of the walls, mm. */
   wallHeightMm: number;
@@ -429,6 +441,8 @@ export interface ConstructionSettings {
   plinthInsulation: InsulationBoard<PlinthInsulationMaterial> | null;
   /** Insulation under the floor, or null for none. */
   floorInsulation: InsulationBoard<FloorInsulationMaterial> | null;
+  /** The concrete ring beam at the top of the outside walls, or null for none. */
+  ringBeam: RingBeam | null;
   ceiling: {
     /** Area of the ceiling, m²; null takes the floor area. */
     areaSqM: number | null;

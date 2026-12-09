@@ -11,11 +11,12 @@ import {
   floorU,
   groundFactor,
   partitionU,
+  ringBeamU,
   wallU,
 } from './heatLoss';
 import type { HeatLossInput } from './heatLoss';
 import { openingExtentMm } from './openingDimensions';
-import { plinthZoneAreaMm2 } from './plinthInsulation';
+import { plinthZoneAreaMm2, ringBeamZoneAreaMm2 } from './plinthInsulation';
 import { isPointInPolygon } from './ventZones';
 
 /**
@@ -157,7 +158,9 @@ export function calculateRoomHeatLoss(input: RoomHeatLossInput): RoomHeatLoss[] 
         room.hOutside += (area / 1e6) * (opening.uw ?? assumed);
       }
       const plinthMm2 = plinthBoard ? plinthZoneAreaMm2(wall, inStretch, construction.soklHeightMm, height, { start: stretch.from, end: stretch.to, alongMm }) : 0;
-      const wallMm2 = alongMm * height - openingsMm2 - plinthMm2;
+      const ringMm2 = ringBeamZoneAreaMm2(wall, inStretch, construction, { start: stretch.from, end: stretch.to, alongMm });
+      if (construction.ringBeam) room.hOutside += (ringMm2 / 1e6) * ringBeamU(wall, construction.ringBeam);
+      const wallMm2 = alongMm * height - openingsMm2 - plinthMm2 - ringMm2;
       room.hOutside += (wallMm2 / 1e6) * wallU(wall, thermal.masonryLambda);
       if (plinthBoard) room.hOutside += (plinthMm2 / 1e6) * wallU(wall, thermal.masonryLambda, plinthBoard);
       room.envelopeM2 += (alongMm * height) / 1e6;

@@ -27,15 +27,43 @@ export function plinthZoneAreaMm2(
   wallHeightMm: number,
   stretch: { start: number; end: number; alongMm: number },
 ): number {
-  const plinth = Math.min(Math.max(soklMm, 0), wallHeightMm);
-  let area = stretch.alongMm * plinth;
+  return bandAreaMm2(wall, openings, 0, soklMm, wallHeightMm, stretch);
+}
+
+/**
+ * The area of a horizontal band of a wall, from `bottomMm` to `topMm` above the floor, over the stretch
+ * `[start, end]`, mm², with the parts of doors and windows that reach into it taken out.
+ */
+export function bandAreaMm2(
+  wall: Wall,
+  openings: readonly Opening[],
+  bottomMm: number,
+  topMm: number,
+  wallHeightMm: number,
+  stretch: { start: number; end: number; alongMm: number },
+): number {
+  const low = Math.min(Math.max(bottomMm, 0), wallHeightMm);
+  const high = Math.min(Math.max(topMm, low), wallHeightMm);
+  let area = stretch.alongMm * (high - low);
   for (const span of openingSpans(wall, openings)) {
     const overlap = Math.min(stretch.end, span.to) - Math.max(stretch.start, span.from);
     if (overlap <= 0) continue;
     const [bottom, top] = openingExtentMm(span.opening, wallHeightMm);
-    area -= overlap * Math.max(0, Math.min(top, plinth) - Math.min(bottom, plinth));
+    area -= overlap * Math.max(0, Math.min(top, high) - Math.max(bottom, low));
   }
   return area;
+}
+
+/** The ring beam's band of a wall's stretch, mm²: from its underside to the top of the wall, openings reaching into it out. */
+export function ringBeamZoneAreaMm2(
+  wall: Wall,
+  openings: readonly Opening[],
+  construction: Pick<ConstructionSettings, 'ringBeam' | 'wallHeightMm'>,
+  stretch: { start: number; end: number; alongMm: number },
+): number {
+  if (!construction.ringBeam) return 0;
+  const height = construction.wallHeightMm;
+  return bandAreaMm2(wall, openings, height - construction.ringBeam.heightMm, height, height, stretch);
 }
 
 /** The face of a wall's plinth, mm²: its length and square ends, openings out. */

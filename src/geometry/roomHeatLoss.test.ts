@@ -51,6 +51,13 @@ describe('heat loss per room', () => {
     expect(rooms.every((room) => room.internalW === 0)).toBe(true);
   });
 
+  it('adds up to the building total with a ring beam too', () => {
+    const withBeam = { ...base, construction: { ...base.construction, ringBeam: { heightMm: 250, insulation: { material: 'eps' as const, thicknessMm: 100 } } } };
+    const sum = calculateRoomHeatLoss(withBeam).reduce((total, room) => total + room.totalW, 0);
+    expect(sum).toBeCloseTo(calculateHeatLoss(withBeam).totalW, 3);
+    expect(sum).not.toBeCloseTo(calculateRoomHeatLoss(base).reduce((total, room) => total + room.totalW, 0), 0);
+  });
+
   it('adds up to the building total with roof windows, placed and not', () => {
     const skylights = [
       { id: 's1', name: 'A', widthMm: 780, heightMm: 1180, uw: 1.1, position: { x: 2000, y: 3000 } },

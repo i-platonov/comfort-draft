@@ -756,7 +756,8 @@
       "ceilingArea": "Deckenfläche",
       "ceilingInsulation": "Deckendämmung",
       "northOffset": "Nordabweichung",
-      "plinthInsulation": "Sockeldämmung"
+      "plinthInsulation": "Sockeldämmung",
+      "ringBeam": "Ringanker"
     },
     "schedule": {
       "title": "Listen",
@@ -830,7 +831,12 @@
     "northNote": "Der Winkel im Uhrzeigersinn von der Oberkante der Zeichnung bis Plannorden. Der Nordpfeil auf exportierten Plänen dreht sich um ihn.",
     "plinth": "Sockel",
     "insulationType": "Dämmstoff",
-    "plinthArea": "Fläche der Sockeldämmung"
+    "plinthArea": "Fläche der Sockeldämmung",
+    "ringBeam": "Ringanker",
+    "ringBeamOn": "Betonringanker oben in den Außenwänden",
+    "ringBeamHeight": "Höhe",
+    "ringBeamInsulation": "Dämmung auf der Außenseite",
+    "ringBeamNote": "Stahlbeton (λ {{lambda}} W/mK) über die Wanddicke oben in den Außenwänden. Seine Dämmung sitzt außen in der Wandflucht und nimmt dem Beton so viel Platz; die Dämmschichten der Wand laufen darüber weiter. In der Heizlast wird sein Streifen getrennt von den Wänden gerechnet."
   },
   "openingsTab": {
     "window": "Fenster",
@@ -891,7 +897,8 @@
       "roofWindows": "Dachfenster",
       "floor": "Boden gegen Erdreich",
       "ceiling": "Decke",
-      "thermalBridges": "Wärmebrücken"
+      "thermalBridges": "Wärmebrücken",
+      "ringBeam": "Ringanker"
     },
     "transmission": "Transmission",
     "ventilationLoss": "Lüftung ({{airflow}} m³/h erwärmt)",

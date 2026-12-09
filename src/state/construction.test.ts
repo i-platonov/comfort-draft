@@ -9,6 +9,7 @@ describe('building parameters', () => {
       soklHeightMm: 300,
       plinthInsulation: null,
       floorInsulation: null,
+      ringBeam: null,
       ceiling: { areaSqM: null, insulation: null },
       northOffsetDeg: 0,
       thermal: DEFAULT_CONSTRUCTION.thermal,
@@ -24,6 +25,21 @@ describe('building parameters', () => {
       expect(applyConstructionPatch(xps, { plinthInsulation: bad as never }).plinthInsulation).toEqual({ material: 'xps', thicknessMm: 120 });
     }
     expect(applyConstructionPatch(xps, { plinthInsulation: null }).plinthInsulation).toBeNull();
+  });
+
+  it('add a ring beam (250 mm, uninsulated), change its height and insulation, and remove it with null', () => {
+    const added = applyConstructionPatch(DEFAULT_CONSTRUCTION, { ringBeam: {} });
+    expect(added.ringBeam).toEqual({ heightMm: 250, insulation: null });
+    const insulated = applyConstructionPatch(added, { ringBeam: { heightMm: 300, insulation: { material: 'xps', thicknessMm: 80, lambda: 0.033 } } });
+    expect(insulated.ringBeam).toEqual({ heightMm: 300, insulation: { material: 'xps', thicknessMm: 80, lambda: 0.033 } });
+    // Nonsense leaves it as it was; a beam can't reach below the plinth.
+    expect(applyConstructionPatch(insulated, { ringBeam: { heightMm: -5, insulation: { material: 'glassWool', thicknessMm: 80 } as never } }).ringBeam).toEqual(insulated.ringBeam);
+    expect(applyConstructionPatch(insulated, { ringBeam: { heightMm: 9000 } }).ringBeam!.heightMm).toBe(2600 - 300);
+    expect(applyConstructionPatch(insulated, { ringBeam: { insulation: null } }).ringBeam!.insulation).toBeNull();
+    expect(applyConstructionPatch(insulated, { ringBeam: null }).ringBeam).toBeNull();
+    // Saved and loaded with the project.
+    expect(hydrateConstruction(JSON.parse(JSON.stringify(insulated))).ringBeam).toEqual(insulated.ringBeam);
+    expect(hydrateConstruction({ ...DEFAULT_CONSTRUCTION, ringBeam: 'oops' }).ringBeam).toBeNull();
   });
 
   it('take a wall height and plinth height, ignoring nonsense', () => {
@@ -97,6 +113,7 @@ describe('loading building parameters', () => {
       soklHeightMm: 300,
       plinthInsulation: { material: 'xps', thicknessMm: 80 },
       floorInsulation: { material: 'greyEps', thicknessMm: 120 },
+      ringBeam: null,
       ceiling: { areaSqM: 64, insulation: null },
       northOffsetDeg: 5,
       thermal: DEFAULT_CONSTRUCTION.thermal,
