@@ -36,6 +36,7 @@ import {
   pointsAlong,
   roomTag,
   wrapList,
+  planInsulation,
   planUnderlay,
 } from "./common";
 
@@ -81,8 +82,10 @@ export function buildElectricalPlan(
     circuit.wires.map((wire) => ({ circuit, points: wire.points })),
   );
   const underlay = planUnderlay(source, ctx.theme.color);
+  const insulation = planInsulation(source);
   const allPoints: Point[] = [
     ...(underlay?.corners ?? []),
+    ...insulation.corners,
     ...source.walls.flatMap(wallFootprint),
     ...rooms.flatMap((room) => room.polygon.points),
     ...devices.flatMap((device) =>
@@ -117,6 +120,7 @@ export function buildElectricalPlan(
 
   const legend = new LegendBuilder();
   legend.addWalls(t("drawing.electrical.legend.wall"), walls);
+  legend.addInsulation(ctx, insulation);
   for (const kind of SYMBOL_KINDS) {
     const ofKind = devices.filter((device) => device.kind === kind);
     if (ofKind.length === 0) continue;
@@ -172,6 +176,7 @@ export function buildElectricalPlan(
   const drawGeometry = (drawCtx: DrawContext): string => {
     const parts: string[] = [];
     if (underlay) parts.push(underlay.svg);
+    parts.push(insulation.svg);
     for (const room of rooms)
       parts.push(polygon(room.polygon.points, { role: "hidden" }));
     parts.push(renderCutWalls(walls.regions));
@@ -416,7 +421,7 @@ export function buildElectricalPlan(
     ];
   };
 
-  const materials: Material[] = walls.regions.length > 0 ? ["masonry"] : [];
+  const materials: Material[] = [...(walls.regions.length > 0 ? (["masonry"] as const) : []), ...insulation.materials];
 
   return {
     bounds,

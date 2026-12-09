@@ -3,6 +3,7 @@ import cs from '../../../i18n/locales/cs.json';
 import de from '../../../i18n/locales/de.json';
 import en from '../../../i18n/locales/en.json';
 import { createUfhStore, mergePersistedStoreState } from '../../../state/store';
+import type { InsulationMaterial, WallInsulation } from '../../../types';
 import type { DrawingSource, Translate } from '../types';
 
 /**
@@ -105,10 +106,10 @@ export const SAMPLE_PROJECT = {
   // Wall-mounted in the unheated hall, ports facing into the hall.
   manifolds: [{ id: 'm1', name: 'R1', position: { x: 5280, y: 5300 }, rotationDeg: 90 }],
   walls: [
-    { id: 'w-top', a: { x: 0, y: 0 }, b: { x: 9000, y: 0 }, thicknessMm: 300 },
-    { id: 'w-right', a: { x: 9000, y: 0 }, b: { x: 9000, y: 7000 }, thicknessMm: 300 },
-    { id: 'w-bottom', a: { x: 9000, y: 7000 }, b: { x: 0, y: 7000 }, thicknessMm: 300 },
-    { id: 'w-left', a: { x: 0, y: 7000 }, b: { x: 0, y: 0 }, thicknessMm: 300 },
+    { id: 'w-top', a: { x: 0, y: 0 }, b: { x: 9000, y: 0 }, thicknessMm: 300, insulation: outside('eps', 100) },
+    { id: 'w-right', a: { x: 9000, y: 0 }, b: { x: 9000, y: 7000 }, thicknessMm: 300, insulation: outside('greyEps', 100) },
+    { id: 'w-bottom', a: { x: 9000, y: 7000 }, b: { x: 0, y: 7000 }, thicknessMm: 300, insulation: outside('glassWool', 80) },
+    { id: 'w-left', a: { x: 0, y: 7000 }, b: { x: 0, y: 0 }, thicknessMm: 300, insulation: outside('stoneWool', 100) },
     { id: 'w-living', a: { x: 4100, y: 0 }, b: { x: 4100, y: 7000 }, thicknessMm: 150 },
     { id: 'w-mid', a: { x: 5500, y: 0 }, b: { x: 5500, y: 7000 }, thicknessMm: 150 },
     { id: 'w-cross', a: { x: 4100, y: 3800 }, b: { x: 9000, y: 3800 }, thicknessMm: 150 },
@@ -185,6 +186,11 @@ export const SAMPLE_PROJECT = {
     { id: 'o-bath-door', kind: 'door', wallId: 'w-mid', positionFraction: 0.66, widthMm: 700 },
   ],
 };
+
+/** One insulation layer on the outer face of the sample house — all four walls run clockwise, so the outside is the -1 side. */
+function outside(material: InsulationMaterial, thicknessMm: number): WallInsulation {
+  return { side: -1, layers: [{ id: `ins-${material}`, material, thicknessMm }] };
+}
 
 export function loadSampleProject(): DrawingSource {
   return mergePersistedStoreState(SAMPLE_PROJECT, createUfhStore().getState());

@@ -13,7 +13,7 @@ import { modelStroke, systemStroke } from '../theme';
 import type { Box, DrawingSource } from '../types';
 import { boundsOf, renderCutWalls, renderOpeningSymbols, wallFootprint } from '../walls';
 import type { Segment } from './common';
-import { LegendBuilder, byRightmost, planWalls, roomTag, samplePath, planUnderlay } from './common';
+import { LegendBuilder, byRightmost, planWalls, roomTag, samplePath, planInsulation, planUnderlay } from './common';
 
 interface LeaderLines {
   zone: Zone;
@@ -71,8 +71,10 @@ export function buildHeatingPlan(ctx: DrawContext, source: DrawingSource): PlanS
   const circuitLabel = (index: number) => `${circuitPrefix}${index + 1}`;
 
   const underlay = planUnderlay(source, ctx.theme.color);
+  const insulation = planInsulation(source);
   const allPoints: Point[] = [
     ...(underlay?.corners ?? []),
+    ...insulation.corners,
     ...source.walls.flatMap(wallFootprint),
     ...zones.flatMap((zone) => zone.polygon.points),
     ...manifoldOutlines.flatMap((entry) => entry.outline),
@@ -88,6 +90,7 @@ export function buildHeatingPlan(ctx: DrawContext, source: DrawingSource): PlanS
   const legend = new LegendBuilder();
   const addItem = legend.add.bind(legend);
   legend.addWalls(t('drawing.heating.legend.wall'), walls);
+  legend.addInsulation(ctx, insulation);
   const loopZones = zones.filter((zone) => zone.spiral && zone.spiral.length > 1);
   if (loopZones.length > 0) {
     addItem(
@@ -123,6 +126,7 @@ export function buildHeatingPlan(ctx: DrawContext, source: DrawingSource): PlanS
   const drawGeometry = (): string => {
     const parts: string[] = [];
     if (underlay) parts.push(underlay.svg);
+    parts.push(insulation.svg);
     for (const zone of zones) parts.push(polygon(zone.polygon.points, { role: 'hidden' }));
     for (const zone of loopZones) parts.push(openPath(zone.spiral ?? [], { role: 'thin', style: modelStroke(theme, zone.color) }));
     for (const entry of leaders) {
@@ -235,7 +239,7 @@ export function buildHeatingPlan(ctx: DrawContext, source: DrawingSource): PlanS
     ];
   };
 
-  const materials: Material[] = regions.length > 0 ? ['masonry'] : [];
+  const materials: Material[] = [...(regions.length > 0 ? (['masonry'] as const) : []), ...insulation.materials];
 
   return {
     bounds,

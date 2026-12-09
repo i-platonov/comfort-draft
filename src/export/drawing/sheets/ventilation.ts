@@ -14,7 +14,7 @@ import { SYSTEM_COLORS, systemStroke } from '../theme';
 import type { Box, DrawingSource } from '../types';
 import { boundsOf, renderCutWalls, renderOpeningSymbols, wallFootprint } from '../walls';
 import type { Segment, TagLine } from './common';
-import { LegendBuilder, boxOnWall, byRightmost, offsetsAround, placeNote, planWalls, pointsAlong, roomTag, planUnderlay } from './common';
+import { LegendBuilder, boxOnWall, byRightmost, offsetsAround, placeNote, planWalls, pointsAlong, roomTag, planInsulation, planUnderlay } from './common';
 
 /** Valve symbol radius, paper mm. */
 const VALVE_R_MM = 1.6;
@@ -32,8 +32,10 @@ export function buildVentilationPlan(ctx: DrawContext, source: DrawingSource): P
 
   const walls = planWalls(source, rooms.flatMap((room) => room.polygon.points));
   const underlay = planUnderlay(source, ctx.theme.color);
+  const insulation = planInsulation(source);
   const allPoints: Point[] = [
     ...(underlay?.corners ?? []),
+    ...insulation.corners,
     ...source.walls.flatMap(wallFootprint),
     ...rooms.flatMap((room) => room.polygon.points),
     ...deflectors.map((deflector) => deflector.position),
@@ -46,6 +48,7 @@ export function buildVentilationPlan(ctx: DrawContext, source: DrawingSource): P
   const ductLabel = `Ø ${ctx.fmt(source.ductDiameterMm, 0)}`;
   const legend = new LegendBuilder();
   legend.addWalls(t('drawing.ventilation.legend.wall'), walls);
+  legend.addInsulation(ctx, insulation);
   for (const type of ['supply', 'extract'] as const) {
     const ofType = deflectors.filter((deflector) => deflector.ductType === type);
     if (ofType.length === 0) continue;
@@ -92,6 +95,7 @@ export function buildVentilationPlan(ctx: DrawContext, source: DrawingSource): P
   const drawGeometry = (drawCtx: DrawContext): string => {
     const parts: string[] = [];
     if (underlay) parts.push(underlay.svg);
+    parts.push(insulation.svg);
     for (const room of rooms) parts.push(polygon(room.polygon.points, { role: 'hidden' }));
     parts.push(renderCutWalls(walls.regions));
     parts.push(renderOpeningSymbols(source.walls, source.openings));
@@ -212,7 +216,7 @@ export function buildVentilationPlan(ctx: DrawContext, source: DrawingSource): P
     ];
   };
 
-  const materials: Material[] = walls.regions.length > 0 ? ['masonry'] : [];
+  const materials: Material[] = [...(walls.regions.length > 0 ? (['masonry'] as const) : []), ...insulation.materials];
 
   return {
     bounds,

@@ -215,3 +215,47 @@ describe('uploaded floor-plan image', () => {
     await expect(renderDrawingSheet(withoutWalls, base, sampleTranslator('cs')).svg).toMatchFileSnapshot('./__snapshots__/heating-image-a3-cs.svg');
   });
 });
+
+describe('wall insulation on the plan sheets', () => {
+  const source = loadSampleProject();
+  const bare = { ...source, walls: source.walls.map((wall) => ({ ...wall, insulation: undefined })) };
+
+  it('draws every layer as a hatched strip and lists each material and thickness once in the legend', () => {
+    for (const kind of ['heating', 'ventilation', 'electrical'] as const) {
+      const svg = renderDrawingSheet(source, { ...base, kind, locale: 'en' }, sampleTranslator('en')).svg;
+      for (const description of ['EPS 100 mm', 'Grey EPS (graphite) 100 mm', 'Glass wool 80 mm', 'Stone wool 100 mm']) {
+        expect(svg.match(new RegExp(`>${description.replace(/[()]/g, '\\$&')}<`, 'gi')) ?? []).toHaveLength(1);
+      }
+      // One strip per insulated wall, each with a background, a hatch and an outline.
+      expect(svg.match(/class="f-none ln-outline"|class="ln-outline f-none"/g)?.length ?? 0).toBeGreaterThan(0);
+      for (const hatch of ['fh-eps', 'fh-greyEps', 'fh-mineralWool', 'fh-stoneWool']) expect(svg).toContain(hatch);
+    }
+  });
+
+  it('leaves the legend and the drawing alone when no wall is insulated', () => {
+    const svg = renderDrawingSheet(bare, { ...base, locale: 'en' }, sampleTranslator('en')).svg;
+    expect(svg).not.toMatch(/>[^<]*(EPS|wool)[^<]*mm</i);
+    expect(svg).not.toContain('<pattern id="hatch-eps"');
+  });
+
+  it('makes the sheet big enough for the insulation, which sticks out past the walls', () => {
+    const wide = renderDrawingSheet(source, { ...base, kind: 'heating', scale: 'auto' }, sampleTranslator('en'));
+    const narrow = renderDrawingSheet(bare, { ...base, kind: 'heating', scale: 'auto' }, sampleTranslator('en'));
+    expect(wide.issues).toEqual([]);
+    expect(wide.scale).toBeGreaterThanOrEqual(narrow.scale);
+  });
+
+  it('lists a stack of layers as separate rows, in the order given', () => {
+    const layered = {
+      ...bare,
+      walls: bare.walls.map((wall) =>
+        wall.id === 'w-top'
+          ? { ...wall, insulation: { side: -1 as const, layers: [{ id: 'a', material: 'eps' as const, thicknessMm: 100 }, { id: 'b', material: 'stoneWool' as const, thicknessMm: 40 }] } }
+          : wall,
+      ),
+    };
+    const svg = renderDrawingSheet(layered, { ...base, locale: 'en' }, sampleTranslator('en')).svg;
+    expect(svg.indexOf('>EPS 100 mm<')).toBeGreaterThan(-1);
+    expect(svg.indexOf('>EPS 100 mm<')).toBeLessThan(svg.indexOf('>Stone wool 40 mm<'));
+  });
+});

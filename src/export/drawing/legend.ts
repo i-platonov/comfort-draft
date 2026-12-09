@@ -18,7 +18,7 @@ export interface LegendItem {
 }
 
 /** A material sample: its background, its hatch over it, and the cut outline. */
-export function hatchSwatch(material: Material): (inner: Box) => string {
+export function hatchSwatch(material: Material, role: LineRole = 'cut'): (inner: Box) => string {
   const { background, hatch } = materialFillClasses(material);
   return (inner) => {
     const ring = [
@@ -29,7 +29,7 @@ export function hatchSwatch(material: Material): (inner: Box) => string {
         { x: inner.x, y: inner.y + inner.h },
       ],
     ];
-    return rings(ring, { fill: background }) + rings(ring, { fill: hatch }) + rect(inner, { role: 'cut' });
+    return rings(ring, { fill: background }) + rings(ring, { fill: hatch }) + rect(inner, { role });
   };
 }
 

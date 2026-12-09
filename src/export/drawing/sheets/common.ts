@@ -1,11 +1,15 @@
+import { INSULATION_HATCH, insulationStrips } from '../../../geometry/wallInsulation';
+import type { InsulationStrip } from '../../../geometry/wallInsulation';
 import type { Point, Polygon } from '../../../types';
 import { isPointInPolygon } from '../../../geometry/ventZones';
 import { levelMarker } from '../annotations';
 import type { DrawContext } from '../context';
 import type { TextKind } from '../primitives';
-import { rect, text } from '../primitives';
+import { polygon as drawPolygon, rect, text } from '../primitives';
 import type { TextSize } from '../theme';
 import { boundsOf, cutWallRegions, isInsideCutWall } from '../walls';
+import { materialFillClasses } from '../hatches';
+import type { Material } from '../hatches';
 import { hatchSwatch } from '../legend';
 import type { LegendItem } from '../legend';
 import type { CalloutRequest } from '../layout';
@@ -315,6 +319,36 @@ export class LegendBuilder {
   addWalls(description: string, walls: ReturnType<typeof planWalls>): void {
     if (walls.regions.length > 0) this.add({ description, swatch: hatchSwatch('masonry') }, [walls.wallCandidates]);
   }
+
+  /** One row per insulation material and thickness in use, with a callout on one of its strips. */
+  addInsulation(ctx: DrawContext, insulation: PlanInsulation): void {
+    const groups = new Map<string, InsulationStrip[]>();
+    for (const strip of insulation.strips) {
+      const key = `${strip.material}|${strip.thicknessMm}`;
+      groups.set(key, [...(groups.get(key) ?? []), strip]);
+    }
+    const xs = insulation.corners.map((corner) => corner.x);
+    const midX = (Math.min(...xs) + Math.max(...xs)) / 2;
+    for (const group of groups.values()) {
+      const { material, thicknessMm } = group[0];
+      // Points along each strip's centreline, so a leader can find a clear run to at least one.
+      const along = group.flatMap((strip) => {
+        const [p0, p1, p2, p3] = strip.polygon;
+        const from = { x: (p0.x + p3.x) / 2, y: (p0.y + p3.y) / 2 };
+        const to = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+        return INSULATION_CALLOUT_FRACTIONS.map((f) => ({ x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f }));
+      });
+      // The callout column is on the right, so a strip on the far left would get a leader across the whole plan: it keeps its legend row and goes without.
+      const centres = byRightmost(along.filter((point) => point.x >= midX));
+      this.add(
+        {
+          description: `${ctx.t(`insulationMaterial.${material}`)} ${ctx.fmt(thicknessMm, 0)} mm`,
+          swatch: hatchSwatch(INSULATION_HATCH[material], 'outline'),
+        },
+        [centres.slice(0, 60)],
+      );
+    }
+  }
 }
 
 /** True when a box's corners or centre fall on cut wall — notes shouldn't cover walls. */
@@ -376,4 +410,37 @@ export function planUnderlay(source: DrawingSource, color: boolean): { box: Box;
     { x: box.x + box.w, y: box.y + box.h },
   ];
   return { box, corners, svg };
+}
+
+/** Where along a strip's centreline a leader may land, middle first, then outward in both directions. */
+const INSULATION_CALLOUT_FRACTIONS = Array.from({ length: 19 }, (_, i) => 0.05 * (i + 1)).sort((a, b) => Math.abs(a - 0.5) - Math.abs(b - 0.5));
+
+/** A sheet's wall insulation: the strips, where they reach, and how to draw them. */
+export interface PlanInsulation {
+  strips: InsulationStrip[];
+  /** Every strip corner, for the sheet's bounds. */
+  corners: Point[];
+  materials: Material[];
+  svg: string;
+}
+
+/** Insulation strips as drawn on a plan: each material's background and hatch, with a thin outline. */
+export function planInsulation(source: DrawingSource): PlanInsulation {
+  const strips = insulationStrips(source.walls);
+  const svg = strips
+    .map((strip) => {
+      const { background, hatch } = materialFillClasses(INSULATION_HATCH[strip.material]);
+      return (
+        drawPolygon(strip.polygon, { role: null, fill: background }) +
+        drawPolygon(strip.polygon, { role: null, fill: hatch }) +
+        drawPolygon(strip.polygon, { role: 'outline' })
+      );
+    })
+    .join('');
+  return {
+    strips,
+    corners: strips.flatMap((strip) => strip.polygon),
+    materials: [...new Set(strips.map((strip) => INSULATION_HATCH[strip.material]))],
+    svg,
+  };
 }
