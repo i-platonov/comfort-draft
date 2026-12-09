@@ -270,7 +270,13 @@
     "roomsSourceNote": "Vypočteno z tepelných ztrát místností (Konstrukce → Místnosti a Ztráty) při jejich teplotách; procento se už nezadává. Bez místností (prostorů ohraničených zdmi) se zde místo toho zadává tepelná ztráta celého domu a procento.",
     "zoneInRoom": "V místnosti: {{room}}",
     "zoneInNoRoom": "Neleží v žádné místnosti, proto jí není přidělen žádný požadavek.",
-    "requiredFlowNoteRooms": "Každá zóna potřebuje tepelnou ztrátu místnosti, ve které leží (mezi zóny jedné místnosti se dělí podle plochy upravené vahou zóny), při teplotě místnosti; průtok, který ji pokryje, se počítá z teploty přívodu a zpátečky výše."
+    "requiredFlowNoteRooms": "Každá zóna potřebuje tepelnou ztrátu místnosti, ve které leží (mezi zóny jedné místnosti se dělí podle plochy upravené vahou zóny), při teplotě místnosti; průtok, který ji pokryje, se počítá z teploty přívodu a zpátečky výše.",
+    "roomNeeds": "potřebuje {{watts}} W",
+    "roomDelivered": "Podlahové topení dodává {{watts}} W — {{pct}} % potřeby",
+    "roomNoHeating": "V místnosti není podlahové topení: její ztráta není pokryta.",
+    "roomShort": "Chybí {{watts}} W: zvyšte průtok nebo přidejte okruhy.",
+    "roomsOutputTotal": "Místnosti potřebují {{need}} W · podlahové topení dodává {{delivered}} W · pokrývá {{pct}} %",
+    "zonesOutsideRooms": "Zóny mimo místnosti:"
   },
   "ventTab": {
     "ventilationUnit": "Větrací jednotka",

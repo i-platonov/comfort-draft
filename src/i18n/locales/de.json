@@ -261,7 +261,13 @@
     "roomsSourceNote": "Aus der Heizlast der Räume berechnet (Konstruktion → Räume und Verluste), bei ihren eigenen Temperaturen; der Prozentsatz wird nicht mehr eingegeben. Ohne Räume (von Wänden umschlossene Flächen) werden hier stattdessen die Heizlast des ganzen Hauses und der Prozentsatz eingegeben.",
     "zoneInRoom": "Im Raum: {{room}}",
     "zoneInNoRoom": "Liegt in keinem Raum, daher kein Bedarf.",
-    "requiredFlowNoteRooms": "Jede Zone braucht die Heizlast des Raums, in dem sie liegt (zwischen den Zonen eines Raums nach Fläche aufgeteilt, angepasst um die Gewichtung der Zone), bei der Raumtemperatur; der Durchfluss dafür wird aus Vor- und Rücklauftemperatur oben berechnet."
+    "requiredFlowNoteRooms": "Jede Zone braucht die Heizlast des Raums, in dem sie liegt (zwischen den Zonen eines Raums nach Fläche aufgeteilt, angepasst um die Gewichtung der Zone), bei der Raumtemperatur; der Durchfluss dafür wird aus Vor- und Rücklauftemperatur oben berechnet.",
+    "roomNeeds": "braucht {{watts}} W",
+    "roomDelivered": "Fußbodenheizung liefert {{watts}} W — {{pct}} % des Bedarfs",
+    "roomNoHeating": "Keine Fußbodenheizung in diesem Raum: sein Verlust ist nicht gedeckt.",
+    "roomShort": "Es fehlen {{watts}} W: Durchfluss erhöhen oder Kreise ergänzen.",
+    "roomsOutputTotal": "Räume brauchen {{need}} W · Fußbodenheizung liefert {{delivered}} W · deckt {{pct}} %",
+    "zonesOutsideRooms": "Zonen außerhalb der Räume:"
   },
   "ventTab": {
     "ventilationUnit": "Lüftungsgerät",

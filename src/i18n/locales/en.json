@@ -261,7 +261,13 @@
     "roomsSourceNote": "Worked out from the rooms' heat loss (Construction → Rooms and Heat loss) at their own temperatures; the percentage is no longer typed in. Without rooms (walls enclosing spaces) the whole-house heat loss and percentage are entered here instead.",
     "zoneInRoom": "In room: {{room}}",
     "zoneInNoRoom": "Not inside any room, so no demand is given to it.",
-    "requiredFlowNoteRooms": "Each zone needs the heat loss of the room it is in (shared between the zones of a room by floor area, adjusted by a zone's weight), at the room's temperature; the flow to deliver it is calculated from the supply/return temperatures above."
+    "requiredFlowNoteRooms": "Each zone needs the heat loss of the room it is in (shared between the zones of a room by floor area, adjusted by a zone's weight), at the room's temperature; the flow to deliver it is calculated from the supply/return temperatures above.",
+    "roomNeeds": "needs {{watts}} W",
+    "roomDelivered": "Floor heating delivers {{watts}} W — {{pct}} % of the need",
+    "roomNoHeating": "No floor heating in this room: its loss is not covered.",
+    "roomShort": "Short by {{watts}} W: raise the flow or add loops.",
+    "roomsOutputTotal": "Rooms need {{need}} W · floor heating delivers {{delivered}} W · covers {{pct}} %",
+    "zonesOutsideRooms": "Zones outside any room:"
   },
   "ventTab": {
     "ventilationUnit": "Ventilation Unit",
