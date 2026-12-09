@@ -1,5 +1,5 @@
 import type { Material } from '../export/drawing/hatches';
-import type { InsulationMaterial, Point, Wall } from '../types';
+import type { InsulationMaterial, Opening, Point, Wall } from '../types';
 
 /**
  * Where a wall's insulation layers lie in the plan. Shared by the canvas and the exported
@@ -84,12 +84,53 @@ function endReach(wall: Wall, end: 'a' | 'b', index: number, walls: readonly Wal
   return own;
 }
 
-export function insulationStrips(walls: readonly Wall[]): InsulationStrip[] {
+export interface OpeningSpan {
+  opening: Opening;
+  /** Distances along the wall from its `a` end, mm. */
+  from: number;
+  to: number;
+}
+
+/**
+ * Where a wall's openings lie along it, nearest the `a` end first. An opening that overlaps
+ * an earlier one is dropped, so the spans never overlap.
+ */
+export function openingSpans(wall: Wall, openings: readonly Opening[]): OpeningSpan[] {
+  const length = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y);
+  const spans = openings
+    .filter((opening) => opening.wallId === wall.id)
+    .map((opening) => ({ opening, from: opening.positionFraction * length - opening.widthMm / 2, to: opening.positionFraction * length + opening.widthMm / 2 }))
+    .sort((a, b) => a.from - b.from);
+  const kept: OpeningSpan[] = [];
+  for (const span of spans) if (kept.length === 0 || span.from >= kept[kept.length - 1].to) kept.push(span);
+  return kept;
+}
+
+/** The parts of `[from, to]` along a wall that no span covers, each at least a millimetre long. */
+export function runsAround(from: number, to: number, spans: readonly OpeningSpan[]): Array<[number, number]> {
+  const runs: Array<[number, number]> = [];
+  let cursor = from;
+  for (const span of spans) {
+    if (span.to <= cursor) continue;
+    if (span.from >= to) break;
+    if (span.from - cursor >= 1) runs.push([cursor, span.from]);
+    cursor = Math.max(cursor, span.to);
+  }
+  if (to - cursor >= 1) runs.push([cursor, to]);
+  return runs;
+}
+
+/**
+ * The insulation strips of every wall. Doors and windows cut through them, so a layer is
+ * several strips where openings interrupt it; pass no openings for each layer whole.
+ */
+export function insulationStrips(walls: readonly Wall[], openings: readonly Opening[] = []): InsulationStrip[] {
   const strips: InsulationStrip[] = [];
   for (const wall of walls) {
     const insulation = wall.insulation;
     if (!insulation || insulation.layers.length === 0) continue;
     const { u, n, length } = axesOf(wall);
+    const spans = openingSpans(wall, openings);
     let near = wall.thicknessMm / 2;
     insulation.layers.forEach((layer, index) => {
       const far = near + layer.thicknessMm;
@@ -99,13 +140,15 @@ export function insulationStrips(walls: readonly Wall[]): InsulationStrip[] {
         x: wall.a.x + u.x * s + n.x * insulation.side * d,
         y: wall.a.y + u.y * s + n.y * insulation.side * d,
       });
-      strips.push({
-        wallId: wall.id,
-        layerId: layer.id,
-        material: layer.material,
-        thicknessMm: layer.thicknessMm,
-        polygon: [at(from, near), at(to, near), at(to, far), at(from, far)],
-      });
+      for (const [s0, s1] of runsAround(from, to, spans)) {
+        strips.push({
+          wallId: wall.id,
+          layerId: layer.id,
+          material: layer.material,
+          thicknessMm: layer.thicknessMm,
+          polygon: [at(s0, near), at(s1, near), at(s1, far), at(s0, far)],
+        });
+      }
       near = far;
     });
   }

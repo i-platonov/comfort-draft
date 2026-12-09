@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { InsulationMaterial, Point, Wall } from '../types';
+import type { InsulationMaterial, Opening, Point, Wall } from '../types';
 import { insulationStrips, outwardSide } from './wallInsulation';
 import { isPointInPolygon } from './ventZones';
 
@@ -76,5 +76,36 @@ describe('insulation strips', () => {
     const strips = insulationStrips(walls);
     expect(Math.max(...strips[0].polygon.map((p) => p.x))).toBe(4100);
     expect(covered(strips, { x: 4150, y: -150 })).toBe(false);
+  });
+});
+
+describe('insulation at openings', () => {
+  const top = wall('top', { x: 0, y: 0 }, { x: 4000, y: 0 }, [['eps', 100], ['stoneWool', 50]], -1);
+  const window: Opening = { id: 'win', kind: 'window', wallId: 'top', positionFraction: 0.5, widthMm: 1000 };
+  const door: Opening = { id: 'door', kind: 'door', wallId: 'top', positionFraction: 0.1, widthMm: 800 };
+  const xs = (strip: { polygon: Point[] }) => [Math.min(...strip.polygon.map((p) => p.x)), Math.max(...strip.polygon.map((p) => p.x))];
+
+  it('stops each layer at a window and starts again on the far side', () => {
+    const strips = insulationStrips([top], [window]);
+    const first = strips.filter((strip) => strip.layerId === 'top-l0').map(xs);
+    expect(first).toEqual([[-100, 1500], [2500, 4100]]);
+    expect(strips.filter((strip) => strip.layerId === 'top-l1').map(xs)).toEqual([[-100, 1500], [2500, 4100]]);
+  });
+
+  it('cuts every opening of the wall, in order along it', () => {
+    const strips = insulationStrips([top], [window, door]).filter((strip) => strip.layerId === 'top-l0').map(xs);
+    expect(strips).toEqual([[-100, 0], [800, 1500], [2500, 4100]]);
+  });
+
+  it('ignores openings of other walls and drops an opening that overlaps an earlier one', () => {
+    const other: Opening = { id: 'x', kind: 'door', wallId: 'elsewhere', positionFraction: 0.5, widthMm: 900 };
+    expect(insulationStrips([top], [other])).toHaveLength(2);
+    const overlapping: Opening = { id: 'win2', kind: 'window', wallId: 'top', positionFraction: 0.55, widthMm: 1000 };
+    expect(insulationStrips([top], [window, overlapping]).filter((strip) => strip.layerId === 'top-l0')).toHaveLength(2);
+  });
+
+  it('leaves a layer whole when the opening is wider than the wall run it sits on', () => {
+    const wide: Opening = { id: 'wide', kind: 'door', wallId: 'top', positionFraction: 0.5, widthMm: 6000 };
+    expect(insulationStrips([top], [wide])).toEqual([]);
   });
 });

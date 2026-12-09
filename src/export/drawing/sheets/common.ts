@@ -426,7 +426,7 @@ export interface PlanInsulation {
 
 /** Insulation strips as drawn on a plan: each material's background and hatch, with a thin outline. */
 export function planInsulation(source: DrawingSource): PlanInsulation {
-  const strips = insulationStrips(source.walls);
+  const strips = insulationStrips(source.walls, source.openings);
   const svg = strips
     .map((strip) => {
       const { background, hatch } = materialFillClasses(INSULATION_HATCH[strip.material]);

@@ -1,13 +1,15 @@
 import type { DrawContext } from '../context';
 import type { AxoBox, Projection, Vec3 } from '../axo';
-import { cutaway, floorSlab, isometric, projectedBounds, renderBoxes, wallBoxes } from '../axo';
+import { cutaway, floorSlab, insulationBoxes, isometric, projectedBounds, renderBoxes, wallBoxes } from '../axo';
 import type { Material } from '../hatches';
 import type { PlanSheet } from '../layout';
 import { hatchSwatch } from '../legend';
 import { perspectiveCamera } from '../perspective';
 import { rect } from '../primitives';
+import type { InsulationMaterial } from '../../../types';
 import type { Box, DrawingSource, Point, SheetOptions } from '../types';
 import { boundsOf, wallFootprint } from '../walls';
+import { INSULATION_HATCH } from '../../../geometry/wallInsulation';
 import { LegendBuilder } from './common';
 
 const DEFAULT_WALL_HEIGHT_MM = 2600;
@@ -44,8 +46,10 @@ export function buildAxonometricPlan(ctx: DrawContext, source: DrawingSource, op
   const cut = options.cutaway === true;
   const wallHeight = Math.max(DEFAULT_WALL_HEIGHT_MM, ...[...source.ventZones, ...source.zones].map((zone) => zone.ceilingHeightMm));
   const { boxes: walls } = wallBoxes(source.walls, source.openings, { wallHeightMm: wallHeight });
-  const slab = floorSlab(walls, SLAB_THICKNESS_MM);
-  const solids: AxoBox[] = slab ? [slab, ...walls] : walls;
+  const insulation = insulationBoxes(source.walls, source.openings, { wallHeightMm: wallHeight });
+  // The slab runs under the insulation too, as the cladding stands on it.
+  const slab = floorSlab([...walls, ...insulation], SLAB_THICKNESS_MM);
+  const solids: AxoBox[] = slab ? [slab, ...walls, ...insulation] : [...walls, ...insulation];
 
   const footprint: Box = boundsOf(source.walls.flatMap(wallFootprint)) ?? { x: 0, y: 0, w: 1000, h: 1000 };
   const middle: Point = { x: footprint.x + footprint.w / 2, y: footprint.y + footprint.h / 2 };
@@ -72,7 +76,8 @@ export function buildAxonometricPlan(ctx: DrawContext, source: DrawingSource, op
   const bounds: Box = projectedBounds(shown, view) ?? { x: 0, y: 0, w: 1000, h: 1000 };
 
   const legend = new LegendBuilder();
-  const wallsShown = shown.filter((box) => box.id !== 'slab');
+  const isInsulation = (box: AxoBox) => box.id.includes(':ins:');
+  const wallsShown = shown.filter((box) => box.id !== 'slab' && !isInsulation(box));
   const sections = wallsShown.filter((box) => box.cut);
   const sectionTops = (boxes: AxoBox[]) => targets(boxes, view, (box) => [topCentre(box)]);
   if (wallsShown.length > 0) {
@@ -83,6 +88,26 @@ export function buildAxonometricPlan(ctx: DrawContext, source: DrawingSource, op
   }
   if (sections.length > 0) {
     legend.add({ description: t('drawing.axonometric.legend.cut'), swatch: hatchSwatch('masonry') }, [sectionTops(sections)]);
+  }
+  // One row per insulation material and thickness in use, found through the layer id in each box's id.
+  const layers = new Map(source.walls.flatMap((wall) => (wall.insulation?.layers ?? []).map((layer) => [layer.id, layer] as const)));
+  const groups = new Map<string, { material: InsulationMaterial; thicknessMm: number; boxes: AxoBox[] }>();
+  for (const box of shown.filter(isInsulation)) {
+    const layer = layers.get(box.id.split(':')[2]);
+    if (!layer) continue;
+    const key = `${layer.material}|${layer.thicknessMm}`;
+    const group = groups.get(key) ?? { material: layer.material, thicknessMm: layer.thicknessMm, boxes: [] };
+    group.boxes.push(box);
+    groups.set(key, group);
+  }
+  for (const group of groups.values()) {
+    legend.add(
+      {
+        description: `${t(`insulationMaterial.${group.material}`)} ${ctx.fmt(group.thicknessMm, 0)} mm`,
+        swatch: hatchSwatch(INSULATION_HATCH[group.material], 'outline'),
+      },
+      [sectionTops(group.boxes)],
+    );
   }
   if (slab) {
     // The slab's two sides that face the viewer.
@@ -96,7 +121,7 @@ export function buildAxonometricPlan(ctx: DrawContext, source: DrawingSource, op
     );
   }
 
-  const materials: Material[] = shown.length > 0 ? ['masonry', 'concrete'] : [];
+  const materials: Material[] = shown.length > 0 ? ['masonry', 'concrete', ...new Set([...groups.values()].map((group) => INSULATION_HATCH[group.material]))] : [];
   const style = `${perspective ? 'perspective' : 'isometric'}${cut ? 'Cutaway' : ''}`;
 
   return {

@@ -176,14 +176,14 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, pxPerM
   const regions = useMemo(() => cutWallRegions(shownWalls, openings), [shownWalls, openings]);
   const symbols = useMemo(() => openingSymbolParts(shownWalls, openings), [shownWalls, openings]);
   const hatch = useMemo(() => hatchTile('masonry'), []);
-  const strips = useMemo(() => insulationStrips(shownWalls), [shownWalls]);
+  const strips = useMemo(() => insulationStrips(shownWalls, openings), [shownWalls, openings]);
   const hatchScale = 1 / (HATCH_TILE_SCALE * pxPerMm);
 
   return (
     <Layer>
-      {strips.map((strip) => (
+      {strips.map((strip, index) => (
         <Line
-          key={strip.layerId}
+          key={`${strip.layerId}-${index}`}
           points={strip.polygon.flatMap((point) => [point.x, point.y])}
           closed
           fillPatternImage={hatchTile(strip.material) as unknown as HTMLImageElement}

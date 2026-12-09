@@ -1,3 +1,5 @@
+import { INSULATION_HATCH, insulationStrips, openingSpans, runsAround } from '../../geometry/wallInsulation';
+import type { OpeningSpan } from '../../geometry/wallInsulation';
 import type { Opening, Wall } from '../../types';
 import type { Material } from './hatches';
 import { hatchDefs } from './hatches';
@@ -66,6 +68,8 @@ export interface AxoBox {
   material: Material;
   /** The box was sliced by a cutaway: its top is a section, drawn hatched with a heavy outline. */
   cut?: boolean;
+  /** Hatch every visible face with the material's pattern, so materials the monochrome tones can't tell apart (insulation) still read. */
+  hatched?: boolean;
 }
 
 function low(box: AxoBox, axis: Axis): number {
@@ -244,6 +248,62 @@ function axisDirection(wall: Wall): Point | null {
   return null;
 }
 
+interface OpeningHeights {
+  doorHeight: number;
+  sill: number;
+  head: number;
+}
+
+/**
+ * The boxes that fill `[from, to]` along an axis-aligned wall, `cross` wide, standing
+ * `height` tall: runs between the openings at full height, a lintel over each opening and a
+ * sill under each window. Wall and insulation use the same cut so a window's reveal lines up.
+ */
+function carveAlongWall(
+  wall: Wall,
+  dir: Point,
+  spans: readonly OpeningSpan[],
+  range: { from: number; to: number },
+  cross: { lo: number; hi: number },
+  height: number,
+  heights: OpeningHeights,
+  material: Material,
+  idPrefix: string,
+  out: AxoBox[],
+): void {
+  const at = (s: number): Point => ({ x: wall.a.x + dir.x * s, y: wall.a.y + dir.y * s });
+  const piece = (s0: number, s1: number, z0: number, z1: number, tag: string) => {
+    if (s1 - s0 < 1 || z1 - z0 < 1) return;
+    const p = at(s0);
+    const q = at(s1);
+    const alongX = dir.y === 0;
+    const x0 = alongX ? Math.min(p.x, q.x) : cross.lo;
+    const x1 = alongX ? Math.max(p.x, q.x) : cross.hi;
+    const y0 = alongX ? cross.lo : Math.min(p.y, q.y);
+    const y1 = alongX ? cross.hi : Math.max(p.y, q.y);
+    out.push({ id: `${idPrefix}:${tag}`, x: x0, y: y0, z: z0, w: x1 - x0, d: y1 - y0, h: z1 - z0, material });
+  };
+  let run = 0;
+  for (const span of spans) {
+    if (span.to <= range.from || span.from >= range.to) continue;
+    const door = span.opening.kind === 'door';
+    const from = Math.max(span.from, range.from);
+    const to = Math.min(span.to, range.to);
+    const bottom = door ? 0 : heights.sill;
+    const top = door ? heights.doorHeight : heights.head;
+    piece(from, to, 0, bottom, `${span.opening.id}-sill`);
+    piece(from, to, top, height, `${span.opening.id}-lintel`);
+  }
+  for (const [s0, s1] of runsAround(range.from, range.to, spans)) {
+    piece(s0, s1, 0, height, `run${run}`);
+    run += 1;
+  }
+}
+
+function heightsOf(options: WallBoxOptions): OpeningHeights {
+  return { doorHeight: options.doorHeightMm ?? 2100, sill: options.windowSillMm ?? 900, head: options.windowHeadMm ?? 2100 };
+}
+
 /**
  * Walls as boxes. A wall with openings becomes several: the runs between openings at full
  * height, a lintel over each door and window, and a sill under each window. Openings are
@@ -251,9 +311,6 @@ function axisDirection(wall: Wall): Point | null {
  * earlier opening of the same wall are ignored.
  */
 export function wallBoxes(walls: readonly Wall[], openings: readonly Opening[], options: WallBoxOptions): WallBoxes {
-  const doorHeight = options.doorHeightMm ?? 2100;
-  const sill = options.windowSillMm ?? 900;
-  const head = options.windowHeadMm ?? 2100;
   const material = options.material ?? 'masonry';
   const boxes: AxoBox[] = [];
   const skipped: string[] = [];
@@ -267,46 +324,46 @@ export function wallBoxes(walls: readonly Wall[], openings: readonly Opening[], 
     const half = wall.thicknessMm / 2;
     const length = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y);
     // Positions along the wall run from -half to length + half: the footprint's square ends.
-    const crossX = dir.x === 0 ? [wall.a.x - half, wall.a.x + half] : null;
-    const crossY = dir.y === 0 ? [wall.a.y - half, wall.a.y + half] : null;
-    const at = (s: number): Point => ({ x: wall.a.x + dir.x * s, y: wall.a.y + dir.y * s });
-    const piece = (s0: number, s1: number, z0: number, z1: number, tag: string) => {
-      if (s1 - s0 < 1 || z1 - z0 < 1) return;
-      const p = at(s0);
-      const q = at(s1);
-      const x0 = crossX ? crossX[0] : Math.min(p.x, q.x);
-      const x1 = crossX ? crossX[1] : Math.max(p.x, q.x);
-      const y0 = crossY ? crossY[0] : Math.min(p.y, q.y);
-      const y1 = crossY ? crossY[1] : Math.max(p.y, q.y);
-      boxes.push({ id: `${wall.id}:${tag}`, x: x0, y: y0, z: z0, w: x1 - x0, d: y1 - y0, h: z1 - z0, material });
-    };
-
-    const holes = openings
-      .filter((opening) => opening.wallId === wall.id)
-      .map((opening) => {
-        const middle = opening.positionFraction * length;
-        const kind = opening.kind;
-        return {
-          id: opening.id,
-          from: middle - opening.widthMm / 2,
-          to: middle + opening.widthMm / 2,
-          z0: kind === 'door' ? 0 : sill,
-          z1: kind === 'door' ? doorHeight : head,
-        };
-      })
-      .sort((a, b) => a.from - b.from);
-
-    let cursor = -half;
-    for (const hole of holes) {
-      if (hole.from < cursor) continue;
-      piece(cursor, hole.from, 0, options.wallHeightMm, `run${boxes.length}`);
-      piece(hole.from, hole.to, 0, hole.z0, `${hole.id}-sill`);
-      piece(hole.from, hole.to, hole.z1, options.wallHeightMm, `${hole.id}-lintel`);
-      cursor = hole.to;
-    }
-    piece(cursor, length + half, 0, options.wallHeightMm, `run${boxes.length}`);
+    const centre = dir.x === 0 ? wall.a.x : wall.a.y;
+    carveAlongWall(wall, dir, openingSpans(wall, openings), { from: -half, to: length + half }, { lo: centre - half, hi: centre + half }, options.wallHeightMm, heightsOf(options), material, wall.id, boxes);
   }
   return { boxes, skipped };
+}
+
+/**
+ * Insulation as boxes, as tall as the walls: every layer of every insulated axis-aligned wall,
+ * cut at the wall's openings the same way the wall is. Ids read `wallId:ins:layerId:piece`.
+ */
+export function insulationBoxes(walls: readonly Wall[], openings: readonly Opening[], options: WallBoxOptions): AxoBox[] {
+  const boxes: AxoBox[] = [];
+  const byId = new Map(walls.map((wall) => [wall.id, wall]));
+  // Strips without openings, one per layer, give each layer's extent along and across its wall.
+  for (const strip of insulationStrips(walls)) {
+    const wall = byId.get(strip.wallId);
+    const dir = wall ? axisDirection(wall) : null;
+    if (!wall || !dir) continue;
+    const xs = strip.polygon.map((p) => p.x);
+    const ys = strip.polygon.map((p) => p.y);
+    const alongX = dir.y === 0;
+    const lo = alongX ? Math.min(...ys) : Math.min(...xs);
+    const hi = alongX ? Math.max(...ys) : Math.max(...xs);
+    // Distances along the wall from `a`, in the wall's own direction.
+    const sOf = (p: Point) => (p.x - wall.a.x) * dir.x + (p.y - wall.a.y) * dir.y;
+    const along = strip.polygon.map(sOf);
+    carveAlongWall(
+      wall,
+      dir,
+      openingSpans(wall, openings),
+      { from: Math.min(...along), to: Math.max(...along) },
+      { lo, hi },
+      options.wallHeightMm,
+      heightsOf(options),
+      INSULATION_HATCH[strip.material],
+      `${wall.id}:ins:${strip.layerId}`,
+      boxes,
+    );
+  }
+  return boxes.map((box) => ({ ...box, hatched: true }));
 }
 
 /** A slab under the whole building: the bounds of the given boxes, `thicknessMm` thick, below z = 0. */
@@ -365,7 +422,7 @@ export function renderBoxes(boxes: readonly AxoBox[], view: Projection): string 
       const points = face.points.map((point) => view.project(point));
       const isCutTop = box.cut === true && face.axis === 'z' && face.sign === 1;
       parts.push(polygon(points, { role: isCutTop ? 'cut' : 'outline', fill: faceFill(box.material, face.axis) }));
-      if (isCutTop) parts.push(polygon(points, { role: null, fill: `h-${box.material}` }));
+      if (isCutTop || box.hatched) parts.push(polygon(points, { role: null, fill: `h-${box.material}` }));
     }
     out.push(el('g', { 'data-id': box.id }, parts));
   }

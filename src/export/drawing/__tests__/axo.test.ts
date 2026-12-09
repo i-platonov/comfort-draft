@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Opening, Wall } from '../../../types';
-import { cutaway, floorSlab, isoPoint, isometric, renderAxoSvg, sortBoxes, wallBoxes } from '../axo';
+import { cutaway, floorSlab, insulationBoxes, isoPoint, isometric, renderAxoSvg, sortBoxes, wallBoxes } from '../axo';
 import type { AxoBox } from '../axo';
 import { loadSampleProject } from '../fixtures/sampleProject';
 import { perspectiveCamera } from '../perspective';
@@ -155,6 +155,40 @@ describe('wall boxes', () => {
     const { boxes } = wallBoxes([wall], [], { wallHeightMm: 2600 });
     expect(floorSlab(boxes, 200)).toMatchObject({ x: -100, y: 900, z: -200, w: 6200, d: 200, h: 200, material: 'concrete' });
     expect(floorSlab([], 200)).toBeNull();
+  });
+});
+
+describe('insulation boxes', () => {
+  const wall: Wall = { id: 'w', a: { x: 0, y: 1000 }, b: { x: 6000, y: 1000 }, thicknessMm: 200, insulation: { side: -1, layers: [{ id: 'l0', material: 'glassWool', thicknessMm: 100 }, { id: 'l1', material: 'eps', thicknessMm: 50 }] } };
+  const window: Opening = { id: 'o2', kind: 'window', wallId: 'w', positionFraction: 0.75, widthMm: 1500 };
+  const door: Opening = { id: 'o1', kind: 'door', wallId: 'w', positionFraction: 0.25, widthMm: 900 };
+
+  it('stacks layers outward from the wall face, as tall as the wall', () => {
+    const boxes = insulationBoxes([wall], [], { wallHeightMm: 2600 });
+    expect(boxes).toHaveLength(2);
+    expect(boxes[0]).toMatchObject({ id: 'w:ins:l0:run0', y: 800, d: 100, z: 0, h: 2600, material: 'mineralWool' });
+    expect(boxes[1]).toMatchObject({ y: 750, d: 50, material: 'eps' });
+    expect(boxes[0].x).toBe(-100);
+    expect(boxes[0].w).toBe(6200);
+  });
+
+  it('follows the wall at its openings: lintel over a door, lintel and sill at a window', () => {
+    const boxes = insulationBoxes([wall], [door, window], { wallHeightMm: 2600 }).filter((box) => box.id.includes(':l0:'));
+    const by = (tag: string) => boxes.find((box) => box.id.endsWith(tag));
+    expect(by('o1-lintel')).toMatchObject({ x: 1050, w: 900, z: 2100, h: 500 });
+    expect(by('o1-sill')).toBeUndefined();
+    expect(by('o2-sill')).toMatchObject({ x: 3750, w: 1500, z: 0, h: 900 });
+    expect(by('o2-lintel')).toMatchObject({ z: 2100, h: 500 });
+    // The insulation has exactly the same cuts as the wall itself.
+    const wallPieces = wallBoxes([wall], [door, window], { wallHeightMm: 2600 }).boxes;
+    const signature = (list: AxoBox[]) => list.map((box) => [box.x, box.w, box.z, box.h].join()).sort();
+    expect(signature(boxes)).toEqual(signature(wallPieces));
+  });
+
+  it('skips walls with none and slanted walls', () => {
+    const bare: Wall = { ...wall, id: 'bare', insulation: undefined };
+    const slanted: Wall = { ...wall, id: 's', a: { x: 0, y: 0 }, b: { x: 1000, y: 700 } };
+    expect(insulationBoxes([bare, slanted], [], { wallHeightMm: 2600 })).toEqual([]);
   });
 });
 
