@@ -164,7 +164,7 @@
         "title": "Wall quantities",
         "walls": "Walls, openings deducted",
         "note": "Taken at the wall height set on the Building tab ({{height}} m); each opening is taken out at its own height. Insulation area is the face it covers, volume is that times the layer thickness.",
-        "plinth": "of which plinth (sokl)",
+        "plinth": "of which plinth",
         "abovePlinth": "Wall above the plinth"
       },
       "openingHeight": "Height",
@@ -676,8 +676,9 @@
         "wall": "Masonry wall",
         "cut": "Masonry, cut",
         "slab": "Floor slab {{thickness}} mm",
-        "plinth": "Plinth (sokl) {{height}} mm",
-        "floorInsulation": "Floor insulation: {{material}} {{thickness}} mm"
+        "plinth": "Plinth {{height}} mm",
+        "floorInsulation": "Floor insulation: {{material}} {{thickness}} mm",
+        "plinthInsulation": "Plinth insulation: {{material}} {{thickness}} mm"
       }
     },
     "openings": {
@@ -703,13 +704,14 @@
     "building": {
       "title": "Building",
       "wallHeight": "Wall height",
-      "plinth": "Plinth (sokl)",
+      "plinth": "Plinth",
       "wallArea": "Walls, net",
       "floorArea": "Floor area",
       "floorInsulation": "Floor insulation",
       "ceilingArea": "Ceiling area",
       "ceilingInsulation": "Ceiling insulation",
-      "northOffset": "North offset"
+      "northOffset": "North offset",
+      "plinthInsulation": "Plinth insulation"
     },
     "schedule": {
       "title": "Schedules",
@@ -752,13 +754,14 @@
     "eps": "EPS",
     "greyEps": "Grey EPS (graphite)",
     "stoneWool": "Stone wool",
-    "glassWool": "Glass wool"
+    "glassWool": "Glass wool",
+    "xps": "XPS"
   },
   "building": {
-    "heights": "Heights",
+    "heights": "Walls",
     "wallHeight": "Wall height",
-    "soklHeight": "Plinth (sokl) height",
-    "soklNote": "The plinth is the lower part of the walls at the foot of the building. It is shown as a separate band in the 3D view and counted separately in the wall quantities.",
+    "soklHeight": "Plinth height",
+    "soklNote": "The plinth is the lower part of the walls at the foot of the building. Its insulation goes on the outside walls in place of the wall insulation up to the plinth height. The plinth is shown as a separate band in the 3D view and counted separately in the wall quantities.",
     "floor": "Floor",
     "insulation": "Insulation",
     "none": "None",
@@ -771,7 +774,10 @@
     "ceilingArea": "Ceiling area",
     "orientation": "Orientation",
     "northOffset": "North offset",
-    "northNote": "The angle, clockwise from the top of the drawing, to plan north. The north arrow on exported sheets turns by it."
+    "northNote": "The angle, clockwise from the top of the drawing, to plan north. The north arrow on exported sheets turns by it.",
+    "plinth": "Plinth",
+    "insulationType": "Insulation type",
+    "plinthArea": "Plinth insulation area"
   },
   "openingsTab": {
     "window": "Window",

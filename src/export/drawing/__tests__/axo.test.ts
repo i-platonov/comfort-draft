@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { snapshotSvg } from './snapshotSvg';
 import type { Opening, Wall } from '../../../types';
-import { cutaway, floorInsulationBox, floorSlab, insulationBoxes, isoPoint, isometric, renderAxoSvg, sortBoxes, splitAtHeight, wallBoxes } from '../axo';
+import { cutaway, dropBelow, floorInsulationBox, floorSlab, insulationBoxes, isoPoint, isometric, plinthInsulationBoxes, renderAxoSvg, sortBoxes, splitAtHeight, wallBoxes } from '../axo';
 import type { AxoBox } from '../axo';
 import { loadSampleProject } from '../fixtures/sampleProject';
 import { perspectiveCamera } from '../perspective';
@@ -239,6 +239,49 @@ describe('plinth and floor insulation', () => {
     expect(slab!.z + slab!.h).toBe(insulation!.z);
     expect(insulation!.z + insulation!.h).toBe(0);
     expect(floorInsulationBox([], 100, 'eps')).toBeNull();
+  });
+});
+
+describe('plinth insulation boxes', () => {
+  const wall: Wall = { id: 'w', a: { x: 0, y: 1000 }, b: { x: 6000, y: 1000 }, thicknessMm: 200, insulation: { side: -1, layers: [{ id: 'l0', material: 'eps', thicknessMm: 100 }] } };
+  const door: Opening = { id: 'd', kind: 'door', wallId: 'w', positionFraction: 0.5, widthMm: 900 };
+  const window: Opening = { id: 'n', kind: 'window', wallId: 'w', positionFraction: 0.25, widthMm: 1500 };
+  const options = { soklMm: 300, thicknessMm: 120, hatch: 'xps' as const, wallIds: new Set(['w']) };
+
+  it('puts a board against the outer face, as tall as the plinth', () => {
+    const [board] = plinthInsulationBoxes([wall], [], options);
+    // The wall's insulation is on its -1 side, toward smaller y: against the face at y = 900.
+    expect(board).toMatchObject({ id: 'w:plint:run0', x: -100, w: 6200, y: 780, d: 120, z: 0, h: 300, material: 'xps', hatched: true });
+  });
+
+  it('goes on the face the wall has no insulation on by working out which face is outside', () => {
+    const bare: Wall = { ...wall, insulation: undefined };
+    const [board] = plinthInsulationBoxes([bare, { ...wall, id: 'other', a: { x: 0, y: 5000 }, b: { x: 6000, y: 5000 }, insulation: undefined }], [], { ...options, wallIds: new Set(['w']) });
+    expect(board.d).toBe(120);
+    // With a second wall to the south the building's middle is between them, so this wall's outside is north (smaller y).
+    expect(board.y + board.d).toBeLessThanOrEqual(900);
+  });
+
+  it('is cut where a door reaches the floor, and is not cut by a window above the plinth', () => {
+    const boxes = plinthInsulationBoxes([wall], [door, window], options);
+    expect(boxes.some((b) => b.x < 3000 && b.x + b.w > 3000)).toBe(false);
+    // The door's gap: no box between x = 2550 and 3450 at floor level.
+    expect(boxes.filter((b) => b.x < 3450 && b.x + b.w > 2550)).toHaveLength(0);
+    // The window (sill 900) is above the 300 mm plinth, so the board runs on under it.
+    expect(boxes.some((b) => b.x <= 750 && b.x + b.w >= 2250 && b.h === 300)).toBe(true);
+  });
+
+  it('skips walls not listed', () => {
+    expect(plinthInsulationBoxes([wall], [], { ...options, wallIds: new Set(['x']) })).toEqual([]);
+  });
+
+  it('lets the wall insulation stop at the plinth top on the walls listed', () => {
+    const insulation = insulationBoxes([wall], [], { wallHeightMm: 2600 });
+    const [stopped] = dropBelow(insulation, 300, new Set(['w']));
+    expect(stopped).toMatchObject({ z: 300, h: 2300 });
+    expect(dropBelow(insulation, 300, new Set(['elsewhere']))).toEqual(insulation);
+    // A box wholly inside the plinth disappears.
+    expect(dropBelow([{ ...insulation[0], z: 0, h: 200 }], 300, new Set(['w']))).toEqual([]);
   });
 });
 

@@ -2,6 +2,7 @@ import { buildingQuantities } from '../../../geometry/buildingQuantities';
 import { exteriorWallIds, isExteriorOpening } from '../../../geometry/exteriorWalls';
 import { openingHeightMm, openingSillMm } from '../../../geometry/openingDimensions';
 import { summarizeOpenings } from '../../../geometry/openingQuantities';
+import { plinthInsulatedWalls } from '../../../geometry/plinthInsulation';
 import { wallQuantities } from '../../../geometry/wallQuantities';
 import type { DrawContext } from '../context';
 import type { PlanSheet } from '../layout';
@@ -103,8 +104,9 @@ export function openingsSchedule(ctx: DrawContext, source: DrawingSource, widthM
 export function buildingSchedule(ctx: DrawContext, source: DrawingSource, widthMm: number): TableSpec {
   const t = ctx.t;
   const { construction } = source;
-  const walls = wallQuantities(source.walls, source.openings, construction.wallHeightMm, construction.soklHeightMm);
-  const building = buildingQuantities(source.walls, construction);
+  const plinthIds = new Set(plinthInsulatedWalls(source.walls, construction).map((wall) => wall.id));
+  const walls = wallQuantities(source.walls, source.openings, construction.wallHeightMm, construction.soklHeightMm, plinthIds);
+  const building = buildingQuantities(source.walls, construction, source.openings);
   const board = (surface: ReturnType<typeof buildingQuantities>['floorInsulation']) =>
     surface
       ? `${t(`insulationMaterial.${surface.board.material}`)} ${ctx.fmt(surface.board.thicknessMm, 0)} mm · ${ctx.fmt(surface.volumeM3, 2)} m³`
@@ -112,6 +114,7 @@ export function buildingSchedule(ctx: DrawContext, source: DrawingSource, widthM
   const entries: Array<[string, string]> = [
     ['wallHeight', `${ctx.fmt(construction.wallHeightMm, 0)} mm`],
     ['plinth', `${ctx.fmt(construction.soklHeightMm, 0)} mm`],
+    ['plinthInsulation', board(building.plinthInsulation)],
     ['wallArea', `${ctx.fmt(walls.wallAreaM2, 2)} m²`],
     ['floorArea', `${ctx.fmt(building.floorAreaM2, 2)} m²`],
     ['floorInsulation', board(building.floorInsulation)],

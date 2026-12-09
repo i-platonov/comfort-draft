@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Background, INSULATION_MATERIALS, InsulationMaterial } from '../../types';
 import { useStore } from '../../state/store';
+import { plinthInsulatedWalls } from '../../geometry/plinthInsulation';
 import { wallQuantities } from '../../geometry/wallQuantities';
 import {
   doorSwing,
@@ -78,11 +79,12 @@ export default function FloorPlanExtractionCard({ background }: Props) {
   const walls = useStore((state) => state.walls);
   const openings = useStore((state) => state.openings);
   const wallHeight = useStore((state) => state.construction.wallHeightMm);
-  const soklHeight = useStore((state) => state.construction.soklHeightMm);
-  const quantities = useMemo(
-    () => wallQuantities(walls, openings, wallHeight, soklHeight),
-    [walls, openings, wallHeight, soklHeight],
-  );
+  const construction = useStore((state) => state.construction);
+  const soklHeight = construction.soklHeightMm;
+  const quantities = useMemo(() => {
+    const plinthIds = new Set(plinthInsulatedWalls(walls, construction).map((wall) => wall.id));
+    return wallQuantities(walls, openings, wallHeight, soklHeight, plinthIds);
+  }, [walls, openings, wallHeight, soklHeight, construction]);
   const number = (value: number) =>
     new Intl.NumberFormat(i18n.resolvedLanguage ?? 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
       value,

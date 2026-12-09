@@ -62,3 +62,34 @@ describe('building quantities', () => {
     expect(manual.floorAreaM2).toBeCloseTo(area, 6);
   });
 });
+
+describe('plinth insulation quantities', () => {
+  const settings = { ...DEFAULT_CONSTRUCTION, soklHeightMm: 300, plinthInsulation: { material: 'xps' as const, thicknessMm: 100 } };
+
+  it('covers the foot of the outside walls only, ends included', () => {
+    // Four outside walls of 6 and 4 m, 200 thick: each a length plus a thickness long, 0.3 m tall.
+    const perimeter = (6.2 + 4.2) * 2;
+    const q = buildingQuantities(room, settings);
+    expect(q.plinthInsulation?.areaM2).toBeCloseTo(perimeter * 0.3, 6);
+    expect(q.plinthInsulation?.volumeM3).toBeCloseTo(q.plinthInsulation!.areaM2 * 0.1, 9);
+    expect(q.plinthInsulation?.board).toEqual({ material: 'xps', thicknessMm: 100 });
+  });
+
+  it('leaves out a partition, which is not on the outside', () => {
+    const withPartition = [...room, wall('p', 3000, 0, 3000, 4000)];
+    expect(buildingQuantities(withPartition, settings).plinthInsulation?.areaM2).toBeCloseTo(buildingQuantities(room, settings).plinthInsulation!.areaM2, 9);
+  });
+
+  it('takes out a door that opens to the floor, but not a window above the plinth', () => {
+    const door = { id: 'd', kind: 'door' as const, wallId: 'n', positionFraction: 0.5, widthMm: 1000 };
+    const window = { id: 'w', kind: 'window' as const, wallId: 'n', positionFraction: 0.5, widthMm: 1000 };
+    const without = buildingQuantities(room, settings).plinthInsulation!.areaM2;
+    expect(buildingQuantities(room, settings, [door]).plinthInsulation!.areaM2).toBeCloseTo(without - 1 * 0.3, 9);
+    expect(buildingQuantities(room, settings, [window]).plinthInsulation!.areaM2).toBeCloseTo(without, 9);
+  });
+
+  it('is none without insulation, or without a plinth', () => {
+    expect(buildingQuantities(room, { ...settings, plinthInsulation: null }).plinthInsulation).toBeNull();
+    expect(buildingQuantities(room, { ...settings, soklHeightMm: 0 }).plinthInsulation?.areaM2 ?? 0).toBe(0);
+  });
+});

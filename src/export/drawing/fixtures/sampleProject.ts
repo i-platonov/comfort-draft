@@ -65,6 +65,7 @@ export const SAMPLE_PROJECT = {
   construction: {
     wallHeightMm: 2600,
     soklHeightMm: 300,
+    plinthInsulation: { material: 'xps', thicknessMm: 120 },
     floorInsulation: { material: 'greyEps', thicknessMm: 100 },
     ceiling: { areaSqM: null, insulation: { material: 'glassWool', thicknessMm: 250 } },
     northOffsetDeg: 25,

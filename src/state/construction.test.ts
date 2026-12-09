@@ -7,10 +7,21 @@ describe('building parameters', () => {
     expect(DEFAULT_CONSTRUCTION).toEqual({
       wallHeightMm: 2600,
       soklHeightMm: 300,
+      plinthInsulation: null,
       floorInsulation: null,
       ceiling: { areaSqM: null, insulation: null },
       northOffsetDeg: 0,
     });
+  });
+
+  it('set plinth insulation to XPS or EPS only, with a real thickness, and clear it with null', () => {
+    const xps = applyConstructionPatch(DEFAULT_CONSTRUCTION, { plinthInsulation: { material: 'xps', thicknessMm: 120 } });
+    expect(xps.plinthInsulation).toEqual({ material: 'xps', thicknessMm: 120 });
+    expect(applyConstructionPatch(xps, { plinthInsulation: { material: 'eps', thicknessMm: 100 } }).plinthInsulation).toEqual({ material: 'eps', thicknessMm: 100 });
+    for (const bad of [{ material: 'stoneWool', thicknessMm: 100 }, { material: 'greyEps', thicknessMm: 100 }, { material: 'xps', thicknessMm: 0 }, { material: 'xps', thicknessMm: 5000 }]) {
+      expect(applyConstructionPatch(xps, { plinthInsulation: bad as never }).plinthInsulation).toEqual({ material: 'xps', thicknessMm: 120 });
+    }
+    expect(applyConstructionPatch(xps, { plinthInsulation: null }).plinthInsulation).toBeNull();
   });
 
   it('take a wall height and plinth height, ignoring nonsense', () => {
@@ -74,6 +85,7 @@ describe('loading building parameters', () => {
     const loaded = hydrateConstruction({
       wallHeightMm: 2800,
       soklHeightMm: -3,
+      plinthInsulation: { material: 'xps', thicknessMm: 80 },
       floorInsulation: { material: 'greyEps', thicknessMm: 120 },
       ceiling: { areaSqM: 64, insulation: { material: 'bogus', thicknessMm: 200 } },
       northOffsetDeg: 725,
@@ -81,6 +93,7 @@ describe('loading building parameters', () => {
     expect(loaded).toEqual({
       wallHeightMm: 2800,
       soklHeightMm: 300,
+      plinthInsulation: { material: 'xps', thicknessMm: 80 },
       floorInsulation: { material: 'greyEps', thicknessMm: 120 },
       ceiling: { areaSqM: 64, insulation: null },
       northOffsetDeg: 5,

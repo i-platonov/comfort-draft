@@ -677,7 +677,8 @@
         "cut": "Mauerwerk, geschnitten",
         "slab": "Bodenplatte {{thickness}} mm",
         "plinth": "Sockel {{height}} mm",
-        "floorInsulation": "Bodendämmung: {{material}} {{thickness}} mm"
+        "floorInsulation": "Bodendämmung: {{material}} {{thickness}} mm",
+        "plinthInsulation": "Sockeldämmung: {{material}} {{thickness}} mm"
       }
     },
     "openings": {
@@ -709,7 +710,8 @@
       "floorInsulation": "Bodendämmung",
       "ceilingArea": "Deckenfläche",
       "ceilingInsulation": "Deckendämmung",
-      "northOffset": "Nordabweichung"
+      "northOffset": "Nordabweichung",
+      "plinthInsulation": "Sockeldämmung"
     },
     "schedule": {
       "title": "Listen",
@@ -752,13 +754,14 @@
     "eps": "EPS",
     "greyEps": "Graues EPS (Graphit)",
     "stoneWool": "Steinwolle",
-    "glassWool": "Glaswolle"
+    "glassWool": "Glaswolle",
+    "xps": "XPS"
   },
   "building": {
-    "heights": "Höhen",
+    "heights": "Wände",
     "wallHeight": "Wandhöhe",
     "soklHeight": "Sockelhöhe",
-    "soklNote": "Der Sockel ist der untere Teil der Wände am Fuß des Gebäudes. Er wird in der 3D-Ansicht als eigenes Band gezeigt und in den Wandmengen getrennt gezählt.",
+    "soklNote": "Der Sockel ist der untere Teil der Wände am Fuß des Gebäudes. Seine Dämmung ersetzt an den Außenwänden die Wanddämmung bis zur Sockelhöhe. Er wird in der 3D-Ansicht als eigenes Band gezeigt und in den Wandmengen getrennt gezählt.",
     "floor": "Boden",
     "insulation": "Dämmung",
     "none": "Keine",
@@ -771,7 +774,10 @@
     "ceilingArea": "Deckenfläche",
     "orientation": "Ausrichtung",
     "northOffset": "Nordabweichung",
-    "northNote": "Der Winkel im Uhrzeigersinn von der Oberkante der Zeichnung bis Plannorden. Der Nordpfeil auf exportierten Plänen dreht sich um ihn."
+    "northNote": "Der Winkel im Uhrzeigersinn von der Oberkante der Zeichnung bis Plannorden. Der Nordpfeil auf exportierten Plänen dreht sich um ihn.",
+    "plinth": "Sockel",
+    "insulationType": "Dämmstoff",
+    "plinthArea": "Fläche der Sockeldämmung"
   },
   "openingsTab": {
     "window": "Fenster",

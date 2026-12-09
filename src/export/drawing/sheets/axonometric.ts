@@ -1,6 +1,6 @@
 import type { DrawContext } from '../context';
 import type { AxoBox, Projection, Vec3 } from '../axo';
-import { cutaway, floorInsulationBox, floorSlab, insulationBoxes, isometric, projectedBounds, renderBoxes, splitAtHeight, wallBoxes } from '../axo';
+import { cutaway, dropBelow, floorInsulationBox, floorSlab, insulationBoxes, isometric, plinthInsulationBoxes, projectedBounds, renderBoxes, splitAtHeight, wallBoxes } from '../axo';
 import type { Material } from '../hatches';
 import type { PlanSheet } from '../layout';
 import { hatchSwatch } from '../legend';
@@ -9,6 +9,7 @@ import { rect } from '../primitives';
 import type { InsulationMaterial } from '../../../types';
 import type { Box, DrawingSource, Point, SheetOptions } from '../types';
 import { boundsOf, wallFootprint } from '../walls';
+import { plinthInsulatedWalls } from '../../../geometry/plinthInsulation';
 import { INSULATION_HATCH } from '../../../geometry/wallInsulation';
 import { LegendBuilder } from './common';
 
@@ -48,7 +49,17 @@ export function buildAxonometricPlan(ctx: DrawContext, source: DrawingSource, op
   const { boxes: wholeWalls } = wallBoxes(source.walls, source.openings, { wallHeightMm: wallHeight });
   // The foot of the walls is the plinth, in its own material.
   const walls = soklHeightMm > 0 ? splitAtHeight(wholeWalls, soklHeightMm, 'concrete') : wholeWalls;
-  const insulation = insulationBoxes(source.walls, source.openings, { wallHeightMm: wallHeight });
+  // Insulation on the plinth of the outside walls replaces the wall insulation up to the plinth top.
+  const plinthWalls = plinthInsulatedWalls(source.walls, source.construction);
+  const plinthIds = new Set(plinthWalls.map((wall) => wall.id));
+  const plinthBoard = source.construction.plinthInsulation;
+  const plinthInsulation = plinthBoard && plinthIds.size > 0
+    ? plinthInsulationBoxes(source.walls, source.openings, { soklMm: soklHeightMm, thicknessMm: plinthBoard.thicknessMm, hatch: plinthBoard.material, wallIds: plinthIds })
+    : [];
+  const insulation = [
+    ...dropBelow(insulationBoxes(source.walls, source.openings, { wallHeightMm: wallHeight }), soklHeightMm, plinthIds),
+    ...plinthInsulation,
+  ];
   // The floor insulation and the slab run under the cladding too, as it stands on them.
   const floorBoxes = [...walls, ...insulation];
   const floorInsulationSolid = floorInsulation ? floorInsulationBox(floorBoxes, floorInsulation.thicknessMm, INSULATION_HATCH[floorInsulation.material]) : null;
@@ -83,7 +94,8 @@ export function buildAxonometricPlan(ctx: DrawContext, source: DrawingSource, op
   const isInsulation = (box: AxoBox) => box.id.includes(':ins:');
   const isPlinth = (box: AxoBox) => box.id.endsWith(':plinth');
   const plinthShown = shown.filter(isPlinth);
-  const wallsShown = shown.filter((box) => box.id !== 'slab' && box.id !== 'floor-insulation' && !isInsulation(box) && !isPlinth(box));
+  const isPlinthInsulation = (box: AxoBox) => box.id.includes(':plint:');
+  const wallsShown = shown.filter((box) => box.id !== 'slab' && box.id !== 'floor-insulation' && !isInsulation(box) && !isPlinth(box) && !isPlinthInsulation(box));
   const sections = wallsShown.filter((box) => box.cut);
   const sectionTops = (boxes: AxoBox[]) => targets(boxes, view, (box) => [topCentre(box)]);
   if (wallsShown.length > 0) {
@@ -99,6 +111,16 @@ export function buildAxonometricPlan(ctx: DrawContext, source: DrawingSource, op
     legend.add(
       { description: t('drawing.axonometric.legend.plinth', { height: ctx.fmt(soklHeightMm, 0) }), swatch: hatchSwatch('concrete', 'outline') },
       [sectionTops(plinthShown.filter((box) => !box.cut))],
+    );
+  }
+  const plinthInsulationShown = shown.filter(isPlinthInsulation);
+  if (plinthInsulationShown.length > 0 && plinthBoard) {
+    legend.add(
+      {
+        description: t('drawing.axonometric.legend.plinthInsulation', { material: t(`insulationMaterial.${plinthBoard.material}`), thickness: ctx.fmt(plinthBoard.thicknessMm, 0) }),
+        swatch: hatchSwatch(plinthBoard.material, 'outline'),
+      },
+      [sectionTops(plinthInsulationShown)],
     );
   }
   // One row per insulation material and thickness in use, found through the layer id in each box's id.

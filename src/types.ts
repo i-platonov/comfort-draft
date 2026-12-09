@@ -362,8 +362,12 @@ export interface Skylight {
 export const FLOOR_INSULATION_MATERIALS = ['eps', 'greyEps'] as const;
 export type FloorInsulationMaterial = (typeof FLOOR_INSULATION_MATERIALS)[number];
 
-/** One layer of board insulation over a whole surface: a floor or a ceiling. */
-export interface InsulationBoard<M extends InsulationMaterial = InsulationMaterial> {
+/** Plinth insulation is XPS or EPS. */
+export const PLINTH_INSULATION_MATERIALS = ['xps', 'eps'] as const;
+export type PlinthInsulationMaterial = (typeof PLINTH_INSULATION_MATERIALS)[number];
+
+/** One layer of board insulation over a whole surface: a floor, a ceiling or the plinth. */
+export interface InsulationBoard<M extends string = InsulationMaterial> {
   material: M;
   thicknessMm: number;
 }
@@ -372,8 +376,10 @@ export interface InsulationBoard<M extends InsulationMaterial = InsulationMateri
 export interface ConstructionSettings {
   /** Floor to ceiling height of the walls, mm. */
   wallHeightMm: number;
-  /** Height of the plinth (sokl) at the foot of the walls, mm; 0 for none. */
+  /** Height of the plinth at the foot of the walls, mm; 0 for none. */
   soklHeightMm: number;
+  /** Insulation on the plinth of the outside walls, in place of the wall insulation there, or null for none. */
+  plinthInsulation: InsulationBoard<PlinthInsulationMaterial> | null;
   /** Insulation under the floor, or null for none. */
   floorInsulation: InsulationBoard<FloorInsulationMaterial> | null;
   ceiling: {

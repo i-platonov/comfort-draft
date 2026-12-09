@@ -1,10 +1,11 @@
-import type { ConstructionSettings, FloorInsulationMaterial, InsulationBoard, InsulationMaterial } from '../types';
-import { FLOOR_INSULATION_MATERIALS, INSULATION_MATERIALS } from '../types';
+import type { ConstructionSettings, FloorInsulationMaterial, InsulationBoard, PlinthInsulationMaterial } from '../types';
+import { FLOOR_INSULATION_MATERIALS, INSULATION_MATERIALS, PLINTH_INSULATION_MATERIALS } from '../types';
 
 /** The building parameters of a new project. */
 export const DEFAULT_CONSTRUCTION: ConstructionSettings = {
   wallHeightMm: 2600,
   soklHeightMm: 300,
+  plinthInsulation: null,
   floorInsulation: null,
   ceiling: { areaSqM: null, insulation: null },
   northOffsetDeg: 0,
@@ -17,6 +18,7 @@ const MAX_INSULATION_THICKNESS_MM = 1000;
 export interface ConstructionPatch {
   wallHeightMm?: number;
   soklHeightMm?: number;
+  plinthInsulation?: InsulationBoard<PlinthInsulationMaterial> | null;
   floorInsulation?: InsulationBoard<FloorInsulationMaterial> | null;
   ceiling?: { areaSqM?: number | null; insulation?: InsulationBoard | null };
   northOffsetDeg?: number;
@@ -29,7 +31,7 @@ export function normalizeDegrees(degrees: number): number {
   return ((degrees % 360) + 360) % 360;
 }
 
-function board<M extends InsulationMaterial>(raw: unknown, materials: readonly M[]): InsulationBoard<M> | null {
+function board<M extends string>(raw: unknown, materials: readonly M[]): InsulationBoard<M> | null {
   if (!raw || typeof raw !== 'object') return null;
   const value = raw as { material?: unknown; thicknessMm?: unknown };
   const material = materials.find((candidate) => candidate === value.material);
@@ -49,6 +51,9 @@ export function applyConstructionPatch(current: ConstructionSettings, patch: Con
   if (isNumber(patch.soklHeightMm) && patch.soklHeightMm >= 0) next.soklHeightMm = patch.soklHeightMm;
   // The plinth can't be taller than the wall it is the foot of, whichever of the two was just changed.
   next.soklHeightMm = Math.min(next.soklHeightMm, next.wallHeightMm);
+  if (patch.plinthInsulation !== undefined) {
+    next.plinthInsulation = patch.plinthInsulation === null ? null : (board(patch.plinthInsulation, PLINTH_INSULATION_MATERIALS) ?? current.plinthInsulation);
+  }
   if (patch.floorInsulation !== undefined) {
     next.floorInsulation = patch.floorInsulation === null ? null : (board(patch.floorInsulation, FLOOR_INSULATION_MATERIALS) ?? current.floorInsulation);
   }
@@ -71,6 +76,7 @@ export function hydrateConstruction(raw: unknown): ConstructionSettings {
   return applyConstructionPatch(DEFAULT_CONSTRUCTION, {
     wallHeightMm: value.wallHeightMm as number,
     soklHeightMm: value.soklHeightMm as number,
+    plinthInsulation: board(value.plinthInsulation, PLINTH_INSULATION_MATERIALS),
     floorInsulation: board(value.floorInsulation, FLOOR_INSULATION_MATERIALS),
     ceiling: {
       areaSqM: ceiling.areaSqM === null ? null : (ceiling.areaSqM as number),

@@ -177,11 +177,13 @@ describe('axonometric sheet', () => {
 
   it('draws the plinth and the floor insulation, and lists them', () => {
     const svg = renderDrawingSheet(source, { ...axo, cutaway: false }, sampleTranslator('en')).svg;
-    expect(svg).toContain('Plinth (sokl) 300 mm');
+    expect(svg).toContain('Plinth 300 mm');
     expect(svg).toContain('Floor insulation: Grey EPS (graphite) 100 mm');
+    expect(svg).toContain('Plinth insulation: XPS 120 mm');
+    expect(svg).toContain('data-id="w-top:plint:run0"');
     expect(svg).toContain('data-id="floor-insulation"');
     expect(svg).toContain('data-id="w-top:run0:plinth"');
-    const bare = { ...source, construction: { ...source.construction, soklHeightMm: 0, floorInsulation: null } };
+    const bare = { ...source, construction: { ...source.construction, soklHeightMm: 0, plinthInsulation: null, floorInsulation: null } };
     const without = renderDrawingSheet(bare, { ...axo, cutaway: false }, sampleTranslator('en')).svg;
     expect(without).not.toContain('Plinth');
     expect(without).not.toContain('floor-insulation');
@@ -342,6 +344,7 @@ describe('schedule sheet', () => {
     const texts = textOf(render());
     expect(texts).toContain('2600 mm');
     expect(texts).toContain('300 mm');
+    expect(texts.some((text) => /^XPS 120 mm · \d+\.\d\d m³$/.test(text))).toBe(true);
     expect(texts).toContain('25°');
     expect(texts.some((text) => /^Grey EPS \(graphite\) 100 mm · \d+\.\d\d m³$/.test(text))).toBe(true);
     expect(texts.some((text) => /^Glass wool 250 mm · \d+\.\d\d m³$/.test(text))).toBe(true);

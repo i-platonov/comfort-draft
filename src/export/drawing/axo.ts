@@ -1,4 +1,4 @@
-import { INSULATION_HATCH, insulationStrips, openingSpans, runsAround } from '../../geometry/wallInsulation';
+import { INSULATION_HATCH, insulationStrips, openingSpans, outwardSide, runsAround } from '../../geometry/wallInsulation';
 import type { OpeningSpan } from '../../geometry/wallInsulation';
 import { openingExtentMm } from '../../geometry/openingDimensions';
 import type { Opening, Wall } from '../../types';
@@ -280,8 +280,9 @@ function carveAlongWall(
     const from = Math.max(span.from, range.from);
     const to = Math.min(span.to, range.to);
     const [bottom, top] = openingExtentMm(span.opening, height);
-    piece(from, to, 0, bottom, `${span.opening.id}-sill`);
-    piece(from, to, top, height, `${span.opening.id}-lintel`);
+    // Clamped to the height being carved, which may be a low band (the plinth) the opening only partly reaches.
+    piece(from, to, 0, Math.min(bottom, height), `${span.opening.id}-sill`);
+    piece(from, to, Math.min(top, height), height, `${span.opening.id}-lintel`);
   }
   for (const [s0, s1] of runsAround(range.from, range.to, spans)) {
     piece(s0, s1, 0, height, `run${run}`);
@@ -358,6 +359,47 @@ function boxesFootprint(boxes: readonly AxoBox[]): { x: number; y: number; w: nu
   const x1 = Math.max(...boxes.map((box) => box.x + box.w));
   const y1 = Math.max(...boxes.map((box) => box.y + box.d));
   return { x: x0, y: y0, w: x1 - x0, d: y1 - y0 };
+}
+
+export interface PlinthInsulationOptions {
+  /** The plinth's height, mm. */
+  soklMm: number;
+  thicknessMm: number;
+  hatch: Material;
+  /** The walls it is on: the outside walls. */
+  wallIds: ReadonlySet<string>;
+}
+
+/**
+ * Insulation on the plinth: a board of the given thickness against the outer face of each of
+ * the walls, from the floor up to the plinth height, cut at doors that reach into it.
+ */
+export function plinthInsulationBoxes(walls: readonly Wall[], openings: readonly Opening[], options: PlinthInsulationOptions): AxoBox[] {
+  const boxes: AxoBox[] = [];
+  for (const wall of walls) {
+    const dir = axisDirection(wall);
+    if (!dir || !options.wallIds.has(wall.id)) continue;
+    const half = wall.thicknessMm / 2;
+    const length = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y);
+    const centre = dir.x === 0 ? wall.a.x : wall.a.y;
+    // The wall's normal along the cross axis, then the face the insulation is on.
+    const normalSign = dir.y === 0 ? dir.x : -dir.y;
+    const outward = (wall.insulation?.side ?? outwardSide(wall, walls)) * normalSign;
+    const cross = outward > 0 ? { lo: centre + half, hi: centre + half + options.thicknessMm } : { lo: centre - half - options.thicknessMm, hi: centre - half };
+    carveAlongWall(wall, dir, openingSpans(wall, openings), { from: -half, to: length + half }, cross, options.soklMm, options.hatch, `${wall.id}:plint`, boxes);
+  }
+  return boxes.map((box) => ({ ...box, hatched: true }));
+}
+
+/** The boxes with the part below height `z` taken away from those of the walls listed (ids start with the wall's id). */
+export function dropBelow(boxes: readonly AxoBox[], z: number, wallIds: ReadonlySet<string>): AxoBox[] {
+  const out: AxoBox[] = [];
+  for (const box of boxes) {
+    const top = box.z + box.h;
+    if (!wallIds.has(box.id.split(':')[0]) || z <= box.z) out.push(box);
+    else if (top > z) out.push({ ...box, z, h: top - z });
+  }
+  return out;
 }
 
 /** A slab under the whole building: the bounds of the given boxes, `thicknessMm` thick, its top `topZ` below z = 0. */

@@ -2,26 +2,27 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from '../../state/store';
 import { buildingQuantities } from '../../geometry/buildingQuantities';
-import { FLOOR_INSULATION_MATERIALS, INSULATION_MATERIALS } from '../../types';
-import type { FloorInsulationMaterial, InsulationMaterial } from '../../types';
+import { FLOOR_INSULATION_MATERIALS, INSULATION_MATERIALS, PLINTH_INSULATION_MATERIALS } from '../../types';
+import type { FloorInsulationMaterial, InsulationMaterial, PlinthInsulationMaterial } from '../../types';
 
 const DEFAULT_THICKNESS_MM = 100;
 const DEFAULT_CEILING_THICKNESS_MM = 250;
 
 /**
- * The building's own parameters, apart from its walls: wall and plinth (sokl) height, the
- * insulation under the floor and on the ceiling with the areas it covers, and which way north is.
+ * The building's own parameters, apart from its walls: wall height, the plinth with its
+ * insulation, the insulation under the floor and on the ceiling with the areas it covers, and which way north is.
  */
 export default function BuildingTab() {
   const { t, i18n } = useTranslation();
   const construction = useStore((state) => state.construction);
   const walls = useStore((state) => state.walls);
   const updateConstruction = useStore((state) => state.updateConstruction);
-  const quantities = useMemo(() => buildingQuantities(walls, construction), [walls, construction]);
+  const openings = useStore((state) => state.openings);
+  const quantities = useMemo(() => buildingQuantities(walls, construction, openings), [walls, construction, openings]);
   const number = (value: number, digits = 2) =>
     new Intl.NumberFormat(i18n.resolvedLanguage ?? 'en', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
 
-  const { floorInsulation, ceiling } = construction;
+  const { floorInsulation, plinthInsulation, ceiling } = construction;
 
   return (
     <div className="side-panel-tab-content">
@@ -40,6 +41,10 @@ export default function BuildingTab() {
           />
           <span>mm</span>
         </div>
+      </section>
+
+      <section className="panel-section">
+        <h2>{t('building.plinth')}</h2>
         <div className="setting-row">
           <label htmlFor="sokl-height">{t('building.soklHeight')}</label>
           <input
@@ -52,6 +57,54 @@ export default function BuildingTab() {
           />
           <span>mm</span>
         </div>
+        <div className="setting-row">
+          <label htmlFor="plinth-insulation">{t('building.insulationType')}</label>
+          <select
+            id="plinth-insulation"
+            value={plinthInsulation?.material ?? 'none'}
+            onChange={(event) =>
+              updateConstruction({
+                plinthInsulation:
+                  event.target.value === 'none'
+                    ? null
+                    : { material: event.target.value as PlinthInsulationMaterial, thicknessMm: plinthInsulation?.thicknessMm ?? DEFAULT_THICKNESS_MM },
+              })
+            }
+          >
+            <option value="none">{t('building.none')}</option>
+            {PLINTH_INSULATION_MATERIALS.map((material) => (
+              <option key={material} value={material}>
+                {t(`insulationMaterial.${material}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+        {plinthInsulation && (
+          <div className="setting-row">
+            <label htmlFor="plinth-thickness">{t('building.thickness')}</label>
+            <input
+              id="plinth-thickness"
+              type="number"
+              min={5}
+              step={10}
+              value={plinthInsulation.thicknessMm}
+              onChange={(event) => updateConstruction({ plinthInsulation: { material: plinthInsulation.material, thicknessMm: Number(event.target.value) } })}
+            />
+            <span>mm</span>
+          </div>
+        )}
+        {quantities.plinthInsulation && (
+          <>
+            <div className="setting-row">
+              <label>{t('building.plinthArea')}</label>
+              <span>{number(quantities.plinthInsulation.areaM2)} m²</span>
+            </div>
+            <div className="setting-row">
+              <label>{t('building.volume')}</label>
+              <span>{number(quantities.plinthInsulation.volumeM3)} m³</span>
+            </div>
+          </>
+        )}
         <p className="info" style={{ fontSize: '0.75rem' }}>
           {t('building.soklNote')}
         </p>

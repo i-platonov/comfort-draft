@@ -35,6 +35,22 @@ describe('wall quantities', () => {
     expect(wallQuantities([wall('w')], [], 2600, 9000).plinthAreaM2).toBeCloseTo(4 * 2.6, 9);
   });
 
+  it('leaves the plinth to its own insulation: the wall insulation stops at the plinth top', () => {
+    const insulated = wall('w', [['eps', 100]]);
+    const whole = wallQuantities([insulated], [], 2600, 300).insulation[0];
+    const stopped = wallQuantities([insulated], [], 2600, 300, new Set(['w'])).insulation[0];
+    // The strip is 4.2 m long: its face loses the 0.3 m foot.
+    expect(whole.areaM2 - stopped.areaM2).toBeCloseTo(4.2 * 0.3, 9);
+    expect(stopped.volumeM3).toBeCloseTo(stopped.areaM2 * 0.1, 9);
+    // A door reaching into the plinth is not taken from it twice.
+    const door: Opening = { id: 'd', kind: 'door', wallId: 'w', positionFraction: 0.5, widthMm: 1000 };
+    const withDoor = wallQuantities([insulated], [door], 2600, 300).insulation[0];
+    const withDoorStopped = wallQuantities([insulated], [door], 2600, 300, new Set(['w'])).insulation[0];
+    expect(withDoor.areaM2 - withDoorStopped.areaM2).toBeCloseTo((4.2 - 1) * 0.3, 9);
+    // Walls not in the set keep their insulation to the floor.
+    expect(wallQuantities([insulated], [], 2600, 300, new Set(['other'])).insulation[0].areaM2).toBeCloseTo(whole.areaM2, 9);
+  });
+
   it('takes each opening\'s own height out', () => {
     const tallWindow: Opening = { ...window, heightMm: 1500, sillMm: 600 };
     const q = wallQuantities([wall('w')], [tallWindow], 2600);

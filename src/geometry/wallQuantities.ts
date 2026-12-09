@@ -1,6 +1,7 @@
 import type { InsulationMaterial, Opening, Wall } from '../types';
 import { INSULATION_MATERIALS } from '../types';
 import { openingExtentMm } from './openingDimensions';
+import { plinthZoneAreaMm2 } from './plinthInsulation';
 import { insulationStrips, openingSpans } from './wallInsulation';
 
 /**
@@ -27,7 +28,7 @@ export interface InsulationQuantity {
 export interface WallQuantities {
   /** Wall face area along the centrelines, openings taken out, m². */
   wallAreaM2: number;
-  /** The part of that below the top of the plinth (sokl), m²; the rest is the wall above it. */
+  /** The part of that below the top of the plinth, m²; the rest is the wall above it. */
   plinthAreaM2: number;
   /** What doors and windows take out of that, m². */
   openingAreaM2: number;
@@ -48,7 +49,14 @@ function polygonAreaMm2(points: ReadonlyArray<{ x: number; y: number }>): number
 const M2_PER_MM2 = 1e-6;
 const M3_PER_MM3 = 1e-9;
 
-export function wallQuantities(walls: readonly Wall[], openings: readonly Opening[], heightMm: number, soklHeightMm = 0): WallQuantities {
+export function wallQuantities(
+  walls: readonly Wall[],
+  openings: readonly Opening[],
+  heightMm: number,
+  soklHeightMm = 0,
+  /** Walls whose plinth carries its own insulation: the wall insulation stops at the plinth top there. */
+  plinthInsulatedIds: ReadonlySet<string> = new Set(),
+): WallQuantities {
   const plinthMm = Math.min(Math.max(soklHeightMm, 0), heightMm);
   const byId = new Map(walls.map((wall) => [wall.id, wall]));
   let wallAreaMm2 = 0;
@@ -81,6 +89,10 @@ export function wallQuantities(walls: readonly Wall[], openings: readonly Openin
     for (const span of openingSpans(wall, openings)) {
       const overlap = Math.min(end, span.to) - Math.max(start, span.from);
       if (overlap > 0) areaMm2 -= overlap * openingHeightWithin(span.opening, heightMm);
+    }
+    if (plinthInsulatedIds.has(wall.id)) {
+      // The plinth's own insulation takes the foot of this strip's face, so the wall insulation doesn't count it.
+      areaMm2 -= plinthZoneAreaMm2(wall, openings, plinthMm, heightMm, { start, end, alongMm: polygonAreaMm2(strip.polygon) / strip.thicknessMm });
     }
     const key = `${strip.material}|${strip.thicknessMm}`;
     const entry = groups.get(key) ?? { material: strip.material, thicknessMm: strip.thicknessMm, areaM2: 0, volumeM3: 0 };

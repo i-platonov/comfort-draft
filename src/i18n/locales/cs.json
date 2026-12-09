@@ -702,7 +702,8 @@
         "cut": "Zdivo, řez",
         "slab": "Podlahová deska {{thickness}} mm",
         "plinth": "Sokl {{height}} mm",
-        "floorInsulation": "Izolace podlahy: {{material}} {{thickness}} mm"
+        "floorInsulation": "Izolace podlahy: {{material}} {{thickness}} mm",
+        "plinthInsulation": "Izolace soklu: {{material}} {{thickness}} mm"
       }
     },
     "openings": {
@@ -734,7 +735,8 @@
       "floorInsulation": "Izolace podlahy",
       "ceilingArea": "Plocha stropu",
       "ceilingInsulation": "Izolace stropu",
-      "northOffset": "Odklon severu"
+      "northOffset": "Odklon severu",
+      "plinthInsulation": "Izolace soklu"
     },
     "schedule": {
       "title": "Výpisy",
@@ -778,13 +780,14 @@
     "eps": "EPS",
     "greyEps": "Šedý EPS (grafitový)",
     "stoneWool": "Kamenná vata",
-    "glassWool": "Skelná vata"
+    "glassWool": "Skelná vata",
+    "xps": "XPS"
   },
   "building": {
-    "heights": "Výšky",
+    "heights": "Zdi",
     "wallHeight": "Výška stěn",
     "soklHeight": "Výška soklu",
-    "soklNote": "Sokl je spodní část stěn u paty budovy. Ve 3D pohledu je zobrazen jako zvláštní pás a ve výměrách stěn je počítán zvlášť.",
+    "soklNote": "Sokl je spodní část stěn u paty budovy. Jeho izolace se na vnějších stěnách použije místo izolace stěn až do výšky soklu. Ve 3D pohledu je sokl zobrazen jako zvláštní pás a ve výměrách stěn je počítán zvlášť.",
     "floor": "Podlaha",
     "insulation": "Izolace",
     "none": "Žádná",
@@ -797,7 +800,10 @@
     "ceilingArea": "Plocha stropu",
     "orientation": "Orientace",
     "northOffset": "Odklon severu",
-    "northNote": "Úhel po směru hodinových ručiček od horního okraje výkresu k severu. O tento úhel se otočí severka na exportovaných výkresech."
+    "northNote": "Úhel po směru hodinových ručiček od horního okraje výkresu k severu. O tento úhel se otočí severka na exportovaných výkresech.",
+    "plinth": "Sokl",
+    "insulationType": "Typ izolace",
+    "plinthArea": "Plocha izolace soklu"
   },
   "openingsTab": {
     "window": "Okno",
