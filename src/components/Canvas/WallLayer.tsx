@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { Fragment, memo, useMemo, useState } from 'react';
 import Konva from 'konva';
 import { Circle, Group, Layer, Line, Shape } from 'react-konva';
 import { InsulationMaterial, Opening, Point, Wall } from '../../types';
@@ -398,9 +398,22 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highli
         const halfMarker = openingMarkerLengthMm / 2;
         const isSelected = opening.id === selectedOpeningId;
 
+        const halfWidth = opening.widthMm / 2;
         return (
+          <Fragment key={opening.id}>
+            {/* The whole opening is a click target for selecting it; the marker below is its drag handle. */}
+            <Line
+              points={[center.x - ux * halfWidth, center.y - uy * halfWidth, center.x + ux * halfWidth, center.y + uy * halfWidth]}
+              stroke="transparent"
+              hitStrokeWidth={Math.max(wall.thicknessMm, 14 / pxPerMm)}
+              onClick={(event) => {
+                event.cancelBubble = true;
+                selectOpening(opening.id);
+              }}
+              onMouseEnter={(event) => setCursor(event, 'pointer')}
+              onMouseLeave={(event) => setCursor(event, 'default')}
+            />
           <Line
-            key={opening.id}
             points={[
               center.x - nx * halfMarker,
               center.y - ny * halfMarker,
@@ -434,6 +447,7 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highli
               event.target.position({ x: 0, y: 0 });
             }}
           />
+          </Fragment>
         );
       })}
     </Layer>

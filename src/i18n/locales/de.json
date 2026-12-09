@@ -204,7 +204,9 @@
       "slidingNote": "Links und rechts von der Seite gesehen, auf der die Tür läuft.",
       "pocketNote": "Links und rechts von der gewählten Seite gesehen. Die Wand neben der Öffnung muss dick und lang genug für den Schiebetürkasten sein.",
       "portalNote": "Eine Öffnung ohne Tür: als Lücke in der Wand dargestellt. Sie zählt nicht als Außentür, außer Sie markieren sie im Reiter Öffnungen so.",
-      "pocketViewedFrom": "Gesehen von"
+      "pocketViewedFrom": "Gesehen von",
+      "openingWidth": "Breite",
+      "deleteOpening": "Löschen"
     },
     "calibration": {
       "title": "Maßstab kalibrieren",
@@ -859,7 +861,8 @@
     "applyToSelected_one": "Auf {{count}} Ausgewählte anwenden",
     "applyToSelected_other": "Auf {{count}} Ausgewählte anwenden",
     "donePlacing": "Fertig",
-    "placeHint": "Klicken Sie in den Plan, um ein Dachfenster zu platzieren. Esc beendet. Ziehen verschiebt es."
+    "placeHint": "Klicken Sie in den Plan, um ein Dachfenster zu platzieren. Esc beendet. Ziehen verschiebt es.",
+    "edit": "Breite, Höhe und Öffnung bearbeiten"
   },
   "heatLoss": {
     "temperatures": "Temperaturen",

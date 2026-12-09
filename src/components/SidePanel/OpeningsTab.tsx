@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
 import { useStore } from '../../state/store';
@@ -6,6 +6,7 @@ import { exteriorWallIds, isExteriorOpening } from '../../geometry/exteriorWalls
 import { openingHeightMm } from '../../geometry/openingDimensions';
 import { summarizeOpenings } from '../../geometry/openingQuantities';
 import NumberInput from '../NumberInput';
+import OpeningEditor from './OpeningEditor';
 
 type GroupKey = 'windows' | 'doors' | 'skylights';
 
@@ -33,6 +34,11 @@ export default function OpeningsTab() {
   const openings = useStore((state) => state.openings);
   const skylights = useStore((state) => state.skylights);
   const selectOpening = useStore((state) => state.selectOpening);
+  const selectedOpeningId = useStore((state) => state.selectedOpeningId);
+  // The editor of the door or window selected (here or on the plan) opens under its row: bring it into view.
+  useEffect(() => {
+    if (selectedOpeningId) document.querySelector('.opening-editor')?.scrollIntoView({ block: 'nearest' });
+  }, [selectedOpeningId]);
   const updateOpeningsUw = useStore((state) => state.updateOpeningsUw);
   const updateOpeningExterior = useStore((state) => state.updateOpeningExterior);
   const toolMode = useStore((state) => state.toolMode);
@@ -141,40 +147,43 @@ export default function OpeningsTab() {
               </button>
             </div>
             {rows.map((row) => (
-              <div className="setting-row" key={row.id}>
-                <input
-                  type="checkbox"
-                  checked={selected.has(row.id)}
-                  aria-label={row.label}
-                  onChange={() => toggle(row.id)}
-                />
-                {key === 'doors' || key === 'windows' ? (
-                  <button
-                    className="btn btn-secondary"
-                    style={{ flex: 1, minWidth: 0, padding: '7px 6px' }}
-                    title={t('openingsTab.show')}
-                    onClick={() => selectOpening(row.id)}
-                  >
-                    {row.label}
-                  </button>
-                ) : (
-                  <span style={{ flex: 1 }}>{row.label}</span>
-                )}
-                <span style={{ fontSize: '0.7rem', whiteSpace: 'nowrap' }}>
-                  {Math.round(row.widthMm)}×{Math.round(row.heightMm)}
-                </span>
-                <NumberInput
-                  type="number"
-                  min={0.1}
-                  max={10}
-                  step={0.05}
-                  style={{ width: '64px' }}
-                  placeholder="Uw"
-                  aria-label={`${row.label} Uw`}
-                  value={row.uw ?? ''}
-                  onChange={(event) => setUw([row.id], uwOf(event.target.value))}
-                />
-              </div>
+              <Fragment key={row.id}>
+                <div className={`setting-row ${row.id === selectedOpeningId ? 'opening-row-selected' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={selected.has(row.id)}
+                    aria-label={row.label}
+                    onChange={() => toggle(row.id)}
+                  />
+                  {key === 'doors' || key === 'windows' ? (
+                    <button
+                      className="btn btn-secondary"
+                      style={{ flex: 1, minWidth: 0, padding: '7px 6px' }}
+                      title={t('openingsTab.edit')}
+                      onClick={() => selectOpening(row.id === selectedOpeningId ? null : row.id)}
+                    >
+                      {row.label}
+                    </button>
+                  ) : (
+                    <span style={{ flex: 1 }}>{row.label}</span>
+                  )}
+                  <span style={{ fontSize: '0.7rem', whiteSpace: 'nowrap' }}>
+                    {Math.round(row.widthMm)}×{Math.round(row.heightMm)}
+                  </span>
+                  <NumberInput
+                    type="number"
+                    min={0.1}
+                    max={10}
+                    step={0.05}
+                    style={{ width: '64px' }}
+                    placeholder="Uw"
+                    aria-label={`${row.label} Uw`}
+                    value={row.uw ?? ''}
+                    onChange={(event) => setUw([row.id], uwOf(event.target.value))}
+                  />
+                </div>
+                {key === 'windows' && row.id === selectedOpeningId && <OpeningEditor openingId={row.id} />}
+              </Fragment>
             ))}
           </>
         )}
@@ -194,23 +203,33 @@ export default function OpeningsTab() {
             {t('openingsTab.doorsNote')}
           </p>
           {doors.map((door) => (
-            <div className="setting-row" key={door.id}>
-              <input
-                type="checkbox"
-                checked={selected.has(door.id)}
-                aria-label={`${door.label} (${t('openingsTab.show')})`}
-                onChange={() => toggle(door.id)}
-              />
-              <span style={{ flex: 1 }}>{door.label}</span>
-              <label className="export-drawing-checkbox">
+            <Fragment key={door.id}>
+              <div className={`setting-row ${door.id === selectedOpeningId ? 'opening-row-selected' : ''}`}>
                 <input
                   type="checkbox"
-                  checked={door.outside}
-                  onChange={(event) => updateOpeningExterior(door.id, event.target.checked)}
+                  checked={selected.has(door.id)}
+                  aria-label={`${door.label} (${t('openingsTab.show')})`}
+                  onChange={() => toggle(door.id)}
                 />
-                {t('openingsTab.outside')}
-              </label>
-            </div>
+                <button
+                  className="btn btn-secondary"
+                  style={{ flex: 1, minWidth: 0, padding: '7px 6px' }}
+                  title={t('openingsTab.edit')}
+                  onClick={() => selectOpening(door.id === selectedOpeningId ? null : door.id)}
+                >
+                  {door.label}
+                </button>
+                <label className="export-drawing-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={door.outside}
+                    onChange={(event) => updateOpeningExterior(door.id, event.target.checked)}
+                  />
+                  {t('openingsTab.outside')}
+                </label>
+              </div>
+              {door.id === selectedOpeningId && <OpeningEditor openingId={door.id} />}
+            </Fragment>
           ))}
         </section>
       )}

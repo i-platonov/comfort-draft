@@ -120,7 +120,8 @@ export default function SidePanel() {
     } = useStore();
 
     const wallCount = useStore((state) => state.walls.length);
-    const hasWallSelection = useStore((state) => state.selectedWallIds.length > 0 || state.selectedOpeningId !== null);
+    const hasWallSelection = useStore((state) => state.selectedWallIds.length > 0);
+    const selectedOpeningId = useStore((state) => state.selectedOpeningId);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const projectFileInputRef = useRef<HTMLInputElement>(null);
@@ -166,6 +167,10 @@ export default function SidePanel() {
     useEffect(() => {
         if (hasWallSelection && designMode === 'construction') setActiveTab('walls');
     }, [hasWallSelection, designMode]);
+    // A door or window selected on the plan is edited in the Openings tab.
+    useEffect(() => {
+        if (selectedOpeningId && designMode === 'construction') setActiveTab('openings');
+    }, [selectedOpeningId, designMode]);
 
     // A room clicked on the plan is set on the Rooms tab — unless the Heat loss tab is open, where its loss is already shown.
     const selectedRoomPoint = useStore((state) => state.selectedRoomPoint);

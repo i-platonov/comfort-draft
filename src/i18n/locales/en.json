@@ -204,7 +204,9 @@
       "slidingNote": "Left and right are as seen from the side the door runs on.",
       "pocketNote": "Left and right are as seen from the chosen side. The wall beside the opening has to be thick and long enough to take the pocket.",
       "portalNote": "An opening without a door: shown as a gap in the wall. It isn't counted as an outside door unless you mark it as one in the Openings tab.",
-      "pocketViewedFrom": "Viewed from"
+      "pocketViewedFrom": "Viewed from",
+      "openingWidth": "Width",
+      "deleteOpening": "Delete"
     },
     "calibration": {
       "title": "Scale Calibration",
@@ -859,7 +861,8 @@
     "applyToSelected_one": "Apply to {{count}} selected",
     "applyToSelected_other": "Apply to {{count}} selected",
     "donePlacing": "Done placing",
-    "placeHint": "Click the plan to place a roof window. Esc stops. Drag one to move it."
+    "placeHint": "Click the plan to place a roof window. Esc stops. Drag one to move it.",
+    "edit": "Edit width, height and opening"
   },
   "heatLoss": {
     "temperatures": "Temperatures",
