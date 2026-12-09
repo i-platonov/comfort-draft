@@ -6,7 +6,7 @@ import { useStore } from '../../state/store';
 import { openingCenter } from '../../geometry/floorPlanExtraction';
 import { canvas, palette } from '../../theme';
 import { insulationStrips } from '../../geometry/wallInsulation';
-import { cutWallRegions, openingSymbolParts, wallFootprint } from '../../export/drawing/walls';
+import { cutWallRegions, openingCutout, openingSymbolParts, wallFootprint } from '../../export/drawing/walls';
 import type { OpeningSymbolPart } from '../../export/drawing/walls';
 
 function setCursor(event: Konva.KonvaEventObject<Event>, cursor: string) {
@@ -19,6 +19,8 @@ interface Props {
   openings: Opening[];
   selectedWallIds: string[];
   selectedOpeningId: string | null;
+  /** Openings to outline, whatever else is selected: those ticked in the Openings tab. */
+  highlightedOpeningIds: string[];
   /** Whether walls can be selected and edited: only in the construction workspace, elsewhere they are background. */
   interactive: boolean;
   /** Screen pixels per millimetre — handles are sized in screen terms, not drawing ones. */
@@ -158,7 +160,7 @@ function symbolPoints(part: OpeningSymbolPart): number[] {
  * window lines in the openings. Clicking and dragging work on invisible hit shapes laid
  * over that drawing.
  */
-function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, interactive, pxPerMm }: Props) {
+function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highlightedOpeningIds, interactive, pxPerMm }: Props) {
   const selectWall = useStore((state) => state.selectWall);
   const selectOpening = useStore((state) => state.selectOpening);
   const updateWallEndpoint = useStore((state) => state.updateWallEndpoint);
@@ -177,6 +179,18 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, intera
   );
   const regions = useMemo(() => cutWallRegions(shownWalls, openings), [shownWalls, openings]);
   const symbols = useMemo(() => openingSymbolParts(shownWalls, openings), [shownWalls, openings]);
+  // The openings to outline: those ticked in the panel, and the one selected on the plan.
+  const highlighted = useMemo(
+    () => openings.filter((opening) => highlightedOpeningIds.includes(opening.id) || opening.id === selectedOpeningId),
+    [openings, highlightedOpeningIds, selectedOpeningId],
+  );
+  const highlightedShapes = useMemo(() => {
+    const byId = new Map(shownWalls.map((wall) => [wall.id, wall]));
+    return highlighted.flatMap((opening) => {
+      const wall = byId.get(opening.wallId);
+      return wall ? [{ id: opening.id, cutout: openingCutout(wall, opening), symbol: openingSymbolParts([wall], [opening]) }] : [];
+    });
+  }, [shownWalls, highlighted]);
   const hatch = useMemo(() => hatchTile('masonry'), []);
   const strips = useMemo(() => insulationStrips(shownWalls, openings), [shownWalls, openings]);
   const hatchScale = 1 / (HATCH_TILE_SCALE * pxPerMm);
@@ -229,6 +243,27 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, intera
           strokeWidth={part.role === 'outline' ? OUTLINE_LINE_PX : THIN_LINE_PX}
           strokeScaleEnabled={false}
         />
+      ))}
+      {highlightedShapes.map((shape) => (
+        <Group key={`highlight-${shape.id}`} listening={false}>
+          <Line
+            points={shape.cutout.flatMap((point) => [point.x, point.y])}
+            closed
+            fill="rgba(245, 158, 11, 0.35)"
+            stroke={palette.amber500}
+            strokeWidth={OUTLINE_LINE_PX + 1}
+            strokeScaleEnabled={false}
+          />
+          {shape.symbol.map((part, index) => (
+            <Line
+              key={index}
+              points={symbolPoints(part)}
+              stroke={palette.amber500}
+              strokeWidth={OUTLINE_LINE_PX + 1}
+              strokeScaleEnabled={false}
+            />
+          ))}
+        </Group>
       ))}
       {walls.map((wall) => {
         const isSelected = selectedWallIds.includes(wall.id);

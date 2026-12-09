@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
 import { useStore } from '../../state/store';
@@ -39,7 +39,11 @@ export default function OpeningsTab() {
   const deleteSkylights = useStore((state) => state.deleteSkylights);
   const updateSkylightsUw = useStore((state) => state.updateSkylightsUw);
 
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  // The ticked rows live in the store so the plan can outline them; they stop being outlined when the tab is left.
+  const checkedIds = useStore((state) => state.checkedOpeningIds);
+  const setCheckedOpeningIds = useStore((state) => state.setCheckedOpeningIds);
+  const selected: ReadonlySet<string> = useMemo(() => new Set(checkedIds), [checkedIds]);
+  useEffect(() => () => setCheckedOpeningIds([]), [setCheckedOpeningIds]);
   const [bulk, setBulk] = useState<Record<GroupKey, string>>({ windows: '', doors: '', skylights: '' });
   const number = (value: number, digits = 2) =>
     new Intl.NumberFormat(i18n.resolvedLanguage ?? 'en', {
@@ -77,20 +81,11 @@ export default function OpeningsTab() {
   }));
 
   const toggle = (id: string) =>
-    setSelected((current) => {
-      const next = new Set(current);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  const setAll = (rows: Row[], on: boolean) =>
-    setSelected((current) => {
-      const next = new Set(current);
-      for (const row of rows) {
-        if (on) next.add(row.id);
-        else next.delete(row.id);
-      }
-      return next;
-    });
+    setCheckedOpeningIds(selected.has(id) ? checkedIds.filter((other) => other !== id) : [...checkedIds, id]);
+  const setAll = (rows: Row[], on: boolean) => {
+    const rest = checkedIds.filter((id) => !rows.some((row) => row.id === id));
+    setCheckedOpeningIds(on ? [...rest, ...rows.map((row) => row.id)] : rest);
+  };
 
   /** One list: its summary, a select-all, a bulk Uw, and a row per item. */
   const renderSection = (
@@ -198,6 +193,12 @@ export default function OpeningsTab() {
           </p>
           {doors.map((door) => (
             <div className="setting-row" key={door.id}>
+              <input
+                type="checkbox"
+                checked={selected.has(door.id)}
+                aria-label={`${door.label} (${t('openingsTab.show')})`}
+                onChange={() => toggle(door.id)}
+              />
               <span style={{ flex: 1 }}>{door.label}</span>
               <label className="export-drawing-checkbox">
                 <input

@@ -306,6 +306,8 @@ interface StoreState {
   /** The selected walls, in the order they were picked — several at once so a change (insulation, thickness) applies to all. */
   selectedWallIds: string[];
   selectedOpeningId: string | null;
+  /** The openings (and roof windows) ticked in the Openings tab: they are outlined on the plan while ticked. */
+  checkedOpeningIds: string[];
   /** First point of a wall being drawn by hand — the wall counterpart of `drawRectStart`. */
   drawWallStart: Point | null;
 
@@ -720,6 +722,7 @@ interface StoreState {
   updateDrawingSheet: (patch: DrawingSheetPatch) => void;
   deleteOpening: (id: string) => void;
   selectOpening: (id: string | null) => void;
+  setCheckedOpeningIds: (ids: string[]) => void;
   /** Slide an opening along its wall (0 at `a`, 1 at `b`) — dragging its marker on canvas. */
   updateOpeningPosition: (id: string, positionFraction: number) => void;
   updateOpeningWidth: (id: string, widthMm: number) => void;
@@ -886,6 +889,7 @@ function createTransientState(): Pick<
   | 'ceilingZoneFocusNonce'
   | 'selectedWallIds'
   | 'selectedOpeningId'
+  | 'checkedOpeningIds'
   | 'toolMode'
   | 'drawingPoints'
   | 'drawRectStart'
@@ -918,6 +922,7 @@ function createTransientState(): Pick<
     ceilingZoneFocusNonce: 0,
     selectedWallIds: [],
     selectedOpeningId: null,
+    checkedOpeningIds: [],
     toolMode: 'select',
     drawingPoints: [],
     drawRectStart: null,
@@ -4764,6 +4769,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   },
 
   selectOpening: (id) => set({ selectedOpeningId: id, selectedWallIds: id ? [] : get().selectedWallIds }),
+
+  setCheckedOpeningIds: (ids) => set({ checkedOpeningIds: ids }),
 
   updateOpeningPosition: (id, positionFraction) => {
     const { openings } = get();

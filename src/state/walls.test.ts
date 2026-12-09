@@ -286,3 +286,17 @@ describe('Uw, outside doors and roof windows', () => {
     expect(damaged.getState().skylights).toEqual([{ id: 'ok', name: 'A', widthMm: 800, heightMm: 900 }]);
   });
 });
+
+describe('ticked openings', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('are kept in the store so the plan can outline them, and are not saved with the project', async () => {
+    const store = createUfhStore();
+    expect(store.getState().checkedOpeningIds).toEqual([]);
+    store.getState().setCheckedOpeningIds(['a', 'b']);
+    expect(store.getState().checkedOpeningIds).toEqual(['a', 'b']);
+    const reloaded = createUfhStore();
+    await reloaded.persist.rehydrate();
+    expect(reloaded.getState().checkedOpeningIds).toEqual([]);
+  });
+});

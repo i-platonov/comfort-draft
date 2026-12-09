@@ -107,6 +107,7 @@ export default function Canvas() {
     openings,
     selectedWallIds,
     selectedOpeningId,
+    checkedOpeningIds,
     drawWallStart,
     toolMode,
     drawingPoints,
@@ -816,6 +817,7 @@ export default function Canvas() {
           selectedWallIds={selectedWallIds}
           interactive={designMode === 'construction'}
           selectedOpeningId={selectedOpeningId}
+          highlightedOpeningIds={checkedOpeningIds}
           pxPerMm={pxPerMm}
         />
       )}
