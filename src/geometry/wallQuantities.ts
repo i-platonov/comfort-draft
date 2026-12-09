@@ -1,17 +1,15 @@
 import type { InsulationMaterial, Opening, Wall } from '../types';
 import { INSULATION_MATERIALS } from '../types';
+import { openingExtentMm } from './openingDimensions';
 import { insulationStrips, openingSpans } from './wallInsulation';
 
 /**
  * What the walls and their insulation come to, for ordering. The model stores walls in plan
  * only, so the height is an input (the tallest room's ceiling height, see `wallHeightMm`), and
- * doors and windows are given the standard heights the 3D view uses.
+ * each opening's own height (or the standard one for its kind) is taken out.
  */
 
 export const DEFAULT_WALL_HEIGHT_MM = 2600;
-
-/** Standard opening heights: the model records only an opening's width. */
-export const OPENING_HEIGHTS_MM = { door: 2100, windowSill: 900, windowHead: 2100 } as const;
 
 /** Wall height for a design: the tallest room's ceiling, but never under the default. */
 export function wallHeightMm(rooms: ReadonlyArray<{ ceilingHeightMm: number }>): number {
@@ -19,9 +17,9 @@ export function wallHeightMm(rooms: ReadonlyArray<{ ceilingHeightMm: number }>):
 }
 
 /** How tall an opening is, mm, within a wall of the given height. */
-function openingHeightMm(kind: Opening['kind'], wallHeight: number): number {
-  const height = kind === 'door' ? OPENING_HEIGHTS_MM.door : OPENING_HEIGHTS_MM.windowHead - OPENING_HEIGHTS_MM.windowSill;
-  return Math.min(height, wallHeight);
+function openingHeightWithin(opening: Opening, wallHeight: number): number {
+  const [bottom, top] = openingExtentMm(opening, wallHeight);
+  return top - bottom;
 }
 
 export interface InsulationQuantity {
@@ -62,7 +60,7 @@ export function wallQuantities(walls: readonly Wall[], openings: readonly Openin
   for (const wall of walls) {
     wallAreaMm2 += Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y) * heightMm;
     for (const span of openingSpans(wall, openings)) {
-      openingAreaMm2 += (span.to - span.from) * openingHeightMm(span.opening.kind, heightMm);
+      openingAreaMm2 += (span.to - span.from) * openingHeightWithin(span.opening, heightMm);
     }
   }
 
@@ -80,7 +78,7 @@ export function wallQuantities(walls: readonly Wall[], openings: readonly Openin
     let areaMm2 = (polygonAreaMm2(strip.polygon) / strip.thicknessMm) * heightMm;
     for (const span of openingSpans(wall, openings)) {
       const overlap = Math.min(end, span.to) - Math.max(start, span.from);
-      if (overlap > 0) areaMm2 -= overlap * openingHeightMm(span.opening.kind, heightMm);
+      if (overlap > 0) areaMm2 -= overlap * openingHeightWithin(span.opening, heightMm);
     }
     const key = `${strip.material}|${strip.thicknessMm}`;
     const entry = groups.get(key) ?? { material: strip.material, thicknessMm: strip.thicknessMm, areaM2: 0, volumeM3: 0 };

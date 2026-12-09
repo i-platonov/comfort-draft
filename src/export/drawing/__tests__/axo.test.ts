@@ -151,6 +151,19 @@ describe('wall boxes', () => {
     expect(result.skipped).toEqual(['s']);
   });
 
+  it('cuts a window to its own height and raise, and a door to its own height', () => {
+    const tall: Opening = { ...window, sillMm: 600, heightMm: 1500 };
+    const high: Opening = { ...door, heightMm: 2300 };
+    const { boxes } = wallBoxes([wall], [high, tall], { wallHeightMm: 2600 });
+    const by = (id: string) => boxes.find((b) => b.id === `w:${id}`);
+    expect(by('o2-sill')).toMatchObject({ z: 0, h: 600 });
+    expect(by('o2-lintel')).toMatchObject({ z: 2100, h: 500 });
+    expect(by('o1-lintel')).toMatchObject({ z: 2300, h: 300 });
+    // A window raised to the ceiling leaves no lintel, and one that starts at the floor no sill.
+    const full = wallBoxes([wall], [{ ...window, sillMm: 0, heightMm: 2600 }], { wallHeightMm: 2600 }).boxes;
+    expect(full.some((b) => b.id.endsWith('-sill') || b.id.endsWith('-lintel'))).toBe(false);
+  });
+
   it('puts a slab under the building', () => {
     const { boxes } = wallBoxes([wall], [], { wallHeightMm: 2600 });
     expect(floorSlab(boxes, 200)).toMatchObject({ x: -100, y: 900, z: -200, w: 6200, d: 200, h: 200, material: 'concrete' });

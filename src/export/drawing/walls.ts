@@ -1,6 +1,7 @@
 import ClipperLib from 'clipper-lib';
 import type { Opening, Wall } from '../../types';
 import { openingCenter } from '../../geometry/floorPlanExtraction';
+import { doorSwing } from '../../geometry/openingDimensions';
 import { isPointInPolygon } from '../../geometry/ventZones';
 import { materialFillClasses } from './hatches';
 import { line, path, rings } from './primitives';
@@ -125,7 +126,7 @@ export type OpeningSymbolPart =
 /**
  * Door and window symbols in their openings. A door gets its leaf drawn open at 90° with
  * the swing arc; a window gets the two wall-face lines and the glazing line between them.
- * The model doesn't record which way a door swings, so it opens to the wall's left side.
+ * A door opens to the face and hinges at the end its opening says (by default the +normal face, hinged at the wall's start).
  * The sheet and the app's canvas both draw from these parts.
  */
 export function openingSymbolParts(walls: Wall[], openings: Opening[]): OpeningSymbolPart[] {
@@ -140,12 +141,16 @@ export function openingSymbolParts(walls: Wall[], openings: Opening[]): OpeningS
         parts.push({ kind: 'line', a: frameAt(f, -f.halfWidth, across), b: frameAt(f, f.halfWidth, across), role: 'thin' });
       }
     } else {
-      const hinge = frameAt(f, -f.halfWidth, f.halfThickness);
-      const leafEnd = frameAt(f, -f.halfWidth, f.halfThickness + opening.widthMm);
-      const strike = frameAt(f, f.halfWidth, f.halfThickness);
+      // The leaf swings open to the chosen face, hinged at the chosen end; mirroring the
+      // default (hinge at the start, opening to the +normal face) in each way flips the arc.
+      const swing = doorSwing(opening);
+      const hingeAlong = swing.hinge === 'a' ? -f.halfWidth : f.halfWidth;
+      const hinge = frameAt(f, hingeAlong, swing.side * f.halfThickness);
+      const leafEnd = frameAt(f, hingeAlong, swing.side * (f.halfThickness + opening.widthMm));
+      const strike = frameAt(f, -hingeAlong, swing.side * f.halfThickness);
       parts.push({ kind: 'line', a: hinge, b: leafEnd, role: 'outline' });
-      // Arc from the open leaf's tip back to the strike jamb, centred on the hinge.
-      const sweep = f.u.x * f.n.y - f.u.y * f.n.x > 0 ? 0 : 1;
+      const mirrored = (swing.side === -1 ? 1 : 0) + (swing.hinge === 'b' ? 1 : 0);
+      const sweep = mirrored % 2 === 0 ? 0 : 1;
       parts.push({ kind: 'arc', hinge, from: leafEnd, to: strike, radius: opening.widthMm, sweep, role: 'thin' });
     }
   }

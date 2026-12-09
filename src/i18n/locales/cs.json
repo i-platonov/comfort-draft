@@ -169,7 +169,16 @@
         "title": "Výměry stěn",
         "walls": "Stěny, po odečtení otvorů",
         "note": "Počítáno při výšce stěn {{height}} m (nejvyšší strop místnosti, nejméně 2,6 m); dveře se počítají jako 2,1 m a okna jako 1,2 m vysoké. Plocha izolace je plocha, kterou kryje, objem je její součin s tloušťkou vrstvy."
-      }
+      },
+      "openingHeight": "Výška",
+      "openingSill": "Výška od podlahy",
+      "doorOpens": "Otevírá se",
+      "opensInside": "Dovnitř",
+      "opensOutside": "Ven",
+      "doorHinge": "Závěsy",
+      "hingeLeft": "Vlevo",
+      "hingeRight": "Vpravo",
+      "hingeNote": "Vlevo a vpravo jsou z pohledu ze strany, na kterou se dveře otevírají."
     },
     "calibration": {
       "title": "Kalibrace měřítka",

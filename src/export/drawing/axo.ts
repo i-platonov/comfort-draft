@@ -1,6 +1,6 @@
 import { INSULATION_HATCH, insulationStrips, openingSpans, runsAround } from '../../geometry/wallInsulation';
 import type { OpeningSpan } from '../../geometry/wallInsulation';
-import { OPENING_HEIGHTS_MM } from '../../geometry/wallQuantities';
+import { openingExtentMm } from '../../geometry/openingDimensions';
 import type { Opening, Wall } from '../../types';
 import type { Material } from './hatches';
 import { hatchDefs } from './hatches';
@@ -227,9 +227,6 @@ export function cutaway(boxes: readonly AxoBox[], options: CutawayOptions): AxoB
 
 export interface WallBoxOptions {
   wallHeightMm: number;
-  doorHeightMm?: number;
-  windowSillMm?: number;
-  windowHeadMm?: number;
   material?: Material;
 }
 
@@ -249,12 +246,6 @@ function axisDirection(wall: Wall): Point | null {
   return null;
 }
 
-interface OpeningHeights {
-  doorHeight: number;
-  sill: number;
-  head: number;
-}
-
 /**
  * The boxes that fill `[from, to]` along an axis-aligned wall, `cross` wide, standing
  * `height` tall: runs between the openings at full height, a lintel over each opening and a
@@ -267,7 +258,6 @@ function carveAlongWall(
   range: { from: number; to: number },
   cross: { lo: number; hi: number },
   height: number,
-  heights: OpeningHeights,
   material: Material,
   idPrefix: string,
   out: AxoBox[],
@@ -287,11 +277,9 @@ function carveAlongWall(
   let run = 0;
   for (const span of spans) {
     if (span.to <= range.from || span.from >= range.to) continue;
-    const door = span.opening.kind === 'door';
     const from = Math.max(span.from, range.from);
     const to = Math.min(span.to, range.to);
-    const bottom = door ? 0 : heights.sill;
-    const top = door ? heights.doorHeight : heights.head;
+    const [bottom, top] = openingExtentMm(span.opening, height);
     piece(from, to, 0, bottom, `${span.opening.id}-sill`);
     piece(from, to, top, height, `${span.opening.id}-lintel`);
   }
@@ -299,14 +287,6 @@ function carveAlongWall(
     piece(s0, s1, 0, height, `run${run}`);
     run += 1;
   }
-}
-
-function heightsOf(options: WallBoxOptions): OpeningHeights {
-  return {
-    doorHeight: options.doorHeightMm ?? OPENING_HEIGHTS_MM.door,
-    sill: options.windowSillMm ?? OPENING_HEIGHTS_MM.windowSill,
-    head: options.windowHeadMm ?? OPENING_HEIGHTS_MM.windowHead,
-  };
 }
 
 /**
@@ -330,7 +310,7 @@ export function wallBoxes(walls: readonly Wall[], openings: readonly Opening[], 
     const length = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y);
     // Positions along the wall run from -half to length + half: the footprint's square ends.
     const centre = dir.x === 0 ? wall.a.x : wall.a.y;
-    carveAlongWall(wall, dir, openingSpans(wall, openings), { from: -half, to: length + half }, { lo: centre - half, hi: centre + half }, options.wallHeightMm, heightsOf(options), material, wall.id, boxes);
+    carveAlongWall(wall, dir, openingSpans(wall, openings), { from: -half, to: length + half }, { lo: centre - half, hi: centre + half }, options.wallHeightMm, material, wall.id, boxes);
   }
   return { boxes, skipped };
 }
@@ -362,7 +342,6 @@ export function insulationBoxes(walls: readonly Wall[], openings: readonly Openi
       { from: Math.min(...along), to: Math.max(...along) },
       { lo, hi },
       options.wallHeightMm,
-      heightsOf(options),
       INSULATION_HATCH[strip.material],
       `${wall.id}:ins:${strip.layerId}`,
       boxes,

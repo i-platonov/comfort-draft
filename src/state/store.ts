@@ -716,6 +716,10 @@ interface StoreState {
   updateOpeningPosition: (id: string, positionFraction: number) => void;
   updateOpeningWidth: (id: string, widthMm: number) => void;
   updateOpeningKind: (id: string, kind: OpeningKind) => void;
+  /** Set an opening's height and/or how far it is raised from the floor; a value that makes no sense is ignored. */
+  updateOpeningDimensions: (id: string, patch: Partial<Pick<Opening, 'heightMm' | 'sillMm'>>) => void;
+  /** Set which face a door opens to and/or which end it is hinged at. */
+  updateOpeningSwing: (id: string, patch: Partial<Pick<Opening, 'swingSide' | 'hinge'>>) => void;
 }
 
 export type PersistedZone = Pick<
@@ -4729,8 +4733,27 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   updateOpeningKind: (id, kind) => {
     const { openings } = get();
     set({
-      openings: openings.map((opening) => (opening.id === id ? { ...opening, kind } : opening)),
+      // The standard height and sill differ between a door and a window, so a change of kind
+      // starts from the new kind's own; a window has no swing to keep.
+      openings: openings.map((opening) =>
+        opening.id === id && opening.kind !== kind
+          ? { ...opening, kind, heightMm: undefined, sillMm: undefined, swingSide: undefined, hinge: undefined }
+          : opening,
+      ),
     });
+  },
+
+  updateOpeningDimensions: (id, patch) => {
+    const heightOk = patch.heightMm === undefined || (Number.isFinite(patch.heightMm) && patch.heightMm > 0);
+    const sillOk = patch.sillMm === undefined || (Number.isFinite(patch.sillMm) && patch.sillMm >= 0);
+    if (!heightOk || !sillOk) return;
+    const { openings } = get();
+    set({ openings: openings.map((opening) => (opening.id === id ? { ...opening, ...patch } : opening)) });
+  },
+
+  updateOpeningSwing: (id, patch) => {
+    const { openings } = get();
+    set({ openings: openings.map((opening) => (opening.id === id && opening.kind === 'door' ? { ...opening, ...patch } : opening)) });
   },
   };
 };

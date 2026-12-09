@@ -145,3 +145,62 @@ describe('wall insulation', () => {
     expect(reloaded.getState().walls[0].insulation?.layers[0]).toMatchObject({ material: 'stoneWool', thicknessMm: 80 });
   });
 });
+
+describe('opening settings', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  function storeWithOpening(kind: 'door' | 'window') {
+    const store = storeWithWalls();
+    const wallId = store.getState().walls[0].id;
+    store.getState().addOpening(wallId, kind);
+    return { store, id: store.getState().openings[0].id };
+  }
+
+  it('sets a height and a raise from the floor, refusing nonsense', () => {
+    const { store, id } = storeWithOpening('window');
+    store.getState().updateOpeningDimensions(id, { heightMm: 1500, sillMm: 600 });
+    expect(store.getState().openings[0]).toMatchObject({ heightMm: 1500, sillMm: 600 });
+    store.getState().updateOpeningDimensions(id, { heightMm: 0 });
+    store.getState().updateOpeningDimensions(id, { sillMm: -10 });
+    store.getState().updateOpeningDimensions(id, { heightMm: Number.NaN });
+    expect(store.getState().openings[0]).toMatchObject({ heightMm: 1500, sillMm: 600 });
+    // A raise of zero is a real value, not "unset".
+    store.getState().updateOpeningDimensions(id, { sillMm: 0 });
+    expect(store.getState().openings[0].sillMm).toBe(0);
+  });
+
+  it('sets the swing of a door', () => {
+    const door = storeWithOpening('door');
+    door.store.getState().updateOpeningSwing(door.id, { swingSide: -1, hinge: 'b' });
+    expect(door.store.getState().openings[0]).toMatchObject({ swingSide: -1, hinge: 'b' });
+  });
+
+  it('does not give a window a swing', () => {
+    const window = storeWithOpening('window');
+    window.store.getState().updateOpeningSwing(window.id, { swingSide: -1 });
+    expect(window.store.getState().openings[0].swingSide).toBeUndefined();
+  });
+
+  it('goes back to the standard size and swing when the kind changes', () => {
+    const { store, id } = storeWithOpening('door');
+    store.getState().updateOpeningDimensions(id, { heightMm: 2300, sillMm: 50 });
+    store.getState().updateOpeningSwing(id, { swingSide: -1, hinge: 'b' });
+    store.getState().updateOpeningKind(id, 'window');
+    const opening = store.getState().openings[0];
+    expect(opening.kind).toBe('window');
+    expect([opening.heightMm, opening.sillMm, opening.swingSide, opening.hinge]).toEqual([undefined, undefined, undefined, undefined]);
+    // Setting the same kind again changes nothing.
+    store.getState().updateOpeningDimensions(id, { heightMm: 1000 });
+    store.getState().updateOpeningKind(id, 'window');
+    expect(store.getState().openings[0].heightMm).toBe(1000);
+  });
+
+  it('is saved with the project', async () => {
+    const { store, id } = storeWithOpening('door');
+    store.getState().updateOpeningSwing(id, { swingSide: -1, hinge: 'b' });
+    store.getState().updateOpeningDimensions(id, { heightMm: 2200 });
+    const reloaded = createUfhStore();
+    await reloaded.persist.rehydrate();
+    expect(reloaded.getState().openings[0]).toMatchObject({ swingSide: -1, hinge: 'b', heightMm: 2200 });
+  });
+});

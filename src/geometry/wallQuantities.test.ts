@@ -31,6 +31,15 @@ describe('wall quantities', () => {
     expect(q.insulation).toEqual([]);
   });
 
+  it('takes each opening\'s own height out', () => {
+    const tallWindow: Opening = { ...window, heightMm: 1500, sillMm: 600 };
+    const q = wallQuantities([wall('w')], [tallWindow], 2600);
+    expect(q.openingAreaM2).toBeCloseTo(1 * 1.5, 9);
+    // A window taller than the wall allows is cut off at the ceiling.
+    const huge = wallQuantities([wall('w')], [{ ...window, heightMm: 5000, sillMm: 900 }], 2600);
+    expect(huge.openingAreaM2).toBeCloseTo(1 * (2.6 - 0.9), 9);
+  });
+
   it('measures a layer over the wall including its square ends, less the openings', () => {
     const q = wallQuantities([wall('w', [['eps', 100]])], [window, door], 2600);
     expect(q.insulation).toHaveLength(1);

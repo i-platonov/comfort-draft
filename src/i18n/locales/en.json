@@ -160,7 +160,16 @@
         "title": "Wall quantities",
         "walls": "Walls, openings deducted",
         "note": "Taken at a wall height of {{height}} m (the tallest room ceiling, at least 2.6 m); doors count as 2.1 m and windows as 1.2 m high. Insulation area is the face it covers, volume is that times the layer thickness."
-      }
+      },
+      "openingHeight": "Height",
+      "openingSill": "Raised from floor",
+      "doorOpens": "Opens to",
+      "opensInside": "Inside",
+      "opensOutside": "Outside",
+      "doorHinge": "Hinge",
+      "hingeLeft": "Left",
+      "hingeRight": "Right",
+      "hingeNote": "Left and right are as seen from the side the door opens to."
     },
     "calibration": {
       "title": "Scale Calibration",

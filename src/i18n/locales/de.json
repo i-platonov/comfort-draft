@@ -160,7 +160,16 @@
         "title": "Wandmengen",
         "walls": "Wände, abzüglich Öffnungen",
         "note": "Bei einer Wandhöhe von {{height}} m (höchste Raumdecke, mindestens 2,6 m); Türen zählen mit 2,1 m, Fenster mit 1,2 m Höhe. Die Dämmfläche ist die bedeckte Fläche, das Volumen ist sie mal die Schichtdicke."
-      }
+      },
+      "openingHeight": "Höhe",
+      "openingSill": "Brüstungshöhe",
+      "doorOpens": "Öffnet nach",
+      "opensInside": "Innen",
+      "opensOutside": "Außen",
+      "doorHinge": "Band",
+      "hingeLeft": "Links",
+      "hingeRight": "Rechts",
+      "hingeNote": "Links und rechts, von der Seite gesehen, zu der die Tür aufgeht."
     },
     "calibration": {
       "title": "Maßstab kalibrieren",

@@ -334,6 +334,14 @@ export interface Opening {
   /** 0 (at the wall's `a` end) to 1 (at `b`) — the opening's centre. */
   positionFraction: number;
   widthMm: number;
+  /** Height of the opening, mm; defaults to 2100 for a door and 1200 for a window. */
+  heightMm?: number;
+  /** How far the opening's lower edge is raised from the floor, mm; defaults to 0 for a door and 900 for a window. */
+  sillMm?: number;
+  /** Doors: the face the leaf swings toward, as the sign of the wall's normal (a→b turned a quarter turn); defaults to +1. */
+  swingSide?: 1 | -1;
+  /** Doors: which end of the opening the hinge is at, `'a'` being the wall's start; defaults to `'a'`. */
+  hinge?: 'a' | 'b';
 }
 
 /** Discriminated union for the background floor-plan layer */
