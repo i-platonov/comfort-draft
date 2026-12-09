@@ -48,7 +48,7 @@ const titleBlock = {
   copyNumber: '1',
 };
 
-const variants: Array<{ name: string; language: 'cs' | 'en' | 'de'; options: SheetOptions }> = [
+const variants: Array<{ name: string; language: 'cs' | 'en' | 'de'; options: SheetOptions; image?: boolean }> = [
   { name: 'heating-a3-auto-cs', language: 'cs', options: { kind: 'heating', paper: 'A3', scale: 'auto', color: false, locale: 'cs', date: '12/2026', titleBlock } },
   { name: 'heating-a3-50-color-cs', language: 'cs', options: { kind: 'heating', paper: 'A3', scale: 50, color: true, locale: 'cs', date: '12/2026', titleBlock } },
   { name: 'heating-a4-auto-en', language: 'en', options: { kind: 'heating', paper: 'A4', scale: 'auto', color: false, locale: 'en', date: '12/2026', titleBlock } },
@@ -58,6 +58,8 @@ const variants: Array<{ name: string; language: 'cs' | 'en' | 'de'; options: She
   { name: 'axonometric-a3-iso-cutaway-cs', language: 'cs', options: { kind: 'axonometric', view: 'isometric', cutaway: true, paper: 'A3', scale: 'auto', color: false, locale: 'cs', date: '12/2026', titleBlock } },
   { name: 'axonometric-a4-perspective-en', language: 'en', options: { kind: 'axonometric', view: 'perspective', cutaway: false, paper: 'A4', scale: 'auto', color: true, locale: 'en', date: '12/2026', titleBlock } },
   { name: 'axonometric-a3-perspective-cutaway-de', language: 'de', options: { kind: 'axonometric', view: 'perspective', cutaway: true, paper: 'A3', scale: 'auto', color: true, locale: 'de', date: '12/2026', titleBlock } },
+  { name: 'heating-image-a3-auto-cs', image: true, language: 'cs', options: { kind: 'heating', paper: 'A3', scale: 'auto', color: false, locale: 'cs', date: '12/2026', titleBlock } },
+  { name: 'ventilation-image-a4-color-en', image: true, language: 'en', options: { kind: 'ventilation', paper: 'A4', scale: 'auto', color: true, locale: 'en', date: '12/2026', titleBlock } },
   { name: 'electrical-a3-color-de', language: 'de', options: { kind: 'electrical', paper: 'A3', scale: 'auto', color: true, locale: 'de', date: '12/2026', titleBlock } },
 ];
 
@@ -65,9 +67,17 @@ const outDir = resolve(process.argv[2] ?? 'drawing-renders');
 mkdirSync(outDir, { recursive: true });
 const chrome = findChrome();
 const source = loadSampleProject();
+// The same house as an uploaded scan instead of drawn walls: outer walls and partitions as thin lines on a tinted sheet.
+const scanSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="780"><rect width="1000" height="780" fill="#f4efe4"/><g fill="none" stroke="#333" stroke-width="6"><rect x="50" y="40" width="900" height="700"/><path d="M460 40V740M600 40V740M460 420H950"/></g></svg>';
+const imageSource = {
+  ...source,
+  walls: [],
+  openings: [],
+  background: { kind: 'image' as const, src: `data:image/svg+xml;base64,${Buffer.from(scanSvg).toString('base64')}`, naturalWidth: 1000, naturalHeight: 780, x: -500, y: -400, mmPerPixel: 10 },
+};
 
 for (const variant of variants) {
-  const sheet = renderDrawingSheet(source, variant.options, sampleTranslator(variant.language));
+  const sheet = renderDrawingSheet(variant.image ? imageSource : source, variant.options, sampleTranslator(variant.language));
   const svgPath = join(outDir, `${variant.name}.svg`);
   const htmlPath = join(outDir, `${variant.name}.html`);
   const pngPath = join(outDir, `${variant.name}.png`);

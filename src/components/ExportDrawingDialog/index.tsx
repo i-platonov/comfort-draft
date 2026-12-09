@@ -60,6 +60,7 @@ export default function ExportDrawingDialog({ onClose }: { onClose: () => void }
       ductDiameterMm: state.ductDiameterMm,
       electricalDevices: state.electricalDevices,
       electricalCircuits: state.electricalCircuits,
+      background: state.background,
     })),
   );
   const drawingSheet = useStore((state) => state.drawingSheet);
@@ -92,6 +93,7 @@ export default function ExportDrawingDialog({ onClose }: { onClose: () => void }
   const fileName = `${t(`exportDrawing.fileName.${kind}`)}-${new Date().toISOString().slice(0, 10)}.svg`;
   const nothingToDraw =
     source.walls.length === 0 &&
+    source.background?.kind !== 'image' &&
     { heating: source.zones.length, ventilation: source.deflectors.length, electrical: source.electricalDevices.length, axonometric: 0 }[kind] === 0;
 
   return (

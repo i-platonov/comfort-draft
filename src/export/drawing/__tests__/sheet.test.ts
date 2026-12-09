@@ -178,3 +178,40 @@ describe('axonometric sheet', () => {
     await expect(renderDrawingSheet(source, axo, sampleTranslator('cs')).svg).toMatchFileSnapshot('./__snapshots__/axonometric-a3-cs.svg');
   });
 });
+
+describe('uploaded floor-plan image', () => {
+  const planImage = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="700"><rect width="900" height="700" fill="#eee" stroke="#000" stroke-width="10"/></svg>')}`;
+  const background = { kind: 'image' as const, src: planImage, naturalWidth: 900, naturalHeight: 700, x: -500, y: -400, mmPerPixel: 11 };
+  const withoutWalls = { ...loadSampleProject(), walls: [], openings: [], background };
+
+  it('stands in for the walls on every plan sheet while none are drawn', () => {
+    for (const kind of ['heating', 'ventilation', 'electrical'] as const) {
+      for (const color of [false, true]) {
+        const sheet = renderDrawingSheet(withoutWalls, { ...base, kind, color }, sampleTranslator('en'));
+        expect(sheet.svg).toContain('<image');
+        expect(sheet.svg).toContain(`href="${planImage.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`);
+        expect(sheet.svg.includes('filter:grayscale(1)')).toBe(!color);
+        expect({ kind, color, issues: sheet.issues }).toEqual({ kind, color, issues: [] });
+      }
+    }
+  });
+
+  it('is placed at its own millimetre position and size, and the sheet scale makes room for all of it', () => {
+    const sheet = renderDrawingSheet(withoutWalls, { ...base, kind: 'heating' }, sampleTranslator('en'));
+    expect(sheet.svg).toMatch(/<image href="[^"]*" x="-500" y="-400" width="9900" height="7700"/);
+    // 9.9 m × 7.7 m needs a smaller scale than the rooms alone (9 × 7 m).
+    expect(sheet.scale).toBeGreaterThanOrEqual(renderDrawingSheet({ ...withoutWalls, background: null }, { ...base, kind: 'heating' }, sampleTranslator('en')).scale);
+  });
+
+  it('is left out once walls exist, and when the background is a DXF drawing or absent', () => {
+    const source = loadSampleProject();
+    expect(renderDrawingSheet({ ...source, background }, base, sampleTranslator('en')).svg).not.toContain('<image');
+    expect(renderDrawingSheet({ ...withoutWalls, background: null }, base, sampleTranslator('en')).svg).not.toContain('<image');
+    const dxf = { kind: 'dxf' as const, entities: [], transform: { offsetX: 0, offsetY: 0, scale: 1 } };
+    expect(renderDrawingSheet({ ...withoutWalls, background: dxf }, base, sampleTranslator('en')).svg).not.toContain('<image');
+  });
+
+  it('matches the snapshot (heating, Czech, A3)', async () => {
+    await expect(renderDrawingSheet(withoutWalls, base, sampleTranslator('cs')).svg).toMatchFileSnapshot('./__snapshots__/heating-image-a3-cs.svg');
+  });
+});

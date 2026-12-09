@@ -36,6 +36,7 @@ import {
   pointsAlong,
   roomTag,
   wrapList,
+  planUnderlay,
 } from "./common";
 
 /** Symbol radius, paper mm. */
@@ -79,7 +80,9 @@ export function buildElectricalPlan(
   const wires = circuits.flatMap((circuit) =>
     circuit.wires.map((wire) => ({ circuit, points: wire.points })),
   );
+  const underlay = planUnderlay(source, ctx.theme.color);
   const allPoints: Point[] = [
+    ...(underlay?.corners ?? []),
     ...source.walls.flatMap(wallFootprint),
     ...rooms.flatMap((room) => room.polygon.points),
     ...devices.flatMap((device) =>
@@ -168,6 +171,7 @@ export function buildElectricalPlan(
 
   const drawGeometry = (drawCtx: DrawContext): string => {
     const parts: string[] = [];
+    if (underlay) parts.push(underlay.svg);
     for (const room of rooms)
       parts.push(polygon(room.polygon.points, { role: "hidden" }));
     parts.push(renderCutWalls(walls.regions));

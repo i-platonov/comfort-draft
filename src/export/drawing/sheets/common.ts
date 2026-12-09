@@ -9,8 +9,8 @@ import { boundsOf, cutWallRegions, isInsideCutWall } from '../walls';
 import { hatchSwatch } from '../legend';
 import type { LegendItem } from '../legend';
 import type { CalloutRequest } from '../layout';
-import type { DrawingSource } from '../types';
-import type { Box } from '../types';
+import { el } from '../svg';
+import type { Box, DrawingSource } from '../types';
 
 function distanceToSegment(point: Point, a: Point, b: Point): number {
   const dx = b.x - a.x;
@@ -347,4 +347,33 @@ export function wrapList(ctx: DrawContext, items: string[], widthMm: number, siz
     if (index === items.length - 1) lines.push(current);
   });
   return lines;
+}
+
+/**
+ * The uploaded floor-plan image, drawn at its placed position in place of walls — only
+ * while no walls have been drawn, since the walls replace it. Monochrome sheets print it in grey.
+ */
+export function planUnderlay(source: DrawingSource, color: boolean): { box: Box; corners: Point[]; svg: string } | null {
+  const background = source.background;
+  if (source.walls.length > 0 || background?.kind !== 'image') return null;
+  const box: Box = {
+    x: background.x,
+    y: background.y,
+    w: background.naturalWidth * background.mmPerPixel,
+    h: background.naturalHeight * background.mmPerPixel,
+  };
+  const svg = el('image', {
+    href: background.src,
+    x: box.x,
+    y: box.y,
+    width: box.w,
+    height: box.h,
+    preserveAspectRatio: 'none',
+    style: color ? undefined : 'filter:grayscale(1)',
+  });
+  const corners = [
+    { x: box.x, y: box.y },
+    { x: box.x + box.w, y: box.y + box.h },
+  ];
+  return { box, corners, svg };
 }

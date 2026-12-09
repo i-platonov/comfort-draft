@@ -13,7 +13,7 @@ import { modelStroke, systemStroke } from '../theme';
 import type { Box, DrawingSource } from '../types';
 import { boundsOf, renderCutWalls, renderOpeningSymbols, wallFootprint } from '../walls';
 import type { Segment } from './common';
-import { LegendBuilder, byRightmost, planWalls, roomTag, samplePath } from './common';
+import { LegendBuilder, byRightmost, planWalls, roomTag, samplePath, planUnderlay } from './common';
 
 interface LeaderLines {
   zone: Zone;
@@ -70,7 +70,9 @@ export function buildHeatingPlan(ctx: DrawContext, source: DrawingSource): PlanS
   const circuitPrefix = t('drawing.heating.circuitPrefix');
   const circuitLabel = (index: number) => `${circuitPrefix}${index + 1}`;
 
+  const underlay = planUnderlay(source, ctx.theme.color);
   const allPoints: Point[] = [
+    ...(underlay?.corners ?? []),
     ...source.walls.flatMap(wallFootprint),
     ...zones.flatMap((zone) => zone.polygon.points),
     ...manifoldOutlines.flatMap((entry) => entry.outline),
@@ -120,6 +122,7 @@ export function buildHeatingPlan(ctx: DrawContext, source: DrawingSource): PlanS
 
   const drawGeometry = (): string => {
     const parts: string[] = [];
+    if (underlay) parts.push(underlay.svg);
     for (const zone of zones) parts.push(polygon(zone.polygon.points, { role: 'hidden' }));
     for (const zone of loopZones) parts.push(openPath(zone.spiral ?? [], { role: 'thin', style: modelStroke(theme, zone.color) }));
     for (const entry of leaders) {

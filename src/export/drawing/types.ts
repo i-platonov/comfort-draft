@@ -1,4 +1,5 @@
 import type {
+  Background,
   ElectricalCircuit,
   ElectricalDevice,
   Manifold,
@@ -45,6 +46,11 @@ export interface DrawingSource {
   ductDiameterMm: number;
   electricalDevices: ElectricalDevice[];
   electricalCircuits: ElectricalCircuit[];
+  /**
+   * The uploaded floor plan. A raster image stands in for the walls on the plan sheets when
+   * none have been drawn; it is ignored once there are walls.
+   */
+  background?: Background | null;
 }
 
 export const EMPTY_TITLE_BLOCK: TitleBlockFields = {

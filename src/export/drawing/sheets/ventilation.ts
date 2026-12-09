@@ -14,7 +14,7 @@ import { SYSTEM_COLORS, systemStroke } from '../theme';
 import type { Box, DrawingSource } from '../types';
 import { boundsOf, renderCutWalls, renderOpeningSymbols, wallFootprint } from '../walls';
 import type { Segment, TagLine } from './common';
-import { LegendBuilder, boxOnWall, byRightmost, offsetsAround, placeNote, planWalls, pointsAlong, roomTag } from './common';
+import { LegendBuilder, boxOnWall, byRightmost, offsetsAround, placeNote, planWalls, pointsAlong, roomTag, planUnderlay } from './common';
 
 /** Valve symbol radius, paper mm. */
 const VALVE_R_MM = 1.6;
@@ -31,7 +31,9 @@ export function buildVentilationPlan(ctx: DrawContext, source: DrawingSource): P
   const rooms = ventZones.length > 0 ? ventZones : source.zones;
 
   const walls = planWalls(source, rooms.flatMap((room) => room.polygon.points));
+  const underlay = planUnderlay(source, ctx.theme.color);
   const allPoints: Point[] = [
+    ...(underlay?.corners ?? []),
     ...source.walls.flatMap(wallFootprint),
     ...rooms.flatMap((room) => room.polygon.points),
     ...deflectors.map((deflector) => deflector.position),
@@ -89,6 +91,7 @@ export function buildVentilationPlan(ctx: DrawContext, source: DrawingSource): P
 
   const drawGeometry = (drawCtx: DrawContext): string => {
     const parts: string[] = [];
+    if (underlay) parts.push(underlay.svg);
     for (const room of rooms) parts.push(polygon(room.polygon.points, { role: 'hidden' }));
     parts.push(renderCutWalls(walls.regions));
     parts.push(renderOpeningSymbols(source.walls, source.openings));
