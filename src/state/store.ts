@@ -53,6 +53,7 @@ import { DEFAULT_OPENING_WIDTH_MM, DEFAULT_SKYLIGHT_SIZE_MM } from '../geometry/
 import { isValidLambda } from '../geometry/thermalConductivity';
 import { MASONRY } from '../geometry/masonry';
 import { outwardSide } from '../geometry/wallInsulation';
+import { zoneHeatDemand } from '../geometry/zoneHeatDemand';
 import { DEFAULT_CONSTRUCTION, applyConstructionPatch, hydrateConstruction } from './construction';
 import type { ConstructionPatch } from './construction';
 import { generateSerpentine, getSpiralStubs } from '../geometry/spiral';
@@ -79,7 +80,6 @@ import {
   DEFAULT_OUTDOOR_DESIGN_TEMP_C,
   DEFAULT_PIPE_OUTER_DIAMETER_MM,
   DEFAULT_TARGET_ROOM_TEMP_C,
-  allocateRequiredHeatW,
   requiredFlowLpmPer100m,
 } from '../geometry/heat';
 import { dxfBoundingBox } from '../geometry/dxfHelpers';
@@ -3134,15 +3134,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
 
   applyRequiredFlow: (ids) =>
     set((state) => {
-      // The house figure is shared across *all* zones, not just the ones being applied.
-      const required = allocateRequiredHeatW(
-        state.zones.map((zone) => ({
-          areaM2: zone.areaMm2 / 1e6,
-          weight: zone.heatLossWeight,
-          targetRoomTempC: zone.targetRoomTempC,
-        })),
-        state,
-      );
+      // The demand is worked out for *all* zones (from the rooms' heat loss, or the house figure shared out), not just the ones being applied.
+      const required = zoneHeatDemand(state).requiredW;
       return {
       zones: state.zones.map((zone, index) => {
         if (ids && !ids.includes(zone.id)) return zone;

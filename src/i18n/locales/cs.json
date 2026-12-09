@@ -263,7 +263,14 @@
     "designIndoorTemp": "Počítáno pro vnitřní teplotu",
     "floorHeatingShare": "Pokryto podlahovým topením",
     "enterHouseHeatLoss": "Zadejte tepelnou ztrátu domu pro výpočet průtoků.",
-    "heatLossWeight": "Váha tepelné ztráty"
+    "heatLossWeight": "Váha tepelné ztráty",
+    "coverageFromRooms": "Pokryto podlahovým topením: {{pct}} % (z místností)",
+    "coverageDetail": "Místnosti s topnou zónou ztrácejí {{covered}} W z {{building}} W budovy; každá zóna dodává svůj podíl ztráty své místnosti.",
+    "uncoveredRooms": "Místnosti bez podlahového topení: {{rooms}}.",
+    "roomsSourceNote": "Vypočteno z tepelných ztrát místností (Konstrukce → Místnosti a Ztráty) při jejich teplotách; procento se už nezadává. Bez místností (prostorů ohraničených zdmi) se zde místo toho zadává tepelná ztráta celého domu a procento.",
+    "zoneInRoom": "V místnosti: {{room}}",
+    "zoneInNoRoom": "Neleží v žádné místnosti, proto jí není přidělen žádný požadavek.",
+    "requiredFlowNoteRooms": "Každá zóna potřebuje tepelnou ztrátu místnosti, ve které leží (mezi zóny jedné místnosti se dělí podle plochy upravené vahou zóny), při teplotě místnosti; průtok, který ji pokryje, se počítá z teploty přívodu a zpátečky výše."
   },
   "ventTab": {
     "ventilationUnit": "Větrací jednotka",

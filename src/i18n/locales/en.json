@@ -254,7 +254,14 @@
     "designIndoorTemp": "Calculated at indoor",
     "floorHeatingShare": "Covered by floor heating",
     "enterHouseHeatLoss": "Enter the house heat loss to calculate flows.",
-    "heatLossWeight": "Heat loss weight"
+    "heatLossWeight": "Heat loss weight",
+    "coverageFromRooms": "Covered by floor heating: {{pct}} % (from the rooms)",
+    "coverageDetail": "The rooms with a heating zone lose {{covered}} W of the building's {{building}} W; each zone delivers its share of its room's loss.",
+    "uncoveredRooms": "Rooms without floor heating: {{rooms}}.",
+    "roomsSourceNote": "Worked out from the rooms' heat loss (Construction → Rooms and Heat loss) at their own temperatures; the percentage is no longer typed in. Without rooms (walls enclosing spaces) the whole-house heat loss and percentage are entered here instead.",
+    "zoneInRoom": "In room: {{room}}",
+    "zoneInNoRoom": "Not inside any room, so no demand is given to it.",
+    "requiredFlowNoteRooms": "Each zone needs the heat loss of the room it is in (shared between the zones of a room by floor area, adjusted by a zone's weight), at the room's temperature; the flow to deliver it is calculated from the supply/return temperatures above."
   },
   "ventTab": {
     "ventilationUnit": "Ventilation Unit",

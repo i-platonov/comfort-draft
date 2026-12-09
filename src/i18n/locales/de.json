@@ -254,7 +254,14 @@
     "designIndoorTemp": "Berechnet bei Innentemperatur",
     "floorHeatingShare": "Von Fußbodenheizung gedeckt",
     "enterHouseHeatLoss": "Wärmeverlust des Hauses eingeben, um Durchflüsse zu berechnen.",
-    "heatLossWeight": "Gewichtung Wärmeverlust"
+    "heatLossWeight": "Gewichtung Wärmeverlust",
+    "coverageFromRooms": "Durch Fußbodenheizung gedeckt: {{pct}} % (aus den Räumen)",
+    "coverageDetail": "Die Räume mit Heizzone verlieren {{covered}} W der {{building}} W des Gebäudes; jede Zone liefert ihren Anteil am Verlust ihres Raums.",
+    "uncoveredRooms": "Räume ohne Fußbodenheizung: {{rooms}}.",
+    "roomsSourceNote": "Aus der Heizlast der Räume berechnet (Konstruktion → Räume und Verluste), bei ihren eigenen Temperaturen; der Prozentsatz wird nicht mehr eingegeben. Ohne Räume (von Wänden umschlossene Flächen) werden hier stattdessen die Heizlast des ganzen Hauses und der Prozentsatz eingegeben.",
+    "zoneInRoom": "Im Raum: {{room}}",
+    "zoneInNoRoom": "Liegt in keinem Raum, daher kein Bedarf.",
+    "requiredFlowNoteRooms": "Jede Zone braucht die Heizlast des Raums, in dem sie liegt (zwischen den Zonen eines Raums nach Fläche aufgeteilt, angepasst um die Gewichtung der Zone), bei der Raumtemperatur; der Durchfluss dafür wird aus Vor- und Rücklauftemperatur oben berechnet."
   },
   "ventTab": {
     "ventilationUnit": "Lüftungsgerät",
