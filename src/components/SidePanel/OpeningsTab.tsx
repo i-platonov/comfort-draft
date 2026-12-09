@@ -5,6 +5,7 @@ import { useStore } from '../../state/store';
 import { exteriorWallIds, isExteriorOpening } from '../../geometry/exteriorWalls';
 import { openingHeightMm } from '../../geometry/openingDimensions';
 import { summarizeOpenings } from '../../geometry/openingQuantities';
+import NumberInput from '../NumberInput';
 
 type GroupKey = 'windows' | 'doors' | 'skylights';
 
@@ -162,7 +163,7 @@ export default function OpeningsTab() {
                 <span style={{ fontSize: '0.7rem', whiteSpace: 'nowrap' }}>
                   {Math.round(row.widthMm)}×{Math.round(row.heightMm)}
                 </span>
-                <input
+                <NumberInput
                   type="number"
                   min={0.1}
                   max={10}
@@ -236,7 +237,7 @@ export default function OpeningsTab() {
               style={{ flex: 1, minWidth: 0 }}
               onChange={(event) => updateSkylight(skylight.id, { name: event.target.value })}
             />
-            <input
+            <NumberInput
               type="number"
               min={100}
               step={10}
@@ -246,7 +247,7 @@ export default function OpeningsTab() {
               onChange={(event) => updateSkylight(skylight.id, { widthMm: Number(event.target.value) })}
             />
             <span>×</span>
-            <input
+            <NumberInput
               type="number"
               min={100}
               step={10}
