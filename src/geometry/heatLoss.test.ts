@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ConstructionSettings, Opening, VentDeflector, Wall } from '../types';
 import { DEFAULT_CONSTRUCTION } from '../state/construction';
-import { ASSUMED_U, INSULATION_LAMBDA, calculateHeatLoss, wallU } from './heatLoss';
+import { ASSUMED_U, INSULATION_LAMBDA, ROOF_SPACE_B, calculateHeatLoss, groundFactor, wallU } from './heatLoss';
 
 const wall = (id: string, ax: number, ay: number, bx: number, by: number, extra: Partial<Wall> = {}): Wall => ({ id, a: { x: ax, y: ay }, b: { x: bx, y: by }, thicknessMm: 300, ...extra });
 /** A 6 × 4 m room to the wall centres, 300 mm walls: 5.7 × 3.7 m clear inside. */
@@ -112,10 +112,18 @@ describe('transmission heat loss', () => {
     expect(element(result, 'plinth')!.uValue).toBeCloseTo(1 / (0.13 + 1.5 + 0.1 / INSULATION_LAMBDA.xps + 0.04), 9);
   });
 
-  it('adds the thermal-bridge allowance over the whole envelope', () => {
-    const result = run({ construction: { ...plain, thermal: { ...plain.thermal, thermalBridgeU: 0.05 } } });
-    const envelope = result.elements.filter((e) => e.key !== 'thermalBridges').reduce((sum, e) => sum + e.areaM2, 0);
-    expect(element(result, 'thermalBridges')!.hWK).toBeCloseTo(envelope * 0.05, 9);
+  it('adds the thermal-bridge allowance over the whole envelope, the floor and ceiling at their reduced temperature difference', () => {
+    const construction = { ...plain, thermal: { ...plain.thermal, thermalBridgeU: 0.05 } };
+    const result = run({ construction });
+    const others = result.elements.filter((e) => e.key !== 'thermalBridges');
+    const envelope = others.reduce((sum, e) => sum + e.areaM2, 0);
+    const bridges = element(result, 'thermalBridges')!;
+    expect(bridges.areaM2).toBeCloseTo(envelope, 9);
+    const area = (key: string) => others.find((e) => e.key === key)?.areaM2 ?? 0;
+    const ground = groundFactor(20, -10, construction.thermal.meanAnnualTempC);
+    const weighted = envelope - area('floor') * (1 - ground) - area('ceiling') * (1 - ROOF_SPACE_B);
+    expect(bridges.hWK).toBeCloseTo(weighted * 0.05, 9);
+    expect(bridges.hWK).toBeLessThan(envelope * 0.05);
   });
 });
 

@@ -243,7 +243,7 @@ export default function HeatLossTab() {
           0.01,
         )}
         <p className="info" style={{ fontSize: '0.75rem' }}>
-          {t('heatLoss.masonryLambdaNote')} {t('heatLoss.envelopeNote')}
+          {t('heatLoss.masonryLambdaNote')} {t('heatLoss.envelopeNote')} {t('heatLoss.thermalBridgesNote')}
         </p>
       </section>
 

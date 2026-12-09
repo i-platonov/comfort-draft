@@ -903,7 +903,8 @@
     "showWall": "Diese Wand zeigen und bearbeiten",
     "wallNumber": "Wand {{number}}",
     "masonry": "Mauerwerk",
-    "insulatedInside": "{{walls}}: gedämmt, aber nicht auf dem Gebäudeumriss, daher als Innenwand gezählt und beim Verlust nach außen nicht berücksichtigt. Prüfen Sie, ob sich die Außenwände an den Ecken treffen."
+    "insulatedInside": "{{walls}}: gedämmt, aber nicht auf dem Gebäudeumriss, daher als Innenwand gezählt und beim Verlust nach außen nicht berücksichtigt. Prüfen Sie, ob sich die Außenwände an den Ecken treffen.",
+    "thermalBridgesNote": "Wärmebrücken addieren ΔU zum U jedes Hüllbauteils (Wände, Öffnungen, Boden und Decke), daher umfasst die Zeile die ganze Hüllfläche; bei Boden und Decke zählt sie mit deren reduzierter Temperaturdifferenz. 0,05 passt für sorgfältig geplante Details, 0,10 für übliche, 0,15 ohne Wärmebrückenplanung. In einem gut gedämmten Haus kann dieser Zuschlag so groß sein wie der Verlust der Wände selbst."
   },
   "masonry": {
     "porotherm30": "Porotherm 30 Profi",
