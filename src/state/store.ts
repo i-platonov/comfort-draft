@@ -47,6 +47,7 @@ import {
   ZoneConnectionCorner,
 } from '../types';
 import { convertExtractedFloorPlan, type RawExtractedFloorPlan } from '../geometry/floorPlanExtraction';
+import { DEFAULT_OPENING_WIDTH_MM, DEFAULT_SKYLIGHT_SIZE_MM } from '../geometry/openingPlacement';
 import { outwardSide } from '../geometry/wallInsulation';
 import { DEFAULT_CONSTRUCTION, applyConstructionPatch, hydrateConstruction } from './construction';
 import type { ConstructionPatch } from './construction';
@@ -711,7 +712,7 @@ interface StoreState {
   /** Finish the wall being drawn by hand at its second point and stay in the tool. */
   finishDrawWall: (pt: Point) => void;
   /** Add a door or window to the middle of an existing wall — the manual counterpart of an extracted opening. */
-  addOpening: (wallId: string, kind: OpeningKind) => void;
+  addOpening: (wallId: string, kind: OpeningKind, positionFraction?: number, swingSide?: 1 | -1) => void;
 
   /** The building's own parameters: wall height, plinth, floor and ceiling insulation, north. */
   construction: ConstructionSettings;
@@ -738,8 +739,9 @@ interface StoreState {
 
   /** Windows in the roof. */
   skylights: Skylight[];
-  addSkylight: () => void;
-  updateSkylight: (id: string, patch: Partial<Pick<Skylight, 'name' | 'widthMm' | 'heightMm'>>) => void;
+  /** Add a roof window, at `position` on the plan if given. */
+  addSkylight: (position?: Point) => void;
+  updateSkylight: (id: string, patch: Partial<Pick<Skylight, 'name' | 'widthMm' | 'heightMm' | 'position'>>) => void;
   deleteSkylights: (ids: string[]) => void;
   updateSkylightsUw: (ids: string[], uw: number | undefined) => void;
 }
@@ -1901,8 +1903,6 @@ export const DEFAULT_DRAWING_SHEET: DrawingSheetSettings = {
   color: false,
 };
 
-/** A roof window's size when it is added: a common 78 × 118 cm. */
-const DEFAULT_SKYLIGHT_SIZE_MM = { widthMm: 780, heightMm: 1180 } as const;
 const DEFAULT_SKYLIGHT_NAME = 'Roof window';
 
 /** A Uw that can be stored: a positive number up to 10 W/(m²·K). */
@@ -1917,7 +1917,18 @@ function hydrateSkylights(raw: unknown): Skylight[] {
     const value = entry as Partial<Record<keyof Skylight, unknown>>;
     const positive = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0;
     if (typeof value.id !== 'string' || !positive(value.widthMm) || !positive(value.heightMm)) return [];
-    return [{ id: value.id, name: typeof value.name === 'string' ? value.name : '', widthMm: value.widthMm, heightMm: value.heightMm, ...(isValidUw(value.uw) ? { uw: value.uw } : {}) }];
+    const position = value.position as Partial<Point> | undefined;
+    const placed = position && typeof position.x === 'number' && Number.isFinite(position.x) && typeof position.y === 'number' && Number.isFinite(position.y);
+    return [
+      {
+        id: value.id,
+        name: typeof value.name === 'string' ? value.name : '',
+        widthMm: value.widthMm,
+        heightMm: value.heightMm,
+        ...(isValidUw(value.uw) ? { uw: value.uw } : {}),
+        ...(placed ? { position: { x: position.x as number, y: position.y as number } } : {}),
+      },
+    ];
   });
 }
 
@@ -4748,13 +4759,24 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
     });
   },
 
-  addOpening: (wallId, kind) => {
+  addOpening: (wallId, kind, positionFraction = 0.5, swingSide) => {
     const { walls, openings } = get();
     if (!walls.some((wall) => wall.id === wallId)) return;
     const id = `opening-manual-${Date.now()}-${manualOpeningCounter++}`;
-    const widthMm = kind === 'door' ? 900 : 1200;
+    const widthMm = DEFAULT_OPENING_WIDTH_MM[kind];
     set({
-      openings: [...openings, { id, kind, wallId, positionFraction: 0.5, widthMm }],
+      openings: [
+        ...openings,
+        {
+          id,
+          kind,
+          wallId,
+          positionFraction: Number.isFinite(positionFraction) ? Math.max(0, Math.min(1, positionFraction)) : 0.5,
+          widthMm,
+          // A door opens toward the side it was placed from; a window has no swing.
+          ...(kind === 'door' && swingSide ? { swingSide } : {}),
+        },
+      ],
       selectedOpeningId: id,
       selectedWallIds: [],
     });
@@ -4819,15 +4841,18 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
     set({ openings: get().openings.map((opening) => (opening.id === id && opening.kind === 'door' ? { ...opening, exterior } : opening)) });
   },
 
-  addSkylight: () => {
+  addSkylight: (position) => {
     const { skylights } = get();
     const id = `skylight-${Date.now()}-${skylightCounter++}`;
-    set({ skylights: [...skylights, { id, name: `${DEFAULT_SKYLIGHT_NAME} ${skylights.length + 1}`, ...DEFAULT_SKYLIGHT_SIZE_MM }] });
+    set({
+      skylights: [...skylights, { id, name: `${DEFAULT_SKYLIGHT_NAME} ${skylights.length + 1}`, ...DEFAULT_SKYLIGHT_SIZE_MM, ...(position ? { position: { x: position.x, y: position.y } } : {}) }],
+    });
   },
 
   updateSkylight: (id, patch) => {
     if (patch.widthMm !== undefined && !(Number.isFinite(patch.widthMm) && patch.widthMm > 0)) return;
     if (patch.heightMm !== undefined && !(Number.isFinite(patch.heightMm) && patch.heightMm > 0)) return;
+    if (patch.position !== undefined && !(Number.isFinite(patch.position.x) && Number.isFinite(patch.position.y))) return;
     set({ skylights: get().skylights.map((skylight) => (skylight.id === id ? { ...skylight, ...patch } : skylight)) });
   },
 

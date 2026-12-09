@@ -48,7 +48,10 @@
     "addSwitch": "Add Switch",
     "addSocket": "Add Socket",
     "addMainUnit": "Add Distribution Board",
-    "drawWall": "Draw wall"
+    "drawWall": "Draw wall",
+    "placeDoor": "Place door",
+    "placeWindow": "Place window",
+    "placeSkylight": "Place roof window"
   },
   "toolHints": {
     "drawZone": "Click to add points. Double-click or Enter to close.",
@@ -175,7 +178,10 @@
       "doorHinge": "Hinge",
       "hingeLeft": "Left",
       "hingeRight": "Right",
-      "hingeNote": "Left and right are as seen from the side the door opens to."
+      "hingeNote": "Left and right are as seen from the side the door opens to.",
+      "placeDoor": "Place door",
+      "placeWindow": "Place window",
+      "placeOpeningHint": "Click a wall to place it where the pointer is; a door opens toward the side you click from. Esc stops."
     },
     "calibration": {
       "title": "Scale Calibration",
@@ -797,7 +803,7 @@
     "outside": "Outside",
     "roofWindows": "Roof windows",
     "name": "Name",
-    "addRoofWindow": "Add roof window",
+    "addRoofWindow": "Place roof window",
     "deleteRoofWindow": "Delete roof window",
     "width": "width",
     "height": "height",
@@ -806,6 +812,8 @@
     "withoutUw_one": "{{count}} without Uw",
     "withoutUw_other": "{{count}} without Uw",
     "applyToSelected_one": "Apply to {{count}} selected",
-    "applyToSelected_other": "Apply to {{count}} selected"
+    "applyToSelected_other": "Apply to {{count}} selected",
+    "donePlacing": "Done placing",
+    "placeHint": "Click the plan to place a roof window. Esc stops. Drag one to move it."
   }
 }

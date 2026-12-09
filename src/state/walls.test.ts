@@ -300,3 +300,57 @@ describe('ticked openings', () => {
     expect(reloaded.getState().checkedOpeningIds).toEqual([]);
   });
 });
+
+describe('placing openings and roof windows', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('puts an opening where it was placed along the wall, and a door opens toward the side it was placed from', () => {
+    const store = storeWithWalls();
+    const wallId = store.getState().walls[0].id;
+    store.getState().addOpening(wallId, 'door', 0.25, -1);
+    store.getState().addOpening(wallId, 'window', 0.75, -1);
+    const [door, window] = store.getState().openings;
+    expect(door).toMatchObject({ kind: 'door', positionFraction: 0.25, swingSide: -1, widthMm: 900 });
+    expect(window).toMatchObject({ kind: 'window', positionFraction: 0.75, widthMm: 1200 });
+    // A window has no swing, however it was placed.
+    expect(window.swingSide).toBeUndefined();
+  });
+
+  it('keeps the position in range, and defaults to the middle with no position', () => {
+    const store = storeWithWalls();
+    const wallId = store.getState().walls[0].id;
+    store.getState().addOpening(wallId, 'window');
+    store.getState().addOpening(wallId, 'window', 3);
+    store.getState().addOpening(wallId, 'window', -1);
+    store.getState().addOpening(wallId, 'window', Number.NaN);
+    expect(store.getState().openings.map((opening) => opening.positionFraction)).toEqual([0.5, 1, 0, 0.5]);
+  });
+
+  it('places a roof window at a point on the plan, saves its position and lets it be moved', async () => {
+    const store = createUfhStore();
+    store.getState().addSkylight({ x: 1200, y: 3400 });
+    const [placed] = store.getState().skylights;
+    expect(placed.position).toEqual({ x: 1200, y: 3400 });
+    store.getState().updateSkylight(placed.id, { position: { x: 2000, y: 100 } });
+    store.getState().updateSkylight(placed.id, { position: { x: Number.NaN, y: 0 } });
+    expect(store.getState().skylights[0].position).toEqual({ x: 2000, y: 100 });
+    const reloaded = createUfhStore();
+    await reloaded.persist.rehydrate();
+    expect(reloaded.getState().skylights[0].position).toEqual({ x: 2000, y: 100 });
+  });
+
+  it('still adds a roof window with no position, as before', () => {
+    const store = createUfhStore();
+    store.getState().addSkylight();
+    expect(store.getState().skylights[0].position).toBeUndefined();
+  });
+
+  it('stays in the placing tool after each placement, until Esc', () => {
+    const store = storeWithWalls();
+    store.getState().setToolMode('placeDoor');
+    store.getState().addOpening(store.getState().walls[0].id, 'door', 0.5, 1);
+    expect(store.getState().toolMode).toBe('placeDoor');
+    store.getState().cancelDrawing();
+    expect(store.getState().toolMode).toBe('select');
+  });
+});

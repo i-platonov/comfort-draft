@@ -34,7 +34,8 @@ export default function OpeningsTab() {
   const selectOpening = useStore((state) => state.selectOpening);
   const updateOpeningsUw = useStore((state) => state.updateOpeningsUw);
   const updateOpeningExterior = useStore((state) => state.updateOpeningExterior);
-  const addSkylight = useStore((state) => state.addSkylight);
+  const toolMode = useStore((state) => state.toolMode);
+  const setToolMode = useStore((state) => state.setToolMode);
   const updateSkylight = useStore((state) => state.updateSkylight);
   const deleteSkylights = useStore((state) => state.deleteSkylights);
   const updateSkylightsUw = useStore((state) => state.updateSkylightsUw);
@@ -215,9 +216,17 @@ export default function OpeningsTab() {
 
       {renderSection('skylights', t('openingsTab.roofWindows'), roof, updateSkylightsUw)}
       <section className="panel-section">
-        <button className="btn" onClick={addSkylight}>
-          <Plus /> {t('openingsTab.addRoofWindow')}
+        <button
+          className={`btn ${toolMode === 'placeSkylight' ? 'active' : ''}`}
+          onClick={() => setToolMode(toolMode === 'placeSkylight' ? 'select' : 'placeSkylight')}
+        >
+          <Plus /> {toolMode === 'placeSkylight' ? t('openingsTab.donePlacing') : t('openingsTab.addRoofWindow')}
         </button>
+        {toolMode === 'placeSkylight' && (
+          <p className="info" style={{ fontSize: '0.75rem' }}>
+            {t('openingsTab.placeHint')}
+          </p>
+        )}
         {skylights.map((skylight) => (
           <div className="setting-row" key={skylight.id}>
             <input

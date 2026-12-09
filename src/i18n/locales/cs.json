@@ -48,7 +48,10 @@
     "addSwitch": "Přidat vypínač",
     "addSocket": "Přidat zásuvku",
     "addMainUnit": "Přidat rozváděč",
-    "drawWall": "Kreslit zeď"
+    "drawWall": "Kreslit zeď",
+    "placeDoor": "Umístit dveře",
+    "placeWindow": "Umístit okno",
+    "placeSkylight": "Umístit střešní okno"
   },
   "toolHints": {
     "drawZone": "Klikáním přidávejte body. Dvojklikem nebo klávesou Enter zónu uzavřete.",
@@ -184,7 +187,10 @@
       "doorHinge": "Závěsy",
       "hingeLeft": "Vlevo",
       "hingeRight": "Vpravo",
-      "hingeNote": "Vlevo a vpravo jsou z pohledu ze strany, na kterou se dveře otevírají."
+      "hingeNote": "Vlevo a vpravo jsou z pohledu ze strany, na kterou se dveře otevírají.",
+      "placeDoor": "Umístit dveře",
+      "placeWindow": "Umístit okno",
+      "placeOpeningHint": "Kliknutím na zeď umístíte otvor na místo kurzoru; dveře se otevírají na stranu, ze které kliknete. Esc ukončí."
     },
     "calibration": {
       "title": "Kalibrace měřítka",
@@ -823,7 +829,7 @@
     "outside": "Venkovní",
     "roofWindows": "Střešní okna",
     "name": "Název",
-    "addRoofWindow": "Přidat střešní okno",
+    "addRoofWindow": "Umístit střešní okno",
     "deleteRoofWindow": "Smazat střešní okno",
     "width": "šířka",
     "height": "výška",
@@ -835,6 +841,8 @@
     "withoutUw_other": "{{count}} bez Uw",
     "applyToSelected_one": "Použít na {{count}} vybrané",
     "applyToSelected_few": "Použít na {{count}} vybrané",
-    "applyToSelected_other": "Použít na {{count}} vybraných"
+    "applyToSelected_other": "Použít na {{count}} vybraných",
+    "donePlacing": "Hotovo",
+    "placeHint": "Kliknutím do plánu umístíte střešní okno. Esc ukončí. Přetažením ho přesunete."
   }
 }

@@ -21,6 +21,8 @@ interface Props {
   selectedOpeningId: string | null;
   /** Openings to outline, whatever else is selected: those ticked in the Openings tab. */
   highlightedOpeningIds: string[];
+  /** Where an opening being placed would go: drawn as a preview, not yet part of the design. */
+  previewOpening: Opening | null;
   /** Whether walls can be selected and edited: only in the construction workspace, elsewhere they are background. */
   interactive: boolean;
   /** Screen pixels per millimetre — handles are sized in screen terms, not drawing ones. */
@@ -160,7 +162,7 @@ function symbolPoints(part: OpeningSymbolPart): number[] {
  * window lines in the openings. Clicking and dragging work on invisible hit shapes laid
  * over that drawing.
  */
-function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highlightedOpeningIds, interactive, pxPerMm }: Props) {
+function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highlightedOpeningIds, previewOpening, interactive, pxPerMm }: Props) {
   const selectWall = useStore((state) => state.selectWall);
   const selectOpening = useStore((state) => state.selectOpening);
   const updateWallEndpoint = useStore((state) => state.updateWallEndpoint);
@@ -191,6 +193,10 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highli
       return wall ? [{ id: opening.id, cutout: openingCutout(wall, opening), symbol: openingSymbolParts([wall], [opening]) }] : [];
     });
   }, [shownWalls, highlighted]);
+  const previewShape = useMemo(() => {
+    const wall = previewOpening ? shownWalls.find((candidate) => candidate.id === previewOpening.wallId) : undefined;
+    return previewOpening && wall ? { cutout: openingCutout(wall, previewOpening), symbol: openingSymbolParts([wall], [previewOpening]) } : null;
+  }, [shownWalls, previewOpening]);
   const hatch = useMemo(() => hatchTile('masonry'), []);
   const strips = useMemo(() => insulationStrips(shownWalls, openings), [shownWalls, openings]);
   const hatchScale = 1 / (HATCH_TILE_SCALE * pxPerMm);
@@ -244,6 +250,22 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highli
           strokeScaleEnabled={false}
         />
       ))}
+      {previewShape && (
+        <Group listening={false}>
+          <Line
+            points={previewShape.cutout.flatMap((point) => [point.x, point.y])}
+            closed
+            fill="rgba(59, 130, 246, 0.25)"
+            stroke={palette.blue500}
+            strokeWidth={OUTLINE_LINE_PX + 1}
+            strokeScaleEnabled={false}
+            dash={[6, 3]}
+          />
+          {previewShape.symbol.map((part, index) => (
+            <Line key={index} points={symbolPoints(part)} stroke={palette.blue500} strokeWidth={OUTLINE_LINE_PX} strokeScaleEnabled={false} />
+          ))}
+        </Group>
+      )}
       {highlightedShapes.map((shape) => (
         <Group key={`highlight-${shape.id}`} listening={false}>
           <Line

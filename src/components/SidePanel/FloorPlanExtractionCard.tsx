@@ -110,7 +110,6 @@ export default function FloorPlanExtractionCard({ background }: Props) {
   const updateOpeningKind = useStore((state) => state.updateOpeningKind);
   const updateOpeningDimensions = useStore((state) => state.updateOpeningDimensions);
   const updateOpeningSwing = useStore((state) => state.updateOpeningSwing);
-  const addOpening = useStore((state) => state.addOpening);
   const toolMode = useStore((state) => state.toolMode);
   const setToolMode = useStore((state) => state.setToolMode);
 
@@ -419,15 +418,24 @@ export default function FloorPlanExtractionCard({ background }: Props) {
               </button>
             </div>
           )}
-          {selectedWall && (
-            <div className="setting-row">
-              <button className="btn btn-secondary" onClick={() => addOpening(selectedWall.id, 'door')}>
-                <DoorOpen /> {t('sidePanel.floorPlanExtraction.addDoor')}
-              </button>
-              <button className="btn btn-secondary" onClick={() => addOpening(selectedWall.id, 'window')}>
-                <RectangleHorizontal /> {t('sidePanel.floorPlanExtraction.addWindow')}
-              </button>
-            </div>
+          <div className="setting-row">
+            <button
+              className={`btn btn-secondary ${toolMode === 'placeDoor' ? 'active' : ''}`}
+              onClick={() => setToolMode(toolMode === 'placeDoor' ? 'select' : 'placeDoor')}
+            >
+              <DoorOpen /> {t('sidePanel.floorPlanExtraction.placeDoor')}
+            </button>
+            <button
+              className={`btn btn-secondary ${toolMode === 'placeWindow' ? 'active' : ''}`}
+              onClick={() => setToolMode(toolMode === 'placeWindow' ? 'select' : 'placeWindow')}
+            >
+              <RectangleHorizontal /> {t('sidePanel.floorPlanExtraction.placeWindow')}
+            </button>
+          </div>
+          {(toolMode === 'placeDoor' || toolMode === 'placeWindow') && (
+            <p className="info" style={{ fontSize: '0.75rem' }}>
+              {t('sidePanel.floorPlanExtraction.placeOpeningHint')}
+            </p>
           )}
         </>
       )}

@@ -230,6 +230,12 @@ export type ToolMode =
   | 'editTileZoneBoundary'
   /** Click two points to draw a wall segment — stays active so several can be drawn in a row. */
   | 'drawWall'
+  /** Click a wall to put a door in it at the pointer — stays active so several can be placed in a row. */
+  | 'placeDoor'
+  /** Click a wall to put a window in it at the pointer — stays active. */
+  | 'placeWindow'
+  /** Click the plan to put a roof window there — stays active. */
+  | 'placeSkylight'
   /** Draw a drywall ceiling zone's boundary point by point — the ceiling counterpart of `drawZone`. */
   | 'drawCeilingZone'
   /** Draw a drywall ceiling zone's boundary as a rectangle — the ceiling counterpart of `drawRect`. */
@@ -356,6 +362,8 @@ export interface Skylight {
   heightMm: number;
   /** Thermal transmittance, Uw in W/(m²·K). */
   uw?: number;
+  /** Where its centre is on the plan, mm; unset for one added before roof windows could be placed. */
+  position?: Point;
 }
 
 /** Floor insulation is EPS or graphite EPS. */

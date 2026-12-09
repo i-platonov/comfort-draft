@@ -1,6 +1,7 @@
 import {
     BrickWall,
     Box,
+    DoorOpen,
     Droplet,
     Flame,
     Lightbulb,
@@ -10,6 +11,7 @@ import {
     RectangleHorizontal,
     Repeat,
     Snowflake,
+    Sun,
     ToggleLeft,
     Waves,
     Wind,
@@ -63,6 +65,9 @@ const TILE_TOOL_OPTIONS: ToolOption[] = [
 const CONSTRUCTION_TOOL_OPTIONS: ToolOption[] = [
   { mode: 'select', labelKey: 'toolbar.select', Icon: MousePointer2 },
   { mode: 'drawWall', labelKey: 'toolbar.drawWall', Icon: BrickWall },
+  { mode: 'placeDoor', labelKey: 'toolbar.placeDoor', Icon: DoorOpen },
+  { mode: 'placeWindow', labelKey: 'toolbar.placeWindow', Icon: RectangleHorizontal },
+  { mode: 'placeSkylight', labelKey: 'toolbar.placeSkylight', Icon: Sun },
 ];
 
 const CEILING_TOOL_OPTIONS: ToolOption[] = [

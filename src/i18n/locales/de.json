@@ -48,7 +48,10 @@
     "addSwitch": "Schalter hinzufügen",
     "addSocket": "Steckdose hinzufügen",
     "addMainUnit": "Verteilungstafel hinzufügen",
-    "drawWall": "Wand zeichnen"
+    "drawWall": "Wand zeichnen",
+    "placeDoor": "Tür platzieren",
+    "placeWindow": "Fenster platzieren",
+    "placeSkylight": "Dachfenster platzieren"
   },
   "toolHints": {
     "drawZone": "Klicken, um Punkte hinzuzufügen. Doppelklick oder Enter zum Schließen.",
@@ -175,7 +178,10 @@
       "doorHinge": "Band",
       "hingeLeft": "Links",
       "hingeRight": "Rechts",
-      "hingeNote": "Links und rechts, von der Seite gesehen, zu der die Tür aufgeht."
+      "hingeNote": "Links und rechts, von der Seite gesehen, zu der die Tür aufgeht.",
+      "placeDoor": "Tür platzieren",
+      "placeWindow": "Fenster platzieren",
+      "placeOpeningHint": "Klicken Sie auf eine Wand, um sie an der Zeigerposition zu platzieren; eine Tür öffnet zu der Seite, von der Sie klicken. Esc beendet."
     },
     "calibration": {
       "title": "Maßstab kalibrieren",
@@ -797,7 +803,7 @@
     "outside": "Außen",
     "roofWindows": "Dachfenster",
     "name": "Name",
-    "addRoofWindow": "Dachfenster hinzufügen",
+    "addRoofWindow": "Dachfenster platzieren",
     "deleteRoofWindow": "Dachfenster löschen",
     "width": "Breite",
     "height": "Höhe",
@@ -806,6 +812,8 @@
     "withoutUw_one": "{{count}} ohne Uw",
     "withoutUw_other": "{{count}} ohne Uw",
     "applyToSelected_one": "Auf {{count}} Ausgewählte anwenden",
-    "applyToSelected_other": "Auf {{count}} Ausgewählte anwenden"
+    "applyToSelected_other": "Auf {{count}} Ausgewählte anwenden",
+    "donePlacing": "Fertig",
+    "placeHint": "Klicken Sie in den Plan, um ein Dachfenster zu platzieren. Esc beendet. Ziehen verschiebt es."
   }
 }
