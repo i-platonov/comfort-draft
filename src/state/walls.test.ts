@@ -80,3 +80,68 @@ describe('drawing walls', () => {
     expect(store.getState().toolMode).toBe('select');
   });
 });
+
+describe('wall insulation', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('adds layers outermost-last to every wall asked for, on the outer face', () => {
+    const store = storeWithWalls();
+    const [a, b, c] = store.getState().walls.map((wall) => wall.id);
+    store.getState().addWallInsulationLayer([a, c], 'eps', 100);
+    store.getState().addWallInsulationLayer([a], 'stoneWool', 50);
+    const [wa, wb, wc] = store.getState().walls;
+    expect(wa.insulation?.layers.map((layer) => [layer.material, layer.thicknessMm])).toEqual([['eps', 100], ['stoneWool', 50]]);
+    expect(wb.insulation).toBeUndefined();
+    expect(wc.insulation?.layers).toHaveLength(1);
+    expect(b).toBe(wb.id);
+    // The first wall runs along the top of the room, so its outer face is the one toward -y.
+    expect(wa.insulation?.side).toBe(-1);
+  });
+
+  it('ignores a layer with no usable thickness', () => {
+    const store = storeWithWalls();
+    const id = store.getState().walls[0].id;
+    store.getState().addWallInsulationLayer([id], 'eps', 0);
+    store.getState().addWallInsulationLayer([id], 'eps', Number.NaN);
+    expect(store.getState().walls[0].insulation).toBeUndefined();
+  });
+
+  it('edits, reorders and removes a layer, dropping the insulation with its last layer', () => {
+    const store = storeWithWalls();
+    const id = store.getState().walls[0].id;
+    store.getState().addWallInsulationLayer([id], 'eps', 100);
+    store.getState().addWallInsulationLayer([id], 'glassWool', 40);
+    const [first, second] = store.getState().walls[0].insulation!.layers;
+    store.getState().updateWallInsulationLayer(id, first.id, { material: 'greyEps', thicknessMm: 120 });
+    store.getState().updateWallInsulationLayer(id, second.id, { thicknessMm: -1 });
+    expect(store.getState().walls[0].insulation!.layers.map((l) => [l.material, l.thicknessMm])).toEqual([['greyEps', 120], ['glassWool', 40]]);
+    store.getState().moveWallInsulationLayer(id, second.id, -1);
+    expect(store.getState().walls[0].insulation!.layers.map((l) => l.id)).toEqual([second.id, first.id]);
+    store.getState().moveWallInsulationLayer(id, second.id, -1);
+    expect(store.getState().walls[0].insulation!.layers.map((l) => l.id)).toEqual([second.id, first.id]);
+    store.getState().removeWallInsulationLayer(id, second.id);
+    store.getState().removeWallInsulationLayer(id, first.id);
+    expect(store.getState().walls[0].insulation).toBeUndefined();
+  });
+
+  it('flips the side and clears insulation on all the walls asked for', () => {
+    const store = storeWithWalls();
+    const ids = store.getState().walls.map((wall) => wall.id);
+    store.getState().addWallInsulationLayer(ids, 'eps', 100);
+    const before = store.getState().walls.map((wall) => wall.insulation!.side);
+    store.getState().flipWallInsulationSide([ids[0], ids[1]]);
+    const after = store.getState().walls.map((wall) => wall.insulation!.side);
+    expect(after).toEqual([-before[0], -before[1], before[2]]);
+    store.getState().clearWallInsulation([ids[0], ids[2]]);
+    expect(store.getState().walls.map((wall) => wall.insulation !== undefined)).toEqual([false, true, false]);
+  });
+
+  it('is saved with the project and restored on reload', async () => {
+    const store = storeWithWalls();
+    const id = store.getState().walls[0].id;
+    store.getState().addWallInsulationLayer([id], 'stoneWool', 80);
+    const reloaded = createUfhStore();
+    await reloaded.persist.rehydrate();
+    expect(reloaded.getState().walls[0].insulation?.layers[0]).toMatchObject({ material: 'stoneWool', thicknessMm: 80 });
+  });
+});

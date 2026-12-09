@@ -8,7 +8,7 @@ import type { Box } from './types';
  * and multiplied out to user units; `patternUnits="userSpaceOnUse"` keeps neighbouring
  * walls' hatching continuous across their shared edge.
  */
-export const MATERIALS = ['masonry', 'mineralWool', 'eps', 'xps', 'concrete', 'timber'] as const;
+export const MATERIALS = ['masonry', 'mineralWool', 'stoneWool', 'eps', 'greyEps', 'xps', 'concrete', 'timber'] as const;
 export type Material = (typeof MATERIALS)[number];
 
 export function hatchId(material: Material): string {
@@ -59,6 +59,18 @@ const PATTERNS: Record<Material, PatternSpec> = {
     w: 1.6,
     h: 1.6,
     draw: (u, m) => dot(m, u(0.4), u(0.4), u(0.14)) + dot(m, u(1.2), u(1.2), u(0.14)),
+  },
+  // Graphite EPS: the same beads, larger and closer, so it reads darker than white EPS even in black and white.
+  greyEps: {
+    w: 1.2,
+    h: 1.2,
+    draw: (u, m) => dot(m, u(0.3), u(0.3), u(0.2)) + dot(m, u(0.9), u(0.9), u(0.2)),
+  },
+  // Stone wool: a fine diagonal grid.
+  stoneWool: {
+    w: 1.8,
+    h: 1.8,
+    draw: (u, m) => strokes(m, `M0 0L${num(u(1.8))} ${num(u(1.8))}M0 ${num(u(1.8))}L${num(u(1.8))} 0`),
   },
   // Dash-dot rows, every other row shifted half a period.
   xps: {

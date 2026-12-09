@@ -141,7 +141,20 @@
       "multiSelectHint": "Click a wall to select it; Shift-click (or Ctrl/Cmd-click) adds more walls to the selection.",
       "mixed": "mixed",
       "wallsSelected_one": "{{count}} wall selected",
-      "wallsSelected_other": "{{count}} walls selected"
+      "wallsSelected_other": "{{count}} walls selected",
+      "insulation": {
+        "title": "Insulation",
+        "material": "Material",
+        "thickness": "Layer thickness",
+        "addLayer": "Add layer",
+        "addLayerToAll": "Add layer to {{count}} walls",
+        "moveIn": "Move toward the wall",
+        "moveOut": "Move away from the wall",
+        "removeLayer": "Remove layer",
+        "layerOrder": "The first layer is against the wall; each next one goes on top of it.",
+        "flipSide": "Other side",
+        "clear": "Remove insulation"
+      }
     },
     "calibration": {
       "title": "Scale Calibration",
@@ -675,5 +688,11 @@
     "viewIsometric": "Isometric",
     "viewPerspective": "Perspective",
     "cutaway": "Cutaway (lower the near walls in steps)"
+  },
+  "insulationMaterial": {
+    "eps": "EPS",
+    "greyEps": "Grey EPS (graphite)",
+    "stoneWool": "Stone wool",
+    "glassWool": "Glass wool"
   }
 }

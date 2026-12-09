@@ -64,6 +64,8 @@ export interface DrawingTheme {
 const MATERIAL_COLORS: Record<Material, string> = {
   masonry: '#e8c4a0',
   mineralWool: '#fbe7a1',
+  stoneWool: '#e2cf9f',
+  greyEps: '#c3c8ce',
   eps: palette.slate100,
   xps: '#c7e3f4',
   concrete: palette.slate300,

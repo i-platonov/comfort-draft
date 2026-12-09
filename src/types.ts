@@ -289,11 +289,33 @@ export interface DxfTransform {
  * A structural wall, extracted (by the vision-LLM floor-plan importer) or drawn by hand.
  * A straight segment between two points, in drawing millimetres, like everything else.
  */
+/** Insulation boards a wall can be clad with. */
+export const INSULATION_MATERIALS = ['eps', 'greyEps', 'stoneWool', 'glassWool'] as const;
+export type InsulationMaterial = (typeof INSULATION_MATERIALS)[number];
+
+/** One board layer of a wall's insulation; the layer nearest the wall comes first. */
+export interface InsulationLayer {
+  id: string;
+  material: InsulationMaterial;
+  thicknessMm: number;
+}
+
+/** Insulation on one face of a wall, layered outward from the masonry. */
+export interface WallInsulation {
+  /**
+   * Which face: +1 is the side the wall's normal (a→b rotated a quarter turn, as in
+   * `wallAxes`) points to, -1 the other. New insulation goes on the outer face of the building.
+   */
+  side: 1 | -1;
+  layers: InsulationLayer[];
+}
+
 export interface Wall {
   id: string;
   a: Point;
   b: Point;
   thicknessMm: number;
+  insulation?: WallInsulation;
 }
 
 /** Which kind of opening is cut into a wall. */

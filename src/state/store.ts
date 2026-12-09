@@ -9,6 +9,8 @@ import {
   CwProfileSize,
   DesignMode,
   DrawingSheetSettings,
+  InsulationLayer,
+  InsulationMaterial,
   DuctRoutingState,
   ElectricalCircuit,
   ElectricalDevice,
@@ -43,6 +45,7 @@ import {
   ZoneConnectionCorner,
 } from '../types';
 import { convertExtractedFloorPlan, type RawExtractedFloorPlan } from '../geometry/floorPlanExtraction';
+import { outwardSide } from '../geometry/wallInsulation';
 import { generateSerpentine, getSpiralStubs } from '../geometry/spiral';
 import { distanceMm, pathLengthMm } from '../geometry/length';
 import { polygonArea } from '../geometry/offset';
@@ -685,6 +688,18 @@ interface StoreState {
   updateWallsThickness: (ids: string[], thicknessMm: number) => void;
   /** Stop the chain of walls being drawn but stay in the tool, ready to start another. */
   endDrawWall: () => void;
+  /**
+   * Add one more insulation layer, outermost, to each of the walls. A wall with none yet gets
+   * it on its outer face; one already insulated keeps its face.
+   */
+  addWallInsulationLayer: (wallIds: string[], material: InsulationMaterial, thicknessMm: number) => void;
+  updateWallInsulationLayer: (wallId: string, layerId: string, patch: Partial<Pick<InsulationLayer, 'material' | 'thicknessMm'>>) => void;
+  /** Move a layer one place toward the masonry (`-1`) or away from it (`1`). */
+  moveWallInsulationLayer: (wallId: string, layerId: string, direction: -1 | 1) => void;
+  removeWallInsulationLayer: (wallId: string, layerId: string) => void;
+  /** Put the insulation of each wall on its other face. */
+  flipWallInsulationSide: (wallIds: string[]) => void;
+  clearWallInsulation: (wallIds: string[]) => void;
   /** Start drawing a wall by hand: record its first point. */
   startDrawWall: (pt: Point) => void;
   /** Finish the wall being drawn by hand at its second point and stay in the tool. */
@@ -813,6 +828,8 @@ let electricalCircuitCounter = 1;
 let tileZoneCounter = 1;
 let ceilingZoneCounter = 1;
 let manualWallCounter = 1;
+let insulationLayerCounter = 1;
+
 let manualOpeningCounter = 1;
 /** Minimum wall length, mm — below this a hand-drawn click-pair is treated as a misclick, not a wall. */
 const MIN_WALL_LENGTH_MM = 50;
@@ -4567,6 +4584,79 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   },
 
   endDrawWall: () => set({ drawWallStart: null }),
+
+  addWallInsulationLayer: (wallIds, material, thicknessMm) => {
+    if (!Number.isFinite(thicknessMm) || thicknessMm <= 0) return;
+    const { walls } = get();
+    const chosen = new Set(wallIds);
+    set({
+      walls: walls.map((wall) => {
+        if (!chosen.has(wall.id)) return wall;
+        const layer: InsulationLayer = { id: `ins-${Date.now()}-${insulationLayerCounter++}`, material, thicknessMm };
+        const side = wall.insulation?.side ?? outwardSide(wall, walls);
+        return { ...wall, insulation: { side, layers: [...(wall.insulation?.layers ?? []), layer] } };
+      }),
+    });
+  },
+
+  updateWallInsulationLayer: (wallId, layerId, patch) => {
+    if (patch.thicknessMm !== undefined && (!Number.isFinite(patch.thicknessMm) || patch.thicknessMm <= 0)) return;
+    const { walls } = get();
+    set({
+      walls: walls.map((wall) =>
+        wall.id === wallId && wall.insulation
+          ? { ...wall, insulation: { ...wall.insulation, layers: wall.insulation.layers.map((layer) => (layer.id === layerId ? { ...layer, ...patch } : layer)) } }
+          : wall,
+      ),
+    });
+  },
+
+  moveWallInsulationLayer: (wallId, layerId, direction) => {
+    const { walls } = get();
+    set({
+      walls: walls.map((wall) => {
+        if (wall.id !== wallId || !wall.insulation) return wall;
+        const layers = [...wall.insulation.layers];
+        const from = layers.findIndex((layer) => layer.id === layerId);
+        const to = from + direction;
+        if (from < 0 || to < 0 || to >= layers.length) return wall;
+        [layers[from], layers[to]] = [layers[to], layers[from]];
+        return { ...wall, insulation: { ...wall.insulation, layers } };
+      }),
+    });
+  },
+
+  removeWallInsulationLayer: (wallId, layerId) => {
+    const { walls } = get();
+    set({
+      walls: walls.map((wall) => {
+        if (wall.id !== wallId || !wall.insulation) return wall;
+        const layers = wall.insulation.layers.filter((layer) => layer.id !== layerId);
+        return { ...wall, insulation: layers.length > 0 ? { ...wall.insulation, layers } : undefined };
+      }),
+    });
+  },
+
+  flipWallInsulationSide: (wallIds) => {
+    const { walls } = get();
+    const chosen = new Set(wallIds);
+    set({
+      walls: walls.map((wall) =>
+        chosen.has(wall.id) && wall.insulation ? { ...wall, insulation: { ...wall.insulation, side: wall.insulation.side === 1 ? -1 : 1 } } : wall,
+      ),
+    });
+  },
+
+  clearWallInsulation: (wallIds) => {
+    const { walls } = get();
+    const chosen = new Set(wallIds);
+    set({
+      walls: walls.map((wall) => {
+        if (!chosen.has(wall.id)) return wall;
+        return { ...wall, insulation: undefined };
+      }),
+    });
+  },
 
   startDrawWall: (pt) => set({ drawWallStart: pt }),
 

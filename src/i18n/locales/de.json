@@ -141,7 +141,20 @@
       "multiSelectHint": "Klick wählt eine Wand; Shift-Klick (oder Strg/Cmd-Klick) fügt weitere Wände zur Auswahl hinzu.",
       "mixed": "verschieden",
       "wallsSelected_one": "{{count}} Wand ausgewählt",
-      "wallsSelected_other": "{{count}} Wände ausgewählt"
+      "wallsSelected_other": "{{count}} Wände ausgewählt",
+      "insulation": {
+        "title": "Dämmung",
+        "material": "Material",
+        "thickness": "Schichtdicke",
+        "addLayer": "Schicht hinzufügen",
+        "addLayerToAll": "Schicht zu {{count}} Wänden hinzufügen",
+        "moveIn": "Zur Wand verschieben",
+        "moveOut": "Von der Wand weg verschieben",
+        "removeLayer": "Schicht entfernen",
+        "layerOrder": "Die erste Schicht liegt an der Wand, jede weitere darauf.",
+        "flipSide": "Andere Seite",
+        "clear": "Dämmung entfernen"
+      }
     },
     "calibration": {
       "title": "Maßstab kalibrieren",
@@ -675,5 +688,11 @@
     "viewIsometric": "Isometrisch",
     "viewPerspective": "Perspektivisch",
     "cutaway": "Aufschnitt (vordere Wände stufenweise absenken)"
+  },
+  "insulationMaterial": {
+    "eps": "EPS",
+    "greyEps": "Graues EPS (Graphit)",
+    "stoneWool": "Steinwolle",
+    "glassWool": "Glaswolle"
   }
 }

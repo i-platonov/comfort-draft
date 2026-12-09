@@ -1,7 +1,17 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DoorOpen, Loader2, PencilRuler, RectangleHorizontal, ScanLine, Trash2 } from 'lucide-react';
-import { Background } from '../../types';
+import {
+  ArrowDown,
+  ArrowUp,
+  DoorOpen,
+  FlipHorizontal2,
+  Loader2,
+  PencilRuler,
+  RectangleHorizontal,
+  ScanLine,
+  Trash2,
+} from 'lucide-react';
+import { Background, INSULATION_MATERIALS, InsulationMaterial } from '../../types';
 import { useStore } from '../../state/store';
 import {
   extractFloorPlan,
@@ -65,6 +75,15 @@ export default function FloorPlanExtractionCard({ background }: Props) {
   const deleteWalls = useStore((state) => state.deleteWalls);
   const deleteOpening = useStore((state) => state.deleteOpening);
   const updateWallsThickness = useStore((state) => state.updateWallsThickness);
+  const addWallInsulationLayer = useStore((state) => state.addWallInsulationLayer);
+  const updateWallInsulationLayer = useStore((state) => state.updateWallInsulationLayer);
+  const moveWallInsulationLayer = useStore((state) => state.moveWallInsulationLayer);
+  const removeWallInsulationLayer = useStore((state) => state.removeWallInsulationLayer);
+  const flipWallInsulationSide = useStore((state) => state.flipWallInsulationSide);
+  const clearWallInsulation = useStore((state) => state.clearWallInsulation);
+  // What the "add layer" row will add — kept between clicks so a stack of identical layers is quick.
+  const [newLayerMaterial, setNewLayerMaterial] = useState<InsulationMaterial>('eps');
+  const [newLayerThicknessMm, setNewLayerThicknessMm] = useState(100);
   const updateOpeningWidth = useStore((state) => state.updateOpeningWidth);
   const updateOpeningKind = useStore((state) => state.updateOpeningKind);
   const addOpening = useStore((state) => state.addOpening);
@@ -116,7 +135,9 @@ export default function FloorPlanExtractionCard({ background }: Props) {
 
   return (
     <section className="panel-section">
-      <h2><ScanLine /> {t('sidePanel.floorPlanExtraction.title')}</h2>
+      <h2>
+        <ScanLine /> {t('sidePanel.floorPlanExtraction.title')}
+      </h2>
       <p className="info" style={{ fontSize: '0.75rem' }}>
         {t('sidePanel.floorPlanExtraction.description')}
       </p>
@@ -145,15 +166,11 @@ export default function FloorPlanExtractionCard({ background }: Props) {
         />
       </div>
 
-      {background?.kind !== 'image' && (
-        <p className="info">{t('sidePanel.floorPlanExtraction.needsImage')}</p>
-      )}
+      {background?.kind !== 'image' && <p className="info">{t('sidePanel.floorPlanExtraction.needsImage')}</p>}
 
       <button className="btn" disabled={!canExtract || isExtracting} onClick={handleExtract}>
         {isExtracting ? <Loader2 className="spin" /> : <DoorOpen />}
-        {isExtracting
-          ? t('sidePanel.floorPlanExtraction.extracting')
-          : t('sidePanel.floorPlanExtraction.extract')}
+        {isExtracting ? t('sidePanel.floorPlanExtraction.extracting') : t('sidePanel.floorPlanExtraction.extract')}
       </button>
 
       {error && <p className="error">{error}</p>}
@@ -161,7 +178,10 @@ export default function FloorPlanExtractionCard({ background }: Props) {
       {(walls.length > 0 || openings.length > 0) && (
         <>
           <p className="info">
-            {t('sidePanel.floorPlanExtraction.summary', { walls: walls.length, openings: openings.length })}
+            {t('sidePanel.floorPlanExtraction.summary', {
+              walls: walls.length,
+              openings: openings.length,
+            })}
           </p>
           <button className="btn btn-secondary" onClick={clearFloorPlanGeometry}>
             <Trash2 /> {t('sidePanel.floorPlanExtraction.clear')}
@@ -169,7 +189,9 @@ export default function FloorPlanExtractionCard({ background }: Props) {
         </>
       )}
 
-      <h2 style={{ marginTop: '14px' }}><PencilRuler /> {t('sidePanel.floorPlanExtraction.manualTitle')}</h2>
+      <h2 style={{ marginTop: '14px' }}>
+        <PencilRuler /> {t('sidePanel.floorPlanExtraction.manualTitle')}
+      </h2>
       <button
         className={`btn ${toolMode === 'drawWall' ? 'active' : ''}`}
         onClick={() => setToolMode(toolMode === 'drawWall' ? 'select' : 'drawWall')}
@@ -201,7 +223,11 @@ export default function FloorPlanExtractionCard({ background }: Props) {
       {selectedWalls.length > 0 && (
         <>
           {selectedWalls.length > 1 && (
-            <p className="info">{t('sidePanel.floorPlanExtraction.wallsSelected', { count: selectedWalls.length })}</p>
+            <p className="info">
+              {t('sidePanel.floorPlanExtraction.wallsSelected', {
+                count: selectedWalls.length,
+              })}
+            </p>
           )}
           <div className="setting-row">
             <label>{t('sidePanel.floorPlanExtraction.wallThickness')}</label>
@@ -209,7 +235,11 @@ export default function FloorPlanExtractionCard({ background }: Props) {
               type="number"
               min={20}
               step={10}
-              value={new Set(selectedWalls.map((wall) => Math.round(wall.thicknessMm))).size === 1 ? Math.round(selectedWalls[0].thicknessMm) : ''}
+              value={
+                new Set(selectedWalls.map((wall) => Math.round(wall.thicknessMm))).size === 1
+                  ? Math.round(selectedWalls[0].thicknessMm)
+                  : ''
+              }
               placeholder={t('sidePanel.floorPlanExtraction.mixed')}
               onChange={(event) => updateWallsThickness(selectedWallIds, Number(event.target.value))}
             />
@@ -218,6 +248,117 @@ export default function FloorPlanExtractionCard({ background }: Props) {
               <Trash2 />
             </button>
           </div>
+          <h2 style={{ marginTop: '14px' }}>{t('sidePanel.floorPlanExtraction.insulation.title')}</h2>
+          {selectedWall?.insulation?.layers.map((layer, index, layers) => (
+            <div key={layer.id} style={{ marginBottom: '8px' }}>
+              <div className="setting-row">
+                <select
+                  value={layer.material}
+                  aria-label={t('sidePanel.floorPlanExtraction.insulation.material')}
+                  onChange={(event) =>
+                    updateWallInsulationLayer(selectedWall.id, layer.id, {
+                      material: event.target.value as InsulationMaterial,
+                    })
+                  }
+                >
+                  {INSULATION_MATERIALS.map((material) => (
+                    <option key={material} value={material}>
+                      {t(`insulationMaterial.${material}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="setting-row">
+                <input
+                  type="number"
+                  min={5}
+                  step={10}
+                  value={layer.thicknessMm}
+                  aria-label={t('sidePanel.floorPlanExtraction.insulation.thickness')}
+                  onChange={(event) =>
+                    updateWallInsulationLayer(selectedWall.id, layer.id, {
+                      thicknessMm: Number(event.target.value),
+                    })
+                  }
+                />
+                <span>mm</span>
+                <button
+                  className="btn btn-secondary"
+                  disabled={index === 0}
+                  title={t('sidePanel.floorPlanExtraction.insulation.moveIn')}
+                  onClick={() => moveWallInsulationLayer(selectedWall.id, layer.id, -1)}
+                >
+                  <ArrowUp />
+                </button>
+                <button
+                  className="btn btn-secondary"
+                  disabled={index === layers.length - 1}
+                  title={t('sidePanel.floorPlanExtraction.insulation.moveOut')}
+                  onClick={() => moveWallInsulationLayer(selectedWall.id, layer.id, 1)}
+                >
+                  <ArrowDown />
+                </button>
+                <button
+                  className="btn btn-secondary"
+                  title={t('sidePanel.floorPlanExtraction.insulation.removeLayer')}
+                  onClick={() => removeWallInsulationLayer(selectedWall.id, layer.id)}
+                >
+                  <Trash2 />
+                </button>
+              </div>
+            </div>
+          ))}
+          {selectedWall?.insulation && (
+            <p className="info" style={{ fontSize: '0.75rem' }}>
+              {t('sidePanel.floorPlanExtraction.insulation.layerOrder')}
+            </p>
+          )}
+          <div className="setting-row">
+            <select
+              value={newLayerMaterial}
+              aria-label={t('sidePanel.floorPlanExtraction.insulation.material')}
+              onChange={(event) => setNewLayerMaterial(event.target.value as InsulationMaterial)}
+            >
+              {INSULATION_MATERIALS.map((material) => (
+                <option key={material} value={material}>
+                  {t(`insulationMaterial.${material}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="setting-row">
+            <input
+              type="number"
+              min={5}
+              step={10}
+              value={newLayerThicknessMm}
+              aria-label={t('sidePanel.floorPlanExtraction.insulation.thickness')}
+              onChange={(event) => setNewLayerThicknessMm(Number(event.target.value))}
+            />
+            <span>mm</span>
+            <button
+              className="btn btn-secondary"
+              disabled={!(newLayerThicknessMm > 0)}
+              onClick={() => addWallInsulationLayer(selectedWallIds, newLayerMaterial, newLayerThicknessMm)}
+            >
+              {t(
+                selectedWalls.length > 1
+                  ? 'sidePanel.floorPlanExtraction.insulation.addLayerToAll'
+                  : 'sidePanel.floorPlanExtraction.insulation.addLayer',
+                { count: selectedWalls.length },
+              )}
+            </button>
+          </div>
+          {selectedWalls.some((wall) => wall.insulation) && (
+            <div className="setting-row">
+              <button className="btn btn-secondary" onClick={() => flipWallInsulationSide(selectedWallIds)}>
+                <FlipHorizontal2 /> {t('sidePanel.floorPlanExtraction.insulation.flipSide')}
+              </button>
+              <button className="btn btn-secondary" onClick={() => clearWallInsulation(selectedWallIds)}>
+                <Trash2 /> {t('sidePanel.floorPlanExtraction.insulation.clear')}
+              </button>
+            </div>
+          )}
           {selectedWall && (
             <div className="setting-row">
               <button className="btn btn-secondary" onClick={() => addOpening(selectedWall.id, 'door')}>

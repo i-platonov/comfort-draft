@@ -150,7 +150,20 @@
       "mixed": "různé",
       "wallsSelected_one": "Vybrána {{count}} zeď",
       "wallsSelected_few": "Vybrány {{count}} zdi",
-      "wallsSelected_other": "Vybráno {{count}} zdí"
+      "wallsSelected_other": "Vybráno {{count}} zdí",
+      "insulation": {
+        "title": "Izolace",
+        "material": "Materiál",
+        "thickness": "Tloušťka vrstvy",
+        "addLayer": "Přidat vrstvu",
+        "addLayerToAll": "Přidat vrstvu na {{count}} zdí",
+        "moveIn": "Posunout ke zdi",
+        "moveOut": "Posunout od zdi",
+        "removeLayer": "Odebrat vrstvu",
+        "layerOrder": "První vrstva leží na zdi, každá další na ní.",
+        "flipSide": "Druhá strana",
+        "clear": "Odebrat izolaci"
+      }
     },
     "calibration": {
       "title": "Kalibrace měřítka",
@@ -701,5 +714,11 @@
     "viewIsometric": "Izometrie",
     "viewPerspective": "Perspektiva",
     "cutaway": "Odříznutí (přední stěny snížit po stupních)"
+  },
+  "insulationMaterial": {
+    "eps": "EPS",
+    "greyEps": "Šedý EPS (grafitový)",
+    "stoneWool": "Kamenná vata",
+    "glassWool": "Skelná vata"
   }
 }

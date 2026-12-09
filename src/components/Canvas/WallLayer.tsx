@@ -1,10 +1,11 @@
 import { memo, useMemo, useState } from 'react';
 import Konva from 'konva';
 import { Circle, Group, Layer, Line, Shape } from 'react-konva';
-import { Opening, Point, Wall } from '../../types';
+import { InsulationMaterial, Opening, Point, Wall } from '../../types';
 import { useStore } from '../../state/store';
 import { openingCenter } from '../../geometry/floorPlanExtraction';
 import { canvas, palette } from '../../theme';
+import { insulationStrips } from '../../geometry/wallInsulation';
 import { cutWallRegions, openingSymbolParts, wallFootprint } from '../../export/drawing/walls';
 import type { OpeningSymbolPart } from '../../export/drawing/walls';
 
@@ -28,36 +29,102 @@ const OUTLINE_LINE_PX = 1.5;
 const THIN_LINE_PX = 1;
 /** The hatch tile is drawn at this multiple of its on-screen size so it stays sharp on dense displays. */
 const HATCH_TILE_SCALE = 2;
-const HATCH_TILE_PX = { w: 8, h: 4 };
 const ENDPOINT_HANDLE_RADIUS_PX = 6;
 const OPENING_MARKER_LENGTH_PX = 16;
 
-let masonryTile: HTMLCanvasElement | null = null;
+type HatchKind = 'masonry' | InsulationMaterial;
 
-/** One tile of the sheet's masonry hatch (a row of chevrons) on the wall ground, as an image for a pattern fill. */
-function masonryHatchTile(): HTMLCanvasElement {
-  if (masonryTile) return masonryTile;
+/** One tile of each material's hatch on its ground, in screen pixels, with a function that draws it. */
+const HATCH_TILES: Record<HatchKind, { w: number; h: number; ground: string; draw: (g: CanvasRenderingContext2D) => void }> = {
+  // A row of chevrons, as on the sheet.
+  masonry: {
+    w: 8,
+    h: 4,
+    ground: canvas.wallFill,
+    draw: (g) => {
+      // The chevron is drawn one tile up and down as well, so its clipped ends meet across tile edges.
+      for (const dy of [-4, 0, 4]) {
+        g.beginPath();
+        g.moveTo(0, 4 + dy);
+        g.lineTo(4, dy);
+        g.lineTo(8, 4 + dy);
+        g.stroke();
+      }
+    },
+  },
+  eps: {
+    w: 6,
+    h: 6,
+    ground: '#ffffff',
+    draw: (g) => {
+      for (const [x, y] of [[1.5, 1.5], [4.5, 4.5]]) {
+        g.beginPath();
+        g.arc(x, y, 0.8, 0, Math.PI * 2);
+        g.fill();
+      }
+    },
+  },
+  greyEps: {
+    w: 5,
+    h: 5,
+    ground: '#c3c8ce',
+    draw: (g) => {
+      for (const [x, y] of [[1.25, 1.25], [3.75, 3.75]]) {
+        g.beginPath();
+        g.arc(x, y, 1.1, 0, Math.PI * 2);
+        g.fill();
+      }
+    },
+  },
+  stoneWool: {
+    w: 6,
+    h: 6,
+    ground: '#e9dcb8',
+    draw: (g) => {
+      for (const [x0, y0, x1, y1] of [[0, 0, 6, 6], [0, 6, 6, 0], [-6, 0, 0, 6], [6, 0, 12, 6], [0, -6, 6, 0], [0, 6, 6, 12]]) {
+        g.beginPath();
+        g.moveTo(x0, y0);
+        g.lineTo(x1, y1);
+        g.stroke();
+      }
+    },
+  },
+  glassWool: {
+    w: 8,
+    h: 8,
+    ground: '#f7e9b0',
+    draw: (g) => {
+      for (const cx of [-1, 3, 7]) {
+        g.beginPath();
+        g.ellipse(cx + 1, 4, 3, 2.6, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+    },
+  },
+};
+
+const hatchTiles = new Map<HatchKind, HTMLCanvasElement>();
+
+/** A material's hatch as an image for a Konva pattern fill; drawn at twice its size so it stays sharp on dense displays. */
+function hatchTile(kind: HatchKind): HTMLCanvasElement {
+  const cached = hatchTiles.get(kind);
+  if (cached) return cached;
+  const spec = HATCH_TILES[kind];
   const tile = document.createElement('canvas');
-  tile.width = HATCH_TILE_PX.w * HATCH_TILE_SCALE;
-  tile.height = HATCH_TILE_PX.h * HATCH_TILE_SCALE;
+  tile.width = spec.w * HATCH_TILE_SCALE;
+  tile.height = spec.h * HATCH_TILE_SCALE;
   const g = tile.getContext('2d');
   if (g) {
-    const { width, height } = tile;
-    g.fillStyle = canvas.wallFill;
-    g.fillRect(0, 0, width, height);
+    g.fillStyle = spec.ground;
+    g.fillRect(0, 0, tile.width, tile.height);
+    g.scale(HATCH_TILE_SCALE, HATCH_TILE_SCALE);
     g.strokeStyle = canvas.wallHatch;
-    g.lineWidth = THIN_LINE_PX * 0.8 * HATCH_TILE_SCALE;
+    g.fillStyle = canvas.wallHatch;
+    g.lineWidth = THIN_LINE_PX * 0.8;
     g.lineCap = 'square';
-    // The chevron is drawn one tile up and down as well, so its clipped ends meet across tile edges.
-    for (const dy of [-height, 0, height]) {
-      g.beginPath();
-      g.moveTo(0, height + dy);
-      g.lineTo(width / 2, dy);
-      g.lineTo(width, height + dy);
-      g.stroke();
-    }
+    spec.draw(g);
   }
-  masonryTile = tile;
+  hatchTiles.set(kind, tile);
   return tile;
 }
 
@@ -108,11 +175,29 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, pxPerM
   );
   const regions = useMemo(() => cutWallRegions(shownWalls, openings), [shownWalls, openings]);
   const symbols = useMemo(() => openingSymbolParts(shownWalls, openings), [shownWalls, openings]);
-  const hatch = useMemo(() => masonryHatchTile(), []);
+  const hatch = useMemo(() => hatchTile('masonry'), []);
+  const strips = useMemo(() => insulationStrips(shownWalls), [shownWalls]);
   const hatchScale = 1 / (HATCH_TILE_SCALE * pxPerMm);
 
   return (
     <Layer>
+      {strips.map((strip) => (
+        <Line
+          key={strip.layerId}
+          points={strip.polygon.flatMap((point) => [point.x, point.y])}
+          closed
+          fillPatternImage={hatchTile(strip.material) as unknown as HTMLImageElement}
+          fillPatternRepeat="repeat"
+          fillPatternScale={{ x: hatchScale, y: hatchScale }}
+          stroke={canvas.planLine}
+          strokeWidth={THIN_LINE_PX}
+          strokeScaleEnabled={false}
+          onClick={(event) => {
+            event.cancelBubble = true;
+            selectWall(strip.wallId, event.evt.shiftKey || event.evt.ctrlKey || event.evt.metaKey);
+          }}
+        />
+      ))}
       <Shape
         listening={false}
         sceneFunc={(context, shape) => {
