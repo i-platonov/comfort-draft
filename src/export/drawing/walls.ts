@@ -116,37 +116,52 @@ export function renderCutWalls(regions: Point[][][]): string {
     .join('');
 }
 
+/** One stroke of a door or window symbol, in model mm. */
+export type OpeningSymbolPart =
+  | { kind: 'line'; a: Point; b: Point; role: 'thin' | 'outline' }
+  /** A circular arc centred on `hinge`, from `from` to `to` — always a quarter turn. */
+  | { kind: 'arc'; hinge: Point; from: Point; to: Point; radius: number; sweep: 0 | 1; role: 'thin' }
+
 /**
  * Door and window symbols in their openings. A door gets its leaf drawn open at 90° with
  * the swing arc; a window gets the two wall-face lines and the glazing line between them.
  * The model doesn't record which way a door swings, so it opens to the wall's left side.
+ * The sheet and the app's canvas both draw from these parts.
  */
-export function renderOpeningSymbols(walls: Wall[], openings: Opening[]): string {
+export function openingSymbolParts(walls: Wall[], openings: Opening[]): OpeningSymbolPart[] {
   const wallsById = new Map(walls.map((wall) => [wall.id, wall]));
-  const parts: string[] = [];
+  const parts: OpeningSymbolPart[] = [];
   for (const opening of openings) {
     const wall = wallsById.get(opening.wallId);
     if (!wall) continue;
     const f = openingFrame(wall, opening);
     if (opening.kind === 'window') {
       for (const across of [-f.halfThickness, 0, f.halfThickness]) {
-        parts.push(line(frameAt(f, -f.halfWidth, across), frameAt(f, f.halfWidth, across), { role: 'thin' }));
+        parts.push({ kind: 'line', a: frameAt(f, -f.halfWidth, across), b: frameAt(f, f.halfWidth, across), role: 'thin' });
       }
     } else {
       const hinge = frameAt(f, -f.halfWidth, f.halfThickness);
       const leafEnd = frameAt(f, -f.halfWidth, f.halfThickness + opening.widthMm);
       const strike = frameAt(f, f.halfWidth, f.halfThickness);
-      parts.push(line(hinge, leafEnd, { role: 'outline' }));
+      parts.push({ kind: 'line', a: hinge, b: leafEnd, role: 'outline' });
       // Arc from the open leaf's tip back to the strike jamb, centred on the hinge.
       const sweep = f.u.x * f.n.y - f.u.y * f.n.x > 0 ? 0 : 1;
-      parts.push(
-        path(`M${num(leafEnd.x)} ${num(leafEnd.y)}A${num(opening.widthMm)} ${num(opening.widthMm)} 0 0 ${sweep} ${num(strike.x)} ${num(strike.y)}`, {
-          role: 'thin',
-        }),
-      );
+      parts.push({ kind: 'arc', hinge, from: leafEnd, to: strike, radius: opening.widthMm, sweep, role: 'thin' });
     }
   }
-  return parts.join('');
+  return parts;
+}
+
+export function renderOpeningSymbols(walls: Wall[], openings: Opening[]): string {
+  return openingSymbolParts(walls, openings)
+    .map((part) =>
+      part.kind === 'line'
+        ? line(part.a, part.b, { role: part.role })
+        : path(`M${num(part.from.x)} ${num(part.from.y)}A${num(part.radius)} ${num(part.radius)} 0 0 ${part.sweep} ${num(part.to.x)} ${num(part.to.y)}`, {
+            role: part.role,
+          }),
+    )
+    .join('');
 }
 
 /** Whether a point lies in solid cut wall (inside an outline, not in one of its holes or openings). */

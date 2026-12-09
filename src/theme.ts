@@ -50,6 +50,9 @@ export const canvas = {
   background: palette.slate100,
   /** Imported DXF geometry — dark enough to carry thin 1 px lines on the pale stage. */
   planLine: palette.slate600,
+  /** Cut walls, drawn as on the exported sheets: paper-white ground under a masonry hatch. */
+  wallFill: palette.white,
+  wallHatch: palette.slate500,
 
   /** The two-tone marching ants around a selected zone; alternating, so one always shows. */
   selectionDash: palette.slate900,
