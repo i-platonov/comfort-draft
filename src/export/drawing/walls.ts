@@ -116,6 +116,10 @@ export function renderCutWalls(regions: Point[][][], scale: number): string {
     .join('');
 }
 
+/** A sliding door's track, clear of the wall face, and how far its leaf laps past each jamb, mm. */
+const SLIDING_CLEARANCE_MM = 30;
+const SLIDING_LAP_MM = 50;
+
 /** One stroke of a door or window symbol, in model mm. */
 export type OpeningSymbolPart =
   | { kind: 'line'; a: Point; b: Point; role: 'thin' | 'outline' }
@@ -138,6 +142,28 @@ export function openingSymbolParts(walls: Wall[], openings: Opening[]): OpeningS
     if (opening.kind === 'window') {
       for (const across of [-f.halfThickness, 0, f.halfThickness]) {
         parts.push({ kind: 'line', a: frameAt(f, -f.halfWidth, across), b: frameAt(f, f.halfWidth, across), role: 'thin' });
+      }
+    } else if (opening.doorType === 'opening') {
+      // A portal: just the gap in the wall.
+      continue;
+    } else if (opening.doorType === 'sliding' || opening.doorType === 'pocket') {
+      // Open toward the `hinge` end: the leaf is drawn closed, plus where it goes when open.
+      const swing = doorSwing(opening);
+      const toward = swing.hinge === 'a' ? -1 : 1;
+      if (opening.doorType === 'pocket') {
+        // Closed across the middle of the wall; open, inside the wall beyond the jamb.
+        parts.push({ kind: 'line', a: frameAt(f, -f.halfWidth, 0), b: frameAt(f, f.halfWidth, 0), role: 'outline' });
+        parts.push({ kind: 'line', a: frameAt(f, toward * f.halfWidth, 0), b: frameAt(f, toward * (f.halfWidth + opening.widthMm), 0), role: 'thin' });
+      } else {
+        // Running on one face, a little clear of it, lapping the jambs; open, alongside the wall.
+        const across = swing.side * (f.halfThickness + SLIDING_CLEARANCE_MM);
+        const from = -f.halfWidth - SLIDING_LAP_MM;
+        const to = f.halfWidth + SLIDING_LAP_MM;
+        parts.push({ kind: 'line', a: frameAt(f, from, across), b: frameAt(f, to, across), role: 'outline' });
+        // Open, the same leaf moved a door's width along, on a track just outside the first.
+        const shift = toward * opening.widthMm;
+        const openAcross = swing.side * (f.halfThickness + 2 * SLIDING_CLEARANCE_MM);
+        parts.push({ kind: 'line', a: frameAt(f, from + shift, openAcross), b: frameAt(f, to + shift, openAcross), role: 'thin' });
       }
     } else {
       // The leaf swings open to the chosen face, hinged at the chosen end; mirroring the

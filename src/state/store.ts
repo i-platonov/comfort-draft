@@ -1,3 +1,5 @@
+import { DOOR_TYPES } from '../types';
+import type { DoorType } from '../types';
 import { create, type StateCreator } from 'zustand';
 import { createJSONStorage, persist, type PersistOptions } from 'zustand/middleware';
 import {
@@ -744,6 +746,8 @@ interface StoreState {
   updateOpeningDimensions: (id: string, patch: Partial<Pick<Opening, 'heightMm' | 'sillMm'>>) => void;
   /** Set which face a door opens to and/or which end it is hinged at. */
   updateOpeningSwing: (id: string, patch: Partial<Pick<Opening, 'swingSide' | 'hinge'>>) => void;
+  /** Set how a door opens; a door type that isn't known is ignored. */
+  updateOpeningDoorType: (id: string, doorType: DoorType) => void;
   /** Set the Uw of every opening listed (windows and doors alike); `undefined` clears it. A value that makes no sense is ignored. */
   updateOpeningsUw: (ids: string[], uw: number | undefined) => void;
   /** Mark a door as outside or inside; `undefined` goes back to working it out from its wall. */
@@ -4921,7 +4925,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
       // starts from the new kind's own; a window has no swing to keep.
       openings: openings.map((opening) =>
         opening.id === id && opening.kind !== kind
-          ? { ...opening, kind, heightMm: undefined, sillMm: undefined, swingSide: undefined, hinge: undefined, exterior: undefined }
+          ? { ...opening, kind, heightMm: undefined, sillMm: undefined, swingSide: undefined, hinge: undefined, doorType: undefined, exterior: undefined }
           : opening,
       ),
     });
@@ -4974,6 +4978,16 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   updateOpeningSwing: (id, patch) => {
     const { openings } = get();
     set({ openings: openings.map((opening) => (opening.id === id && opening.kind === 'door' ? { ...opening, ...patch } : opening)) });
+  },
+
+  updateOpeningDoorType: (id, doorType) => {
+    if (!DOOR_TYPES.includes(doorType)) return;
+    const { openings } = get();
+    set({
+      openings: openings.map((opening) =>
+        opening.id === id && opening.kind === 'door' ? { ...opening, doorType: doorType === 'swing' ? undefined : doorType } : opening,
+      ),
+    });
   },
   };
 };

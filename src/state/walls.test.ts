@@ -175,6 +175,22 @@ describe('opening settings', () => {
     expect(door.store.getState().openings[0]).toMatchObject({ swingSide: -1, hinge: 'b' });
   });
 
+  it('sets how a door opens, back to hinged as the default', () => {
+    const door = storeWithOpening('door');
+    door.store.getState().updateOpeningDoorType(door.id, 'pocket');
+    expect(door.store.getState().openings[0].doorType).toBe('pocket');
+    door.store.getState().updateOpeningDoorType(door.id, 'nonsense' as never);
+    expect(door.store.getState().openings[0].doorType).toBe('pocket');
+    door.store.getState().updateOpeningDoorType(door.id, 'swing');
+    expect(door.store.getState().openings[0].doorType).toBeUndefined();
+  });
+
+  it('gives a window no door type', () => {
+    const window = storeWithOpening('window');
+    window.store.getState().updateOpeningDoorType(window.id, 'opening');
+    expect(window.store.getState().openings[0].doorType).toBeUndefined();
+  });
+
   it('does not give a window a swing', () => {
     const window = storeWithOpening('window');
     window.store.getState().updateOpeningSwing(window.id, { swingSide: -1 });

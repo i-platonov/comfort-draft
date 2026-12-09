@@ -191,7 +191,20 @@
       "wallMaterialNote": "Typische Werte der Produktreihe; verwenden Sie das λ aus dem Datenblatt des Herstellers. Ein Stein mit fester Breite setzt auch die Wanddicke.",
       "orthoSnap": "Wände auf 90° einrasten",
       "orthoSnapHintOn": "Shift gedrückt halten, um eine Wand in beliebigem Winkel zu zeichnen.",
-      "orthoSnapHintOff": "Shift gedrückt halten, um die Wand auf 90° einzurasten."
+      "orthoSnapHintOff": "Shift gedrückt halten, um die Wand auf 90° einzurasten.",
+      "doorType": "Türart",
+      "doorTypes": {
+        "swing": "Drehtür",
+        "sliding": "Schiebetür (vor der Wand)",
+        "pocket": "Schiebetür in die Wand (Taschentür)",
+        "opening": "Öffnung ohne Tür"
+      },
+      "slidesOnSide": "Läuft auf",
+      "slidesToward": "Öffnet nach",
+      "slidingNote": "Links und rechts von der Seite gesehen, auf der die Tür läuft.",
+      "pocketNote": "Links und rechts von der gewählten Seite gesehen. Die Wand neben der Öffnung muss dick und lang genug für den Schiebetürkasten sein.",
+      "portalNote": "Eine Öffnung ohne Tür: als Lücke in der Wand dargestellt. Sie zählt nicht als Außentür, außer Sie markieren sie im Reiter Öffnungen so.",
+      "pocketViewedFrom": "Gesehen von"
     },
     "calibration": {
       "title": "Maßstab kalibrieren",

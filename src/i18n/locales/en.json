@@ -191,7 +191,20 @@
       "wallMaterialNote": "Typical values for the product line; use the λ from the manufacturer's data sheet. Choosing a block sold by width sets the wall thickness.",
       "orthoSnap": "Snap walls to 90°",
       "orthoSnapHintOn": "Hold Shift to draw a wall at any angle.",
-      "orthoSnapHintOff": "Hold Shift to snap the wall to 90°."
+      "orthoSnapHintOff": "Hold Shift to snap the wall to 90°.",
+      "doorType": "Door type",
+      "doorTypes": {
+        "swing": "Hinged",
+        "sliding": "Sliding (on the wall)",
+        "pocket": "Pocket (sliding into the wall)",
+        "opening": "Opening without a door"
+      },
+      "slidesOnSide": "Runs on",
+      "slidesToward": "Slides open to",
+      "slidingNote": "Left and right are as seen from the side the door runs on.",
+      "pocketNote": "Left and right are as seen from the chosen side. The wall beside the opening has to be thick and long enough to take the pocket.",
+      "portalNote": "An opening without a door: shown as a gap in the wall. It isn't counted as an outside door unless you mark it as one in the Openings tab.",
+      "pocketViewedFrom": "Viewed from"
     },
     "calibration": {
       "title": "Scale Calibration",

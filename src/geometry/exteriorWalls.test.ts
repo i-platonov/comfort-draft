@@ -37,6 +37,9 @@ describe('exterior openings', () => {
     expect(isExteriorOpening(open('door', 'mid'), exterior)).toBe(false);
     expect(isExteriorOpening(open('door', 'mid', true), exterior)).toBe(true);
     expect(isExteriorOpening(open('door', 'n', false), exterior)).toBe(false);
+    // A portal has no door to count, unless it is marked as an outside door.
+    expect(isExteriorOpening({ ...open('door', 'n'), doorType: 'opening' }, exterior)).toBe(false);
+    expect(isExteriorOpening({ ...open('door', 'n', true), doorType: 'opening' }, exterior)).toBe(true);
   });
 
   it('ignore a hand mark on a window', () => {

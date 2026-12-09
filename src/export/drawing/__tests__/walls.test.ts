@@ -28,6 +28,26 @@ describe('opening symbols', () => {
     expect(Math.hypot(arc.to.x - arc.hinge.x, arc.to.y - arc.hinge.y)).toBeCloseTo(900, 9);
   });
 
+  it('draws nothing in a portal, just the gap', () => {
+    expect(openingSymbolParts([wall], [{ ...door, doorType: 'opening' }])).toEqual([]);
+  });
+
+  it('draws a pocket door closed across the middle of the wall, and its pocket inside the wall toward the end it slides to', () => {
+    const [leaf, pocket] = openingSymbolParts([wall], [{ ...door, doorType: 'pocket', hinge: 'b' }]) as Extract<OpeningSymbolPart, { kind: 'line' }>[];
+    // The opening spans x 1550–2450 on the wall's centreline.
+    expect([leaf.a, leaf.b]).toEqual([{ x: 1550, y: 0 }, { x: 2450, y: 0 }]);
+    expect(leaf.role).toBe('outline');
+    expect([pocket.a, pocket.b]).toEqual([{ x: 2450, y: 0 }, { x: 3350, y: 0 }]);
+  });
+
+  it('draws a sliding door on its face, lapping the jambs, and again moved a door\'s width along when open', () => {
+    const [closed, open] = openingSymbolParts([wall], [{ ...door, doorType: 'sliding', swingSide: -1, hinge: 'a' }]) as Extract<OpeningSymbolPart, { kind: 'line' }>[];
+    expect(closed.a.y).toBe(-130);
+    expect([closed.a.x, closed.b.x]).toEqual([1500, 2500]);
+    expect(open.a.y).toBe(-160);
+    expect([open.a.x, open.b.x]).toEqual([600, 1600]);
+  });
+
   it('skips openings whose wall is gone', () => {
     expect(openingSymbolParts([], [door])).toEqual([]);
   });

@@ -35,5 +35,8 @@ export function exteriorWallIds(walls: readonly Wall[]): Set<string> {
  * of `exteriorWallIds` for the same walls, passed in so it is worked out once for many openings.
  */
 export function isExteriorOpening(opening: Opening, exterior: ReadonlySet<string>): boolean {
-  return opening.kind === 'door' && opening.exterior !== undefined ? opening.exterior : exterior.has(opening.wallId);
+  if (opening.kind === 'door' && opening.exterior !== undefined) return opening.exterior;
+  // A portal has no door to count as an outside door, unless it is marked as one.
+  if (opening.kind === 'door' && opening.doorType === 'opening') return false;
+  return exterior.has(opening.wallId);
 }
