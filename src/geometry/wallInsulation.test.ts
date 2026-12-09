@@ -109,3 +109,62 @@ describe('insulation at openings', () => {
     expect(insulationStrips([top], [wide])).toEqual([]);
   });
 });
+
+describe('corners where the walls do not quite meet', () => {
+  const thin = (id: string, a: Point, b: Point, side: 1 | -1, layers: Array<[InsulationMaterial, number]> = [['eps', 100]]): Wall => ({
+    ...wall(id, a, b, layers, side),
+    thicknessMm: 150,
+  });
+  // The left wall runs up to the corner at (0, 0); the top wall is drawn short of it, starting at x = 100.
+  const left = thin('left', { x: 0, y: 3000 }, { x: 0, y: 0 }, -1);
+  const topShort = thin('top', { x: 100, y: 0 }, { x: 4000, y: 0 }, -1);
+  const topLong = thin('top', { x: -60, y: 0 }, { x: 4000, y: 0 }, -1);
+
+  it('joins the layers when one wall is drawn short of the other', () => {
+    const strips = insulationStrips([left, topShort]);
+    // The outer corner cell: 100 mm of EPS beyond each wall's 75 mm half-thickness.
+    expect(covered(strips, { x: -125, y: -125 })).toBe(true);
+    expect(covered(strips, { x: -125, y: -20 })).toBe(true);
+    expect(covered(strips, { x: 50, y: -125 })).toBe(true);
+    expect(covered(strips, { x: -200, y: -125 })).toBe(false);
+    expect(covered(strips, { x: -125, y: -200 })).toBe(false);
+  });
+
+  it('joins them when one wall overshoots the corner', () => {
+    const strips = insulationStrips([left, topLong]);
+    expect(covered(strips, { x: -125, y: -125 })).toBe(true);
+    expect(covered(strips, { x: -200, y: -125 })).toBe(false);
+    expect(covered(strips, { x: -125, y: -200 })).toBe(false);
+  });
+
+  it('leaves the other wall alone when it only passes a partition: a T is not a corner', () => {
+    const exterior = thin('exterior', { x: 0, y: 0 }, { x: 6000, y: 0 }, -1);
+    const partition = thin('partition', { x: 3000, y: 3000 }, { x: 3000, y: 0 }, 1);
+    const strips = insulationStrips([exterior, partition]).filter((strip) => strip.wallId === 'partition');
+    // Its strip ends at the wall's square end, not run on past the exterior wall.
+    expect(Math.min(...strips[0].polygon.map((p) => p.y))).toBe(-75);
+  });
+
+  it('mitres a corner that is not a right angle, with no gap at the outer vertex', () => {
+    const a: Wall = { id: 'a', a: { x: 3000, y: 0 }, b: { x: 0, y: 0 }, thicknessMm: 100, insulation: { side: 1, layers: [{ id: 'a0', material: 'eps', thicknessMm: 50 }] } };
+    const angle = Math.PI / 3;
+    const b: Wall = { id: 'b', a: { x: 0, y: 0 }, b: { x: 3000 * Math.cos(angle), y: 3000 * Math.sin(angle) }, thicknessMm: 100, insulation: { side: 1, layers: [{ id: 'b0', material: 'eps', thicknessMm: 50 }] } };
+    const strips = insulationStrips([a, b]);
+    // Outer faces: a's at y = -100 (its normal points -y for this direction), b's at 100 along its own normal.
+    const outer = { x: -173.2, y: -100 };
+    expect(covered(strips, { x: outer.x + 3, y: outer.y + 2 })).toBe(true);
+    expect(covered(strips, { x: outer.x - 4, y: outer.y - 1 })).toBe(false);
+  });
+
+  it('keeps the layers concentric when the corner walls have different stacks', () => {
+    const inner = thin('left', { x: 0, y: 3000 }, { x: 0, y: 0 }, -1, [['eps', 100], ['stoneWool', 50]]);
+    const outer = thin('atop', { x: 0, y: 0 }, { x: 4000, y: 0 }, -1, [['glassWool', 40]]);
+    const strips = insulationStrips([inner, outer]);
+    // The top wall (lower id) closes the corner: its single layer runs on to the left wall's matching, first layer face.
+    const topStrip = strips.find((strip) => strip.wallId === 'atop')!;
+    expect(Math.min(...topStrip.polygon.map((p) => p.x))).toBe(-175);
+    // left's second layer stops against top's only layer: top's outer face is y = -115.
+    const second = strips.find((strip) => strip.layerId === 'left-l1')!;
+    expect(Math.min(...second.polygon.map((p) => p.y))).toBe(-115);
+  });
+});

@@ -31,10 +31,13 @@ import CeilingLayer from './CeilingLayer';
 import WallLayer from './WallLayer';
 import { canvas } from '../../theme';
 import { getDuctIncomingDirection, snapFirstDuctPoint } from '../../geometry/ductRouting';
+import { snapToWallEnds } from '../../geometry/wallSnap';
 import { DUCT_CORNER_RADIUS_MM, generateZigzagPath } from '../../geometry/zigzag';
 import { findPlumbingConnectionHit } from '../../geometry/plumbingRouting';
 
 const PANEL_WIDTH = 320;
+/** A wall point clicked within this many screen pixels of an existing wall end snaps onto it. */
+const WALL_SNAP_RADIUS_PX = 12;
 const TOP_TOOLBAR_HEIGHT = 44;
 const ZOOM_FACTOR = 1.15;
 
@@ -188,6 +191,9 @@ export default function Canvas() {
     };
   }, [pxPerMm, stageX, stageY]);
 
+  // Where the wall being drawn would end now: the pointer, or the wall end it would snap to.
+  const wallPreviewEnd = mousePos ? snapToWallEnds(mousePos, walls, WALL_SNAP_RADIUS_PX / pxPerMm) : { x: 0, y: 0 };
+
   const handleStageClick = useCallback(() => {
     const position = getPointerPos();
     if (!position) return;
@@ -227,10 +233,12 @@ export default function Canvas() {
     }
 
     if (toolMode === 'drawWall') {
+      // A wall end close to an existing one snaps onto it, so corners are shared.
+      const point = snapToWallEnds(position, walls, WALL_SNAP_RADIUS_PX / pxPerMm);
       if (!drawWallStart) {
-        startDrawWall(position);
+        startDrawWall(point);
       } else {
-        finishDrawWall(position);
+        finishDrawWall(point);
       }
       return;
     }
@@ -363,6 +371,8 @@ export default function Canvas() {
     calibration.active,
     drawRectStart,
     drawWallStart,
+    pxPerMm,
+    walls,
     ductRouting,
     finishDrawRect,
     finishDrawVentRect,
@@ -990,7 +1000,7 @@ export default function Canvas() {
         )}
         {drawWallStart && mousePos && (
           <Line
-            points={[drawWallStart.x, drawWallStart.y, mousePos.x, mousePos.y]}
+            points={[drawWallStart.x, drawWallStart.y, wallPreviewEnd.x, wallPreviewEnd.y]}
             stroke={canvas.drawPreview}
             strokeWidth={screenPxToMm(3)}
             dash={[screenPxToMm(6), screenPxToMm(3)]}

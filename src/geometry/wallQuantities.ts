@@ -42,6 +42,16 @@ export interface WallQuantities {
   insulation: InsulationQuantity[];
 }
 
+/** Shoelace area of a simple polygon, mm². */
+function polygonAreaMm2(points: ReadonlyArray<{ x: number; y: number }>): number {
+  let sum = 0;
+  points.forEach((p, i) => {
+    const q = points[(i + 1) % points.length];
+    sum += p.x * q.y - q.x * p.y;
+  });
+  return Math.abs(sum) / 2;
+}
+
 const M2_PER_MM2 = 1e-6;
 const M3_PER_MM3 = 1e-9;
 
@@ -61,14 +71,13 @@ export function wallQuantities(walls: readonly Wall[], openings: readonly Openin
   for (const strip of insulationStrips(walls)) {
     const wall = byId.get(strip.wallId);
     if (!wall) continue;
-    const [p0, p1] = strip.polygon;
-    const length = Math.hypot(p1.x - p0.x, p1.y - p0.y);
     const wallLength = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y) || 1;
     const u = { x: (wall.b.x - wall.a.x) / wallLength, y: (wall.b.y - wall.a.y) / wallLength };
-    const from = (p0.x - wall.a.x) * u.x + (p0.y - wall.a.y) * u.y;
-    const to = (p1.x - wall.a.x) * u.x + (p1.y - wall.a.y) * u.y;
-    const [start, end] = from <= to ? [from, to] : [to, from];
-    let areaMm2 = length * heightMm;
+    const along = strip.polygon.map((p) => (p.x - wall.a.x) * u.x + (p.y - wall.a.y) * u.y);
+    const start = Math.min(...along);
+    const end = Math.max(...along);
+    // The strip's plan area over its thickness is its mean length along the wall; mitred ends make that differ from a plain rectangle.
+    let areaMm2 = (polygonAreaMm2(strip.polygon) / strip.thicknessMm) * heightMm;
     for (const span of openingSpans(wall, openings)) {
       const overlap = Math.min(end, span.to) - Math.max(start, span.from);
       if (overlap > 0) areaMm2 -= overlap * openingHeightMm(span.opening.kind, heightMm);
