@@ -267,7 +267,8 @@
     "roomNoHeating": "No floor heating in this room: its loss is not covered.",
     "roomShort": "Short by {{watts}} W: raise the flow or add loops.",
     "roomsOutputTotal": "Rooms need {{need}} W · floor heating delivers {{delivered}} W · covers {{pct}} %",
-    "zonesOutsideRooms": "Zones outside any room:"
+    "zonesOutsideRooms": "Zones outside any room:",
+    "heatLossWeightRoomShare": "Share of the room's heat loss (weight)"
   },
   "ventTab": {
     "ventilationUnit": "Ventilation Unit",

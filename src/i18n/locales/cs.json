@@ -276,7 +276,8 @@
     "roomNoHeating": "V místnosti není podlahové topení: její ztráta není pokryta.",
     "roomShort": "Chybí {{watts}} W: zvyšte průtok nebo přidejte okruhy.",
     "roomsOutputTotal": "Místnosti potřebují {{need}} W · podlahové topení dodává {{delivered}} W · pokrývá {{pct}} %",
-    "zonesOutsideRooms": "Zóny mimo místnosti:"
+    "zonesOutsideRooms": "Zóny mimo místnosti:",
+    "heatLossWeightRoomShare": "Podíl na tepelné ztrátě místnosti (váha)"
   },
   "ventTab": {
     "ventilationUnit": "Větrací jednotka",

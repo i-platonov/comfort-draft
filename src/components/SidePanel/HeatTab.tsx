@@ -243,8 +243,12 @@ export default function HeatTab() {
                     <span>°C</span>
                   </div>
                 </div>
+                {/* The weight only matters where it shares something out: the house figure, or a room among its several zones. */}
+                {(demand.mode === 'house' ||
+                  (demand.roomOfZone[index] !== null &&
+                    demand.roomOfZone.filter((room) => room === demand.roomOfZone[index]).length > 1)) && (
                 <div className="zone-spacing zone-spacing-wide">
-                  <label>{t('heatTab.heatLossWeight')}</label>
+                  <label>{t(demand.mode === 'rooms' ? 'heatTab.heatLossWeightRoomShare' : 'heatTab.heatLossWeight')}</label>
                   <div className="spacing-presets">
                     <EditableSelect
                       value={zone.heatLossWeight}
@@ -256,6 +260,7 @@ export default function HeatTab() {
                     <span>×</span>
                   </div>
                 </div>
+                )}
                 <span className="info">
                   {rate === null
                     ? t('heatTab.requiredFlowUnavailable')

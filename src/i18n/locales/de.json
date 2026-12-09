@@ -267,7 +267,8 @@
     "roomNoHeating": "Keine Fußbodenheizung in diesem Raum: sein Verlust ist nicht gedeckt.",
     "roomShort": "Es fehlen {{watts}} W: Durchfluss erhöhen oder Kreise ergänzen.",
     "roomsOutputTotal": "Räume brauchen {{need}} W · Fußbodenheizung liefert {{delivered}} W · deckt {{pct}} %",
-    "zonesOutsideRooms": "Zonen außerhalb der Räume:"
+    "zonesOutsideRooms": "Zonen außerhalb der Räume:",
+    "heatLossWeightRoomShare": "Anteil an der Heizlast des Raums (Gewichtung)"
   },
   "ventTab": {
     "ventilationUnit": "Lüftungsgerät",
