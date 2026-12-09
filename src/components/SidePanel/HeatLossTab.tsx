@@ -9,6 +9,7 @@ import { calculateRoomHeatLoss } from '../../geometry/roomHeatLoss';
 import { wallBuildUps } from '../../geometry/wallBuildUp';
 import { ventTotals } from '../../geometry/quantities';
 import type { ThermalSettings } from '../../types';
+import NumberInput from '../NumberInput';
 
 /**
  * The building's design heat loss from what the model holds: transmission through each part of
@@ -137,7 +138,7 @@ export default function HeatLossTab() {
   ) => (
     <div className="setting-row">
       <label htmlFor={id}>{label}</label>
-      <input
+      <NumberInput
         id={id}
         type="number"
         step={step}

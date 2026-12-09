@@ -4,6 +4,7 @@ import { RotateCcw, Trash2 } from 'lucide-react';
 import { useStore } from '../../state/store';
 import { definitionFor, detectRooms, resolveRoom, roomAt } from '../../geometry/rooms';
 import { isPointInPolygon } from '../../geometry/ventZones';
+import NumberInput from '../NumberInput';
 
 /**
  * The rooms the walls enclose, each with a name and temperature of its own. Click a room on the
@@ -85,7 +86,7 @@ export default function RoomsTab() {
                   onFocus={() => selectRoomAt(room.labelPoint)}
                   onChange={(event) => updateRoomDefinition(anchor, { name: event.target.value }, definition?.id)}
                 />
-                <input
+                <NumberInput
                   type="number"
                   min={5}
                   max={35}

@@ -36,6 +36,7 @@ import {
   setStoredGeminiApiKey,
   setStoredOpenAiApiKey,
 } from '../../llm/floorPlanVision';
+import NumberInput from '../NumberInput';
 
 interface Props {
   background: Background | null;
@@ -302,7 +303,7 @@ export default function FloorPlanExtractionCard({ background }: Props) {
           )}
           <div className="setting-row">
             <label>{t('sidePanel.floorPlanExtraction.wallThickness')}</label>
-            <input
+            <NumberInput
               type="number"
               min={20}
               step={10}
@@ -343,7 +344,7 @@ export default function FloorPlanExtractionCard({ background }: Props) {
           </div>
           <div className="setting-row">
             <label htmlFor="wall-lambda">{t('sidePanel.floorPlanExtraction.wallLambda')}</label>
-            <input
+            <NumberInput
               id="wall-lambda"
               type="number"
               min={0.01}
@@ -377,7 +378,7 @@ export default function FloorPlanExtractionCard({ background }: Props) {
                   ))}
                 </select>
                 <span>λ</span>
-                <input
+                <NumberInput
                   type="number"
                   min={0.01}
                   step={0.001}
@@ -390,7 +391,7 @@ export default function FloorPlanExtractionCard({ background }: Props) {
                 />
               </div>
               <div className="setting-row">
-                <input
+                <NumberInput
                   type="number"
                   min={5}
                   step={10}
@@ -451,7 +452,7 @@ export default function FloorPlanExtractionCard({ background }: Props) {
               ))}
             </select>
             <span>λ</span>
-            <input
+            <NumberInput
               type="number"
               min={0.01}
               step={0.001}
@@ -462,7 +463,7 @@ export default function FloorPlanExtractionCard({ background }: Props) {
             />
           </div>
           <div className="setting-row">
-            <input
+            <NumberInput
               type="number"
               min={5}
               step={10}
@@ -536,7 +537,7 @@ export default function FloorPlanExtractionCard({ background }: Props) {
               <option value="door">{t('sidePanel.floorPlanExtraction.door')}</option>
               <option value="window">{t('sidePanel.floorPlanExtraction.window')}</option>
             </select>
-            <input
+            <NumberInput
               type="number"
               min={100}
               step={50}
@@ -550,7 +551,7 @@ export default function FloorPlanExtractionCard({ background }: Props) {
           </div>
           <div className="setting-row">
             <label>{t('sidePanel.floorPlanExtraction.openingHeight')}</label>
-            <input
+            <NumberInput
               type="number"
               min={100}
               step={50}
@@ -563,7 +564,7 @@ export default function FloorPlanExtractionCard({ background }: Props) {
           </div>
           <div className="setting-row">
             <label>{t('sidePanel.floorPlanExtraction.openingSill')}</label>
-            <input
+            <NumberInput
               type="number"
               min={0}
               step={50}

@@ -5,6 +5,7 @@ import { buildingQuantities } from '../../geometry/buildingQuantities';
 import { FLOOR_INSULATION_MATERIALS, INSULATION_MATERIALS, PLINTH_INSULATION_MATERIALS } from '../../types';
 import type { FloorInsulationMaterial, InsulationMaterial, PlinthInsulationMaterial } from '../../types';
 import { insulationLambda } from '../../geometry/thermalConductivity';
+import NumberInput from '../NumberInput';
 
 const DEFAULT_THICKNESS_MM = 100;
 const DEFAULT_CEILING_THICKNESS_MM = 250;
@@ -34,7 +35,7 @@ export default function BuildingTab() {
         <h2>{t('building.heights')}</h2>
         <div className="setting-row">
           <label htmlFor="wall-height">{t('building.wallHeight')}</label>
-          <input
+          <NumberInput
             id="wall-height"
             type="number"
             min={500}
@@ -51,7 +52,7 @@ export default function BuildingTab() {
         <h2>{t('building.plinth')}</h2>
         <div className="setting-row">
           <label htmlFor="sokl-height">{t('building.soklHeight')}</label>
-          <input
+          <NumberInput
             id="sokl-height"
             type="number"
             min={0}
@@ -90,7 +91,7 @@ export default function BuildingTab() {
           <>
             <div className="setting-row">
               <label htmlFor="plinth-thickness">{t('building.thickness')}</label>
-              <input
+              <NumberInput
                 id="plinth-thickness"
                 type="number"
                 min={5}
@@ -106,7 +107,7 @@ export default function BuildingTab() {
             </div>
             <div className="setting-row">
               <label htmlFor="plinth-lambda">λ</label>
-              <input
+              <NumberInput
                 id="plinth-lambda"
                 type="number"
                 min={0.01}
@@ -168,7 +169,7 @@ export default function BuildingTab() {
           <>
             <div className="setting-row">
               <label htmlFor="floor-thickness">{t('building.thickness')}</label>
-              <input
+              <NumberInput
                 id="floor-thickness"
                 type="number"
                 min={5}
@@ -184,7 +185,7 @@ export default function BuildingTab() {
             </div>
             <div className="setting-row">
               <label htmlFor="floor-lambda">λ</label>
-              <input
+              <NumberInput
                 id="floor-lambda"
                 type="number"
                 min={0.01}
@@ -231,7 +232,7 @@ export default function BuildingTab() {
         </label>
         <div className="setting-row">
           <label htmlFor="ceiling-area">{t('building.ceilingArea')}</label>
-          <input
+          <NumberInput
             id="ceiling-area"
             type="number"
             min={0}
@@ -273,7 +274,7 @@ export default function BuildingTab() {
           <>
             <div className="setting-row">
               <label htmlFor="ceiling-thickness">{t('building.thickness')}</label>
-              <input
+              <NumberInput
                 id="ceiling-thickness"
                 type="number"
                 min={5}
@@ -291,7 +292,7 @@ export default function BuildingTab() {
             </div>
             <div className="setting-row">
               <label htmlFor="ceiling-lambda">λ</label>
-              <input
+              <NumberInput
                 id="ceiling-lambda"
                 type="number"
                 min={0.01}
@@ -319,7 +320,7 @@ export default function BuildingTab() {
         <h2>{t('building.orientation')}</h2>
         <div className="setting-row">
           <label htmlFor="north-offset">{t('building.northOffset')}</label>
-          <input
+          <NumberInput
             id="north-offset"
             type="number"
             min={0}
