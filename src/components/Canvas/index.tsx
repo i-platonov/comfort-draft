@@ -228,20 +228,7 @@ export default function Canvas() {
   // Where the wall being drawn would end now: the pointer, or the wall end it would snap to.
   // Snapped to 90° unless that is switched off — or Shift is held, which draws at any angle meanwhile.
   const wallOrthoSnap = useStore((state) => state.wallOrthoSnap);
-  const [shiftHeld, setShiftHeld] = useState(false);
-  useEffect(() => {
-    const track = (event: KeyboardEvent) => setShiftHeld(event.shiftKey);
-    const release = () => setShiftHeld(false);
-    window.addEventListener('keydown', track);
-    window.addEventListener('keyup', track);
-    window.addEventListener('blur', release);
-    return () => {
-      window.removeEventListener('keydown', track);
-      window.removeEventListener('keyup', track);
-      window.removeEventListener('blur', release);
-    };
-  }, []);
-  const orthoWalls = wallOrthoSnap !== shiftHeld;
+  const orthoWalls = wallOrthoSnap !== isShiftHeld;
   const wallPreviewEnd = mousePos
     ? wallEndPoint(drawWallStart, mousePos, walls, WALL_SNAP_RADIUS_PX / pxPerMm, orthoWalls)
     : { x: 0, y: 0 };
