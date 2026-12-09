@@ -197,7 +197,10 @@
       "wallMaterial": "Materiál",
       "wallMaterialDefault": "Výchozí (λ na záložce Ztráty)",
       "wallLambda": "λ zdiva",
-      "wallMaterialNote": "Obvyklé hodnoty dané řady; použijte λ z technického listu výrobce. Volba tvárnice dané šířky nastaví i tloušťku zdi."
+      "wallMaterialNote": "Obvyklé hodnoty dané řady; použijte λ z technického listu výrobce. Volba tvárnice dané šířky nastaví i tloušťku zdi.",
+      "orthoSnap": "Přichytávat stěny na 90°",
+      "orthoSnapHintOn": "Podržením Shift nakreslíte stěnu v libovolném úhlu.",
+      "orthoSnapHintOff": "Podržením Shift přichytíte stěnu na 90°."
     },
     "calibration": {
       "title": "Kalibrace měřítka",

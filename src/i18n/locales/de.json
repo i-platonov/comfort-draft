@@ -188,7 +188,10 @@
       "wallMaterial": "Material",
       "wallMaterialDefault": "Standard (λ im Reiter Verluste)",
       "wallLambda": "λ Mauerwerk",
-      "wallMaterialNote": "Typische Werte der Produktreihe; verwenden Sie das λ aus dem Datenblatt des Herstellers. Ein Stein mit fester Breite setzt auch die Wanddicke."
+      "wallMaterialNote": "Typische Werte der Produktreihe; verwenden Sie das λ aus dem Datenblatt des Herstellers. Ein Stein mit fester Breite setzt auch die Wanddicke.",
+      "orthoSnap": "Wände auf 90° einrasten",
+      "orthoSnapHintOn": "Shift gedrückt halten, um eine Wand in beliebigem Winkel zu zeichnen.",
+      "orthoSnapHintOff": "Shift gedrückt halten, um die Wand auf 90° einzurasten."
     },
     "calibration": {
       "title": "Maßstab kalibrieren",

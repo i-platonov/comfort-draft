@@ -188,7 +188,10 @@
       "wallMaterial": "Material",
       "wallMaterialDefault": "Default (λ on the Heat loss tab)",
       "wallLambda": "Masonry λ",
-      "wallMaterialNote": "Typical values for the product line; use the λ from the manufacturer's data sheet. Choosing a block sold by width sets the wall thickness."
+      "wallMaterialNote": "Typical values for the product line; use the λ from the manufacturer's data sheet. Choosing a block sold by width sets the wall thickness.",
+      "orthoSnap": "Snap walls to 90°",
+      "orthoSnapHintOn": "Hold Shift to draw a wall at any angle.",
+      "orthoSnapHintOff": "Hold Shift to snap the wall to 90°."
     },
     "calibration": {
       "title": "Scale Calibration",

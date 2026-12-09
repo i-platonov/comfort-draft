@@ -103,6 +103,8 @@ export default function FloorPlanExtractionCard({ background }: Props) {
   const updateWallsMaterial = useStore((state) => state.updateWallsMaterial);
   const updateWallsLambda = useStore((state) => state.updateWallsLambda);
   const addWallInsulationLayer = useStore((state) => state.addWallInsulationLayer);
+  const wallOrthoSnap = useStore((state) => state.wallOrthoSnap);
+  const setWallOrthoSnap = useStore((state) => state.setWallOrthoSnap);
   const updateWallInsulationLayer = useStore((state) => state.updateWallInsulationLayer);
   const moveWallInsulationLayer = useStore((state) => state.moveWallInsulationLayer);
   const removeWallInsulationLayer = useStore((state) => state.removeWallInsulationLayer);
@@ -238,9 +240,13 @@ export default function FloorPlanExtractionCard({ background }: Props) {
           ? t('sidePanel.floorPlanExtraction.doneDrawingWall')
           : t('sidePanel.floorPlanExtraction.drawWall')}
       </button>
+      <label style={{ display: 'flex', alignItems: 'center', gap: '6px', margin: '8px 0', fontSize: '0.85rem' }}>
+        <input type="checkbox" checked={wallOrthoSnap} onChange={(event) => setWallOrthoSnap(event.target.checked)} />
+        {t('sidePanel.floorPlanExtraction.orthoSnap')}
+      </label>
       {toolMode === 'drawWall' && (
         <p className="info" style={{ fontSize: '0.75rem' }}>
-          {t('sidePanel.floorPlanExtraction.drawWallHint')}
+          {t('sidePanel.floorPlanExtraction.drawWallHint')} {t(wallOrthoSnap ? 'sidePanel.floorPlanExtraction.orthoSnapHintOn' : 'sidePanel.floorPlanExtraction.orthoSnapHintOff')}
         </p>
       )}
 

@@ -32,7 +32,7 @@ import CeilingLayer from './CeilingLayer';
 import WallLayer from './WallLayer';
 import { canvas } from '../../theme';
 import { getDuctIncomingDirection, snapFirstDuctPoint } from '../../geometry/ductRouting';
-import { snapToWallEnds } from '../../geometry/wallSnap';
+import { wallEndPoint } from '../../geometry/wallSnap';
 import { DEFAULT_OPENING_WIDTH_MM, DEFAULT_SKYLIGHT_SIZE_MM, placeOpeningOnWall } from '../../geometry/openingPlacement';
 import SkylightLayer from './SkylightLayer';
 import RoomHeatLossLayer from './RoomHeatLossLayer';
@@ -226,7 +226,25 @@ export default function Canvas() {
   }, [toolMode, mousePos, walls, pxPerMm]);
 
   // Where the wall being drawn would end now: the pointer, or the wall end it would snap to.
-  const wallPreviewEnd = mousePos ? snapToWallEnds(mousePos, walls, WALL_SNAP_RADIUS_PX / pxPerMm) : { x: 0, y: 0 };
+  // Snapped to 90° unless that is switched off — or Shift is held, which draws at any angle meanwhile.
+  const wallOrthoSnap = useStore((state) => state.wallOrthoSnap);
+  const [shiftHeld, setShiftHeld] = useState(false);
+  useEffect(() => {
+    const track = (event: KeyboardEvent) => setShiftHeld(event.shiftKey);
+    const release = () => setShiftHeld(false);
+    window.addEventListener('keydown', track);
+    window.addEventListener('keyup', track);
+    window.addEventListener('blur', release);
+    return () => {
+      window.removeEventListener('keydown', track);
+      window.removeEventListener('keyup', track);
+      window.removeEventListener('blur', release);
+    };
+  }, []);
+  const orthoWalls = wallOrthoSnap !== shiftHeld;
+  const wallPreviewEnd = mousePos
+    ? wallEndPoint(drawWallStart, mousePos, walls, WALL_SNAP_RADIUS_PX / pxPerMm, orthoWalls)
+    : { x: 0, y: 0 };
 
   const handleStageClick = useCallback(() => {
     const position = getPointerPos();
@@ -267,8 +285,8 @@ export default function Canvas() {
     }
 
     if (toolMode === 'drawWall') {
-      // A wall end close to an existing one snaps onto it, so corners are shared.
-      const point = snapToWallEnds(position, walls, WALL_SNAP_RADIUS_PX / pxPerMm);
+      // A wall end close to an existing one snaps onto it, so corners are shared; snapped to 90°, the wall runs straight across or down.
+      const point = wallEndPoint(drawWallStart, position, walls, WALL_SNAP_RADIUS_PX / pxPerMm, orthoWalls);
       if (!drawWallStart) {
         startDrawWall(point);
       } else {
@@ -425,6 +443,7 @@ export default function Canvas() {
     calibration.active,
     drawRectStart,
     drawWallStart,
+    orthoWalls,
     pxPerMm,
     walls,
     addOpening,
