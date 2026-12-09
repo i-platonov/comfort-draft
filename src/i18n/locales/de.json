@@ -22,7 +22,8 @@
     "electrical": "Elektro",
     "tiles": "Fliesen",
     "ceiling": "Decke",
-    "ceilingMaterials": "Einkaufsliste"
+    "ceilingMaterials": "Einkaufsliste",
+    "walls": "Wände"
   },
   "toolbar": {
     "select": "Auswählen",

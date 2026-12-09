@@ -22,7 +22,8 @@
     "electrical": "Electrical",
     "tiles": "Tiles",
     "ceiling": "Ceiling",
-    "ceilingMaterials": "Shopping list"
+    "ceilingMaterials": "Shopping list",
+    "walls": "Walls"
   },
   "toolbar": {
     "select": "Select",

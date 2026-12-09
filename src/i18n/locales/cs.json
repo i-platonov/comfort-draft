@@ -22,7 +22,8 @@
     "electrical": "Elektro",
     "tiles": "Dlažba",
     "ceiling": "Podhled",
-    "ceilingMaterials": "Nákupní seznam"
+    "ceilingMaterials": "Nákupní seznam",
+    "walls": "Zdi"
   },
   "toolbar": {
     "select": "Vybrat",

@@ -23,6 +23,7 @@ import {
     Wind,
     Wrench,
     Zap,
+    BrickWall,
 } from 'lucide-react';
 import { parseDxfEntities, placeDxfInDrawing } from '../../geometry/dxfHelpers';
 import { zonePipeLengthM } from '../../geometry/quantities';
@@ -110,13 +111,16 @@ export default function SidePanel() {
         fitViewToContent,
     } = useStore();
 
+    const wallCount = useStore((state) => state.walls.length);
+    const hasWallSelection = useStore((state) => state.selectedWallIds.length > 0 || state.selectedOpeningId !== null);
+
     const fileInputRef = useRef<HTMLInputElement>(null);
     const projectFileInputRef = useRef<HTMLInputElement>(null);
     const [calibrationDistance, setCalibrationDistance] = useState('1000');
     const [importError, setImportError] = useState<string | null>(null);
     const [projectError, setProjectError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<
-        'setup' | 'zones' | 'heat' | 'vent' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling' | 'ceilingMaterials'
+        'setup' | 'walls' | 'zones' | 'heat' | 'vent' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling' | 'ceilingMaterials'
     >('setup');
 
     // The tab bar's own options depend on which workspace is active (see below) — jump back
@@ -149,6 +153,11 @@ export default function SidePanel() {
     useEffect(() => {
         if (selectedElectricalDeviceId) setActiveTab('electrical');
     }, [electricalDeviceFocusNonce, selectedElectricalDeviceId]);
+
+    // Selecting a wall or an opening on the canvas shows its settings, which live on the Walls tab.
+    useEffect(() => {
+        if (hasWallSelection) setActiveTab('walls');
+    }, [hasWallSelection]);
 
     // Same reasoning, for a ceiling zone selected on the canvas.
     useEffect(() => {
@@ -336,6 +345,12 @@ export default function SidePanel() {
                 >
                     <Settings /> {t('tabs.setup')}
                 </button>
+                <button
+                    className={`side-panel-tab ${activeTab === 'walls' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('walls')}
+                >
+                    <BrickWall /> {t('tabs.walls')} {wallCount > 0 && <><br/><span className="zone-count">{wallCount}</span></>}
+                </button>
                 {designMode === 'heating' && (
                     <>
                         <button
@@ -410,6 +425,12 @@ export default function SidePanel() {
                 )}
             </div>
 
+            {activeTab === 'walls' && (
+                <div className="side-panel-tab-content">
+                    <FloorPlanExtractionCard background={background} />
+                </div>
+            )}
+
             {activeTab === 'setup' && (
                 <div className="side-panel-tab-content">
                     <section className="panel-section">
@@ -472,8 +493,6 @@ export default function SidePanel() {
                             </>
                         )}
                     </section>
-
-                    <FloorPlanExtractionCard background={background} />
 
                     <section className="panel-section">
                         <h2><Ruler /> {t('sidePanel.calibration.title')}</h2>
