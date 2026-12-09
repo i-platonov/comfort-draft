@@ -154,6 +154,11 @@
         "layerOrder": "The first layer is against the wall; each next one goes on top of it.",
         "flipSide": "Other side",
         "clear": "Remove insulation"
+      },
+      "quantities": {
+        "title": "Wall quantities",
+        "walls": "Walls, openings deducted",
+        "note": "Taken at a wall height of {{height}} m (the tallest room ceiling, at least 2.6 m); doors count as 2.1 m and windows as 1.2 m high. Insulation area is the face it covers, volume is that times the layer thickness."
       }
     },
     "calibration": {

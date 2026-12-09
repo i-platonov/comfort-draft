@@ -10,9 +10,9 @@ import type { InsulationMaterial } from '../../../types';
 import type { Box, DrawingSource, Point, SheetOptions } from '../types';
 import { boundsOf, wallFootprint } from '../walls';
 import { INSULATION_HATCH } from '../../../geometry/wallInsulation';
+import { wallHeightMm } from '../../../geometry/wallQuantities';
 import { LegendBuilder } from './common';
 
-const DEFAULT_WALL_HEIGHT_MM = 2600;
 const SLAB_THICKNESS_MM = 200;
 /** Where a perspective camera stands relative to the building, in building diagonals, and its lens. */
 const CAMERA_DIRECTION: Vec3 = { x: 1, y: 0.95, z: 0.55 };
@@ -44,7 +44,7 @@ export function buildAxonometricPlan(ctx: DrawContext, source: DrawingSource, op
   const t = ctx.t;
   const perspective = options.view === 'perspective';
   const cut = options.cutaway === true;
-  const wallHeight = Math.max(DEFAULT_WALL_HEIGHT_MM, ...[...source.ventZones, ...source.zones].map((zone) => zone.ceilingHeightMm));
+  const wallHeight = wallHeightMm([...source.ventZones, ...source.zones]);
   const { boxes: walls } = wallBoxes(source.walls, source.openings, { wallHeightMm: wallHeight });
   const insulation = insulationBoxes(source.walls, source.openings, { wallHeightMm: wallHeight });
   // The slab runs under the insulation too, as the cladding stands on it.

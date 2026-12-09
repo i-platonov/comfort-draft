@@ -163,6 +163,11 @@
         "layerOrder": "První vrstva leží na zdi, každá další na ní.",
         "flipSide": "Druhá strana",
         "clear": "Odebrat izolaci"
+      },
+      "quantities": {
+        "title": "Výměry stěn",
+        "walls": "Stěny, po odečtení otvorů",
+        "note": "Počítáno při výšce stěn {{height}} m (nejvyšší strop místnosti, nejméně 2,6 m); dveře se počítají jako 2,1 m a okna jako 1,2 m vysoké. Plocha izolace je plocha, kterou kryje, objem je její součin s tloušťkou vrstvy."
       }
     },
     "calibration": {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowDown,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Background, INSULATION_MATERIALS, InsulationMaterial } from '../../types';
 import { useStore } from '../../state/store';
+import { wallHeightMm, wallQuantities } from '../../geometry/wallQuantities';
 import {
   extractFloorPlan,
   FloorPlanExtractionProvider,
@@ -64,9 +65,17 @@ const PROVIDERS: Array<{
  * each keeps its own key, so switching between them doesn't lose the others'.
  */
 export default function FloorPlanExtractionCard({ background }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const walls = useStore((state) => state.walls);
   const openings = useStore((state) => state.openings);
+  const zones = useStore((state) => state.zones);
+  const ventZones = useStore((state) => state.ventZones);
+  const wallHeight = wallHeightMm([...zones, ...ventZones]);
+  const quantities = useMemo(() => wallQuantities(walls, openings, wallHeight), [walls, openings, wallHeight]);
+  const number = (value: number) =>
+    new Intl.NumberFormat(i18n.resolvedLanguage ?? 'en', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
+      value,
+    );
   const selectedWallIds = useStore((state) => state.selectedWallIds);
   const selectAllWalls = useStore((state) => state.selectAllWalls);
   const selectedOpeningId = useStore((state) => state.selectedOpeningId);
@@ -205,6 +214,29 @@ export default function FloorPlanExtractionCard({ background }: Props) {
         <p className="info" style={{ fontSize: '0.75rem' }}>
           {t('sidePanel.floorPlanExtraction.drawWallHint')}
         </p>
+      )}
+
+      {walls.length > 0 && (
+        <>
+          <h2 style={{ marginTop: '14px' }}>{t('sidePanel.floorPlanExtraction.quantities.title')}</h2>
+          <div className="setting-row">
+            <label>{t('sidePanel.floorPlanExtraction.quantities.walls')}</label>
+            <span>{number(quantities.wallAreaM2)} m²</span>
+          </div>
+          {quantities.insulation.map((row) => (
+            <div className="setting-row" key={`${row.material}-${row.thicknessMm}`}>
+              <label>
+                {t(`insulationMaterial.${row.material}`)} {row.thicknessMm} mm
+              </label>
+              <span>
+                {number(row.areaM2)} m² · {number(row.volumeM3)} m³
+              </span>
+            </div>
+          ))}
+          <p className="info" style={{ fontSize: '0.75rem' }}>
+            {t('sidePanel.floorPlanExtraction.quantities.note', { height: number(wallHeight / 1000) })}
+          </p>
+        </>
       )}
 
       {walls.length > 1 && (

@@ -1,5 +1,6 @@
 import { INSULATION_HATCH, insulationStrips, openingSpans, runsAround } from '../../geometry/wallInsulation';
 import type { OpeningSpan } from '../../geometry/wallInsulation';
+import { OPENING_HEIGHTS_MM } from '../../geometry/wallQuantities';
 import type { Opening, Wall } from '../../types';
 import type { Material } from './hatches';
 import { hatchDefs } from './hatches';
@@ -301,7 +302,11 @@ function carveAlongWall(
 }
 
 function heightsOf(options: WallBoxOptions): OpeningHeights {
-  return { doorHeight: options.doorHeightMm ?? 2100, sill: options.windowSillMm ?? 900, head: options.windowHeadMm ?? 2100 };
+  return {
+    doorHeight: options.doorHeightMm ?? OPENING_HEIGHTS_MM.door,
+    sill: options.windowSillMm ?? OPENING_HEIGHTS_MM.windowSill,
+    head: options.windowHeadMm ?? OPENING_HEIGHTS_MM.windowHead,
+  };
 }
 
 /**

@@ -154,6 +154,11 @@
         "layerOrder": "Die erste Schicht liegt an der Wand, jede weitere darauf.",
         "flipSide": "Andere Seite",
         "clear": "Dämmung entfernen"
+      },
+      "quantities": {
+        "title": "Wandmengen",
+        "walls": "Wände, abzüglich Öffnungen",
+        "note": "Bei einer Wandhöhe von {{height}} m (höchste Raumdecke, mindestens 2,6 m); Türen zählen mit 2,1 m, Fenster mit 1,2 m Höhe. Die Dämmfläche ist die bedeckte Fläche, das Volumen ist sie mal die Schichtdicke."
       }
     },
     "calibration": {

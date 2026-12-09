@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { insulationBoxes } from '../export/drawing/axo';
+import type { InsulationMaterial, Opening, Wall } from '../types';
+import { loadSampleProject } from '../export/drawing/fixtures/sampleProject';
+import { DEFAULT_WALL_HEIGHT_MM, wallHeightMm, wallQuantities } from './wallQuantities';
+
+const wall = (id: string, layers: Array<[InsulationMaterial, number]> = [], a = { x: 0, y: 0 }, b = { x: 4000, y: 0 }): Wall => ({
+  id,
+  a,
+  b,
+  thicknessMm: 200,
+  insulation: layers.length > 0 ? { side: -1, layers: layers.map(([material, thicknessMm], i) => ({ id: `${id}-${i}`, material, thicknessMm })) } : undefined,
+});
+const window: Opening = { id: 'win', kind: 'window', wallId: 'w', positionFraction: 0.5, widthMm: 1000 };
+const door: Opening = { id: 'door', kind: 'door', wallId: 'w', positionFraction: 0.15, widthMm: 900 };
+
+describe('wall height', () => {
+  it('is the tallest ceiling, never under the default', () => {
+    expect(wallHeightMm([])).toBe(DEFAULT_WALL_HEIGHT_MM);
+    expect(wallHeightMm([{ ceilingHeightMm: 2400 }])).toBe(DEFAULT_WALL_HEIGHT_MM);
+    expect(wallHeightMm([{ ceilingHeightMm: 2400 }, { ceilingHeightMm: 3100 }])).toBe(3100);
+  });
+});
+
+describe('wall quantities', () => {
+  it('takes doors and windows out of the wall area', () => {
+    const q = wallQuantities([wall('w')], [window, door], 2600);
+    // 4 m × 2.6 m, less a 1.0 × 1.2 m window and a 0.9 × 2.1 m door.
+    expect(q.openingAreaM2).toBeCloseTo(1 * 1.2 + 0.9 * 2.1, 9);
+    expect(q.wallAreaM2).toBeCloseTo(4 * 2.6 - 3.09, 9);
+    expect(q.insulation).toEqual([]);
+  });
+
+  it('measures a layer over the wall including its square ends, less the openings', () => {
+    const q = wallQuantities([wall('w', [['eps', 100]])], [window, door], 2600);
+    expect(q.insulation).toHaveLength(1);
+    const [eps] = q.insulation;
+    expect(eps).toMatchObject({ material: 'eps', thicknessMm: 100 });
+    expect(eps.areaM2).toBeCloseTo(4.2 * 2.6 - 3.09, 9);
+    expect(eps.volumeM3).toBeCloseTo((4.2 * 2.6 - 3.09) * 0.1, 9);
+  });
+
+  it('adds up walls with the same material and thickness, and keeps different ones apart in a fixed order', () => {
+    const walls = [
+      wall('a', [['glassWool', 60], ['eps', 100]]),
+      { ...wall('b', [['eps', 100]], { x: 0, y: 3000 }, { x: 4000, y: 3000 }) },
+      { ...wall('c', [['eps', 150]], { x: 0, y: 6000 }, { x: 4000, y: 6000 }) },
+    ];
+    const rows = wallQuantities(walls, [], 2600).insulation.map((row) => [row.material, row.thicknessMm, Number(row.areaM2.toFixed(2))]);
+    expect(rows).toEqual([
+      ['eps', 100, 2 * 4.2 * 2.6],
+      ['eps', 150, 4.2 * 2.6],
+      ['glassWool', 60, 4.2 * 2.6],
+    ].map(([m, t, a]) => [m, t, Number((a as number).toFixed(2))]));
+  });
+
+  it('agrees, layer by layer, with the volume of the 3D insulation boxes', () => {
+    const source = loadSampleProject();
+    const height = 2600;
+    const q = wallQuantities(source.walls, source.openings, height);
+    const boxes = insulationBoxes(source.walls, source.openings, { wallHeightMm: height });
+    const layerThickness = new Map(source.walls.flatMap((w) => (w.insulation?.layers ?? []).map((l) => [l.id, l.thicknessMm] as const)));
+    const boxVolumeM3 = boxes.reduce((sum, box) => sum + (box.w * box.d * box.h) / 1e9, 0);
+    expect(q.insulation.reduce((sum, row) => sum + row.volumeM3, 0)).toBeCloseTo(boxVolumeM3, 6);
+    expect(layerThickness.size).toBeGreaterThan(0);
+  });
+});
