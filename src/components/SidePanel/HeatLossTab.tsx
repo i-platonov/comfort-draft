@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Loader2, MapPin, Search, TriangleAlert } from 'lucide-react';
 import { fetchClimate, searchPlaces } from '../../climate/openMeteo';
 import type { Place } from '../../climate/openMeteo';
 import { useStore } from '../../state/store';
 import { calculateHeatLoss } from '../../geometry/heatLoss';
+import { calculateRoomHeatLoss } from '../../geometry/roomHeatLoss';
 import { ventTotals } from '../../geometry/quantities';
 import type { ThermalSettings } from '../../types';
 
@@ -28,6 +29,30 @@ export default function HeatLossTab() {
   const setOutdoorDesignTempC = useStore((state) => state.setOutdoorDesignTempC);
   const setHouseHeatLossW = useStore((state) => state.setHouseHeatLossW);
 
+  const zones = useStore((state) => state.zones);
+  const ventZones = useStore((state) => state.ventZones);
+  const setShowRoomHeatLoss = useStore((state) => state.setShowRoomHeatLoss);
+  // The plan labels each room with its loss while this tab is open.
+  useEffect(() => {
+    setShowRoomHeatLoss(true);
+    return () => setShowRoomHeatLoss(false);
+  }, [setShowRoomHeatLoss]);
+  const rooms = useMemo(
+    () =>
+      calculateRoomHeatLoss({
+        walls,
+        openings,
+        skylights,
+        deflectors,
+        construction,
+        indoorC,
+        outdoorC,
+        zones,
+        ventZones,
+      }),
+    [walls, openings, skylights, deflectors, construction, indoorC, outdoorC, zones, ventZones],
+  );
+  const roomsTotal = rooms.reduce((sum, room) => sum + room.totalW, 0);
   const result = useMemo(
     () => calculateHeatLoss({ walls, openings, skylights, deflectors, construction, indoorC, outdoorC }),
     [walls, openings, skylights, deflectors, construction, indoorC, outdoorC],
@@ -313,6 +338,46 @@ export default function HeatLossTab() {
           <p className="info" style={{ fontSize: '0.75rem' }}>
             * {t('heatLoss.assumedNote')}
           </p>
+        )}
+        {rooms.length > 0 && (
+          <>
+            <h2 style={{ marginTop: '14px' }}>{t('heatLoss.rooms')}</h2>
+            <table className="heat-loss-table">
+              <thead>
+                <tr>
+                  <th />
+                  <th>°C</th>
+                  <th>W</th>
+                  <th>W/m²</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rooms.map((room) => (
+                  <tr
+                    key={room.id}
+                    title={t('heatLoss.roomBreakdown', {
+                      transmission: fmt(room.transmissionW, 0),
+                      ventilation: fmt(room.ventilationW, 0),
+                      internal: fmt(room.internalW, 0),
+                    })}
+                  >
+                    <td>{room.named ? room.name : t('heatLoss.roomNumber', { number: room.name })}</td>
+                    <td>{fmt(room.temperatureC, 0)}</td>
+                    <td>{fmt(room.totalW, 0)}</td>
+                    <td>{fmt(room.perAreaWm2, 0)}</td>
+                  </tr>
+                ))}
+                <tr className="heat-loss-total">
+                  <td colSpan={2}>{t('heatLoss.roomsTotal')}</td>
+                  <td>{fmt(roomsTotal, 0)}</td>
+                  <td />
+                </tr>
+              </tbody>
+            </table>
+            <p className="info" style={{ fontSize: '0.75rem' }}>
+              {t('heatLoss.roomsNote')}
+            </p>
+          </>
         )}
         <button
           className="btn"

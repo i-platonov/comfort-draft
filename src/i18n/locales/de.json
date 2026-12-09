@@ -877,7 +877,12 @@
     "lookupFailed": "Das Klima konnte nicht ermittelt werden: {{error}}",
     "climateFrom": "{{place}}: geschätzt aus Tagestemperaturen {{from}}–{{to}} — Auslegung {{design}} °C, Jahresmittel {{mean}} °C. Prüfen Sie sie am nationalen Anhang zur EN 12831, dessen Tabellenwert für den Ort Vorrang hat.",
     "attribution": "Wetterdaten von Open-Meteo.com",
-    "locationNote": "Die Suche sendet den Ortsnamen und dann seine Koordinaten an Open-Meteo. Die Auslegungstemperatur ist der Median der kältesten Nacht jedes Winters 1991–2020; aus Reanalysedaten liegt sie bis etwa 3 K neben den Normwerten, meist auf der kälteren Seite."
+    "locationNote": "Die Suche sendet den Ortsnamen und dann seine Koordinaten an Open-Meteo. Die Auslegungstemperatur ist der Median der kältesten Nacht jedes Winters 1991–2020; aus Reanalysedaten liegt sie bis etwa 3 K neben den Normwerten, meist auf der kälteren Seite.",
+    "rooms": "Je Raum",
+    "roomNumber": "Raum {{number}}",
+    "roomsTotal": "Räume zusammen",
+    "roomBreakdown": "Transmission {{transmission}} W, Lüftung {{ventilation}} W, an Nachbarräume {{internal}} W",
+    "roomsNote": "Räume sind die von Wänden umschlossenen Flächen, jeder mit der Solltemperatur der Heizzone darin (sonst der Innen-Auslegungstemperatur); solange dieser Reiter offen ist, stehen sie im Plan. Ein Raum tauscht auch Wärme mit Nachbarn anderer Temperatur aus; bei anderen Raumtemperaturen als der Innen-Auslegungstemperatur ergeben die Räume einen anderen Wert als das Gebäude oben, das überall mit ihr rechnet."
   },
   "masonry": {
     "porotherm30": "Porotherm 30 Profi",

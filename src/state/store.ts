@@ -312,6 +312,8 @@ interface StoreState {
   selectedOpeningId: string | null;
   /** The openings (and roof windows) ticked in the Openings tab: they are outlined on the plan while ticked. */
   checkedOpeningIds: string[];
+  /** Whether the plan shows each room's heat loss: while the Heat loss tab is open. */
+  showRoomHeatLoss: boolean;
   /** First point of a wall being drawn by hand — the wall counterpart of `drawRectStart`. */
   drawWallStart: Point | null;
 
@@ -732,6 +734,7 @@ interface StoreState {
   deleteOpening: (id: string) => void;
   selectOpening: (id: string | null) => void;
   setCheckedOpeningIds: (ids: string[]) => void;
+  setShowRoomHeatLoss: (show: boolean) => void;
   /** Slide an opening along its wall (0 at `a`, 1 at `b`) — dragging its marker on canvas. */
   updateOpeningPosition: (id: string, positionFraction: number) => void;
   updateOpeningWidth: (id: string, widthMm: number) => void;
@@ -900,6 +903,7 @@ function createTransientState(): Pick<
   | 'selectedWallIds'
   | 'selectedOpeningId'
   | 'checkedOpeningIds'
+  | 'showRoomHeatLoss'
   | 'toolMode'
   | 'drawingPoints'
   | 'drawRectStart'
@@ -933,6 +937,7 @@ function createTransientState(): Pick<
     selectedWallIds: [],
     selectedOpeningId: null,
     checkedOpeningIds: [],
+    showRoomHeatLoss: false,
     toolMode: 'select',
     drawingPoints: [],
     drawRectStart: null,
@@ -4823,6 +4828,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   selectOpening: (id) => set({ selectedOpeningId: id, selectedWallIds: id ? [] : get().selectedWallIds }),
 
   setCheckedOpeningIds: (ids) => set({ checkedOpeningIds: ids }),
+
+  setShowRoomHeatLoss: (show) => set({ showRoomHeatLoss: show }),
 
   updateOpeningPosition: (id, positionFraction) => {
     const { openings } = get();

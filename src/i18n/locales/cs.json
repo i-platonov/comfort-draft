@@ -906,7 +906,12 @@
     "lookupFailed": "Klima se nepodařilo zjistit: {{error}}",
     "climateFrom": "{{place}}: odhad z denních teplot {{from}}–{{to}} — výpočtová {{design}} °C, průměrná roční {{mean}} °C. Ověřte je podle národní přílohy k ČSN EN 12831, jejíž hodnota pro místo má přednost.",
     "attribution": "Meteorologická data: Open-Meteo.com",
-    "locationNote": "Vyhledání odešle název místa a poté jeho souřadnice službě Open-Meteo. Výpočtová teplota je medián nejchladnější noci každé zimy z let 1991–2020; z reanalýzy vychází do asi 3 K od normových hodnot, většinou na chladnější straně."
+    "locationNote": "Vyhledání odešle název místa a poté jeho souřadnice službě Open-Meteo. Výpočtová teplota je medián nejchladnější noci každé zimy z let 1991–2020; z reanalýzy vychází do asi 3 K od normových hodnot, většinou na chladnější straně.",
+    "rooms": "Po místnostech",
+    "roomNumber": "Místnost {{number}}",
+    "roomsTotal": "Místnosti celkem",
+    "roomBreakdown": "Prostupem {{transmission}} W, větráním {{ventilation}} W, do sousedních místností {{internal}} W",
+    "roomsNote": "Místnosti jsou prostory ohraničené zdmi, každá s cílovou teplotou topné zóny, která v ní leží (jinak s výpočtovou vnitřní teplotou); dokud je tato záložka otevřená, jsou popsané v plánu. Místnost si vyměňuje teplo i se sousedními o jiné teplotě; při teplotách jiných než výpočtová vnitřní dávají místnosti dohromady jiný údaj než budova výše, která s ní počítá všude."
   },
   "masonry": {
     "porotherm30": "Porotherm 30 Profi",

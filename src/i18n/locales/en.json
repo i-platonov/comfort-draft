@@ -877,7 +877,12 @@
     "lookupFailed": "Could not look the climate up: {{error}}",
     "climateFrom": "{{place}}: estimated from daily temperatures {{from}}–{{to}} — design {{design}} °C, mean annual {{mean}} °C. Check them against the national annex to EN 12831, whose table value for the place takes precedence.",
     "attribution": "Weather data by Open-Meteo.com",
-    "locationNote": "Looking up sends the place name, and then its coordinates, to Open-Meteo. The design temperature is the median, over the winters of 1991–2020, of each winter's coldest night: from reanalysis data it comes within about 3 K of the standard values, mostly on the cold side."
+    "locationNote": "Looking up sends the place name, and then its coordinates, to Open-Meteo. The design temperature is the median, over the winters of 1991–2020, of each winter's coldest night: from reanalysis data it comes within about 3 K of the standard values, mostly on the cold side.",
+    "rooms": "Per room",
+    "roomNumber": "Room {{number}}",
+    "roomsTotal": "Rooms together",
+    "roomBreakdown": "Transmission {{transmission}} W, ventilation {{ventilation}} W, to neighbouring rooms {{internal}} W",
+    "roomsNote": "Rooms are the spaces the walls enclose, each at the target temperature of the heating zone in it (else the indoor design temperature); they are labelled on the plan while this tab is open. A room also exchanges heat with neighbours at another temperature; with room temperatures other than the indoor design temperature, the rooms add up to a different figure from the building one above, which takes that temperature throughout."
   },
   "masonry": {
     "porotherm30": "Porotherm 30 Profi",

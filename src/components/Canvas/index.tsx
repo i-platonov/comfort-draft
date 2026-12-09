@@ -35,6 +35,7 @@ import { getDuctIncomingDirection, snapFirstDuctPoint } from '../../geometry/duc
 import { snapToWallEnds } from '../../geometry/wallSnap';
 import { DEFAULT_OPENING_WIDTH_MM, DEFAULT_SKYLIGHT_SIZE_MM, placeOpeningOnWall } from '../../geometry/openingPlacement';
 import SkylightLayer from './SkylightLayer';
+import RoomHeatLossLayer from './RoomHeatLossLayer';
 import { DUCT_CORNER_RADIUS_MM, generateZigzagPath } from '../../geometry/zigzag';
 import { findPlumbingConnectionHit } from '../../geometry/plumbingRouting';
 
@@ -161,6 +162,7 @@ export default function Canvas() {
     skylights,
     addOpening,
     addSkylight,
+    showRoomHeatLoss,
   } = useStore();
 
   useEffect(() => {
@@ -867,6 +869,8 @@ export default function Canvas() {
           pxPerMm={pxPerMm}
         />
       )}
+
+      {designMode === 'construction' && showRoomHeatLoss && <RoomHeatLossLayer pxPerMm={pxPerMm} />}
 
       {designMode === 'construction' && (
         <SkylightLayer skylights={skylights} highlightedIds={checkedOpeningIds} interactive={toolMode === 'select'} pxPerMm={pxPerMm} />
