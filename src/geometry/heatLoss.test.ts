@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ConstructionSettings, Opening, VentDeflector, Wall } from '../types';
 import { DEFAULT_CONSTRUCTION } from '../state/construction';
-import { ASSUMED_U, INSULATION_LAMBDA, ROOF_SPACE_B, calculateHeatLoss, groundFactor, wallU } from './heatLoss';
+import { ASSUMED_U, INSULATION_LAMBDA, RING_BEAM_CONCRETE_LAMBDA, ROOF_SPACE_B, calculateHeatLoss, groundFactor, wallU } from './heatLoss';
 
 const wall = (id: string, ax: number, ay: number, bx: number, by: number, extra: Partial<Wall> = {}): Wall => ({ id, a: { x: ax, y: ay }, b: { x: bx, y: by }, thicknessMm: 300, ...extra });
 /** A 6 × 4 m room to the wall centres, 300 mm walls: 5.7 × 3.7 m clear inside. */
@@ -110,6 +110,30 @@ describe('transmission heat loss', () => {
     expect(element(result, 'plinth')!.areaM2).toBeCloseTo(20 * 0.3, 9);
     expect(element(result, 'walls')!.areaM2).toBeCloseTo(20 * 2.3, 9);
     expect(element(result, 'plinth')!.uValue).toBeCloseTo(1 / (0.13 + 1.5 + 0.1 / INSULATION_LAMBDA.xps + 0.04), 9);
+  });
+
+  it('splits off the ring beam at the top of the walls, through concrete, less its own insulation, plus the wall\'s layers', () => {
+    const insulated = room.map((w) => ({ ...w, insulation: { side: 1 as const, layers: [{ id: 'e', material: 'eps' as const, thicknessMm: 150 }] } }));
+    const ringBeam = { heightMm: 250, insulation: { material: 'xps' as const, thicknessMm: 80 } };
+    const result = run({ walls: insulated, construction: { ...plain, ringBeam } });
+    expect(element(result, 'ringBeam')!.areaM2).toBeCloseTo(20 * 0.25, 9);
+    expect(element(result, 'walls')!.areaM2).toBeCloseTo(20 * 2.35, 9);
+    expect(element(result, 'ringBeam')!.uValue).toBeCloseTo(
+      1 / (0.13 + 0.22 / RING_BEAM_CONCRETE_LAMBDA + 0.08 / INSULATION_LAMBDA.xps + 0.15 / INSULATION_LAMBDA.eps + 0.04),
+      9,
+    );
+    // Bare concrete loses more than the masonry it replaces; set-in insulation can more than make up for it.
+    const bare = run({ walls: insulated, construction: { ...plain, ringBeam: { heightMm: 250, insulation: null } } });
+    expect(bare.transmissionW).toBeGreaterThan(run({ walls: insulated }).transmissionW);
+    expect(result.transmissionW).toBeLessThan(bare.transmissionW);
+  });
+
+  it('takes from the ring beam only the part of an opening that reaches into it', () => {
+    const tall: Opening = { id: 'o', kind: 'window', wallId: 'n', positionFraction: 0.5, widthMm: 1000, heightMm: 2000, sillMm: 500 };
+    const ringBeam = { heightMm: 250, insulation: null };
+    // The window's top at 2500 reaches 150 mm into the beam (2350–2600).
+    const result = run({ openings: [tall], construction: { ...plain, ringBeam } });
+    expect(element(result, 'ringBeam')!.areaM2).toBeCloseTo(20 * 0.25 - 1 * 0.15, 9);
   });
 
   it('adds the thermal-bridge allowance over the whole envelope, the floor and ceiling at their reduced temperature difference', () => {

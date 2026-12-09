@@ -1,8 +1,8 @@
-import type { ConstructionSettings, Opening, PlinthInsulationMaterial, Skylight, VentDeflector, Wall } from '../types';
+import type { ConstructionSettings, Opening, PlinthInsulationMaterial, RingBeam, Skylight, VentDeflector, Wall } from '../types';
 import { buildingQuantities } from './buildingQuantities';
 import { exteriorWallIds, isExteriorOpening } from './exteriorWalls';
 import { openingExtentMm } from './openingDimensions';
-import { plinthZoneAreaMm2 } from './plinthInsulation';
+import { plinthZoneAreaMm2, ringBeamZoneAreaMm2 } from './plinthInsulation';
 import { ventTotals } from './quantities';
 import { insulationLambda } from './thermalConductivity';
 import { wallLambda } from './masonry';
@@ -38,7 +38,7 @@ export const AIR_HEAT_CAPACITY = 0.34;
 /** EN 12831 shielding coefficient for infiltration (moderately shielded building). */
 export const SHIELDING_E = 0.02;
 
-export type HeatLossElementKey = 'walls' | 'plinth' | 'windows' | 'doors' | 'roofWindows' | 'floor' | 'ceiling' | 'thermalBridges';
+export type HeatLossElementKey = 'walls' | 'plinth' | 'ringBeam' | 'windows' | 'doors' | 'roofWindows' | 'floor' | 'ceiling' | 'thermalBridges';
 
 export interface HeatLossElement {
   key: HeatLossElementKey;
@@ -97,6 +97,26 @@ export function wallU(wall: Wall, masonryLambda: number, plinthBoard?: { materia
   return uFrom([R_SI_WALL, wall.thicknessMm / 1000 / wallLambda(wall, masonryLambda), ...insulation, R_SE]);
 }
 
+/** λ of the reinforced concrete of a ring beam, W/(m·K). */
+export const RING_BEAM_CONCRETE_LAMBDA = 1.58;
+
+/**
+ * U of a wall where the ring beam runs: concrete through the wall's thickness, less the ring beam's
+ * own insulation set into its outer side, and the wall's insulation layers, which carry on over it.
+ */
+export function ringBeamU(wall: Wall, ringBeam: RingBeam): number {
+  const board = ringBeam.insulation;
+  const boardMm = board ? Math.min(board.thicknessMm, wall.thicknessMm) : 0;
+  const layers = (wall.insulation?.layers ?? []).map((layer) => layer.thicknessMm / 1000 / insulationLambda(layer));
+  return uFrom([
+    R_SI_WALL,
+    (wall.thicknessMm - boardMm) / 1000 / RING_BEAM_CONCRETE_LAMBDA,
+    ...(board ? [boardMm / 1000 / insulationLambda(board)] : []),
+    ...layers,
+    R_SE,
+  ]);
+}
+
 /** U of the floor on ground: the slab and any floor insulation. */
 export function floorU(construction: ConstructionSettings): number {
   const board = construction.floorInsulation;
@@ -136,6 +156,8 @@ export function calculateHeatLoss(input: HeatLossInput): HeatLossResult {
   let wallH = 0;
   let plinthArea = 0;
   let plinthH = 0;
+  let ringArea = 0;
+  let ringH = 0;
   for (const wall of outsideWalls) {
     const length = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y);
     let net = length * height;
@@ -144,7 +166,12 @@ export function calculateHeatLoss(input: HeatLossInput): HeatLossResult {
       net -= opening.widthMm * (top - bottom);
     }
     const plinth = plinthBoard ? plinthZoneAreaMm2(wall, openings, construction.soklHeightMm, height, { start: 0, end: length, alongMm: length }) : 0;
-    const above = (net - plinth) / 1e6;
+    const ring = ringBeamZoneAreaMm2(wall, openings, construction, { start: 0, end: length, alongMm: length });
+    if (construction.ringBeam && ring > 0) {
+      ringArea += ring / 1e6;
+      ringH += (ring / 1e6) * ringBeamU(wall, construction.ringBeam);
+    }
+    const above = (net - plinth - ring) / 1e6;
     wallArea += above;
     wallH += above * wallU(wall, thermal.masonryLambda);
     if (plinthBoard && plinth > 0) {
@@ -179,6 +206,7 @@ export function calculateHeatLoss(input: HeatLossInput): HeatLossResult {
   const rows: Array<Omit<HeatLossElement, 'heatW'>> = [
     { key: 'walls', areaM2: wallArea, uValue: wallArea > 0 ? wallH / wallArea : null, hWK: wallH, assumed: 0 },
     ...(plinthArea > 0 ? [{ key: 'plinth' as const, areaM2: plinthArea, uValue: plinthH / plinthArea, hWK: plinthH, assumed: 0 }] : []),
+    ...(ringArea > 0 ? [{ key: 'ringBeam' as const, areaM2: ringArea, uValue: ringH / ringArea, hWK: ringH, assumed: 0 }] : []),
     windows,
     doors,
     roofWindows,

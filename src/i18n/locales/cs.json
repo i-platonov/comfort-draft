@@ -781,7 +781,8 @@
       "ceilingArea": "Plocha stropu",
       "ceilingInsulation": "Izolace stropu",
       "northOffset": "Odklon severu",
-      "plinthInsulation": "Izolace soklu"
+      "plinthInsulation": "Izolace soklu",
+      "ringBeam": "Věnec"
     },
     "schedule": {
       "title": "Výpisy",
@@ -856,7 +857,12 @@
     "northNote": "Úhel po směru hodinových ručiček od horního okraje výkresu k severu. O tento úhel se otočí severka na exportovaných výkresech.",
     "plinth": "Sokl",
     "insulationType": "Typ izolace",
-    "plinthArea": "Plocha izolace soklu"
+    "plinthArea": "Plocha izolace soklu",
+    "ringBeam": "Věnec",
+    "ringBeamOn": "Betonový věnec v horní části obvodových stěn",
+    "ringBeamHeight": "Výška",
+    "ringBeamInsulation": "Izolace z vnější strany",
+    "ringBeamNote": "Železobeton (λ {{lambda}} W/mK) přes celou tloušťku stěny v horní části obvodových stěn. Jeho izolace je vložena z vnější strany do líce stěny a zabírá místo betonu; vlastní izolační vrstvy stěny pokračují přes něj. V tepelné ztrátě se jeho pás počítá zvlášť od stěn."
   },
   "openingsTab": {
     "window": "Okno",
@@ -920,7 +926,8 @@
       "roofWindows": "Střešní okna",
       "floor": "Podlaha na terénu",
       "ceiling": "Strop",
-      "thermalBridges": "Tepelné mosty"
+      "thermalBridges": "Tepelné mosty",
+      "ringBeam": "Věnec"
     },
     "transmission": "Prostupem",
     "ventilationLoss": "Větráním (ohřev {{airflow}} m³/h)",

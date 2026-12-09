@@ -756,7 +756,8 @@
       "ceilingArea": "Ceiling area",
       "ceilingInsulation": "Ceiling insulation",
       "northOffset": "North offset",
-      "plinthInsulation": "Plinth insulation"
+      "plinthInsulation": "Plinth insulation",
+      "ringBeam": "Ring beam"
     },
     "schedule": {
       "title": "Schedules",
@@ -830,7 +831,12 @@
     "northNote": "The angle, clockwise from the top of the drawing, to plan north. The north arrow on exported sheets turns by it.",
     "plinth": "Plinth",
     "insulationType": "Insulation type",
-    "plinthArea": "Plinth insulation area"
+    "plinthArea": "Plinth insulation area",
+    "ringBeam": "Ring beam",
+    "ringBeamOn": "Concrete ring beam at the top of the outside walls",
+    "ringBeamHeight": "Height",
+    "ringBeamInsulation": "Insulation on the outer side",
+    "ringBeamNote": "Reinforced concrete (λ {{lambda}} W/mK) through the wall's thickness at the top of the outside walls. Its insulation is set into the wall's outer side, taking that much of the concrete's place; the wall's own insulation layers carry on over it. In the heat loss its band is counted apart from the walls."
   },
   "openingsTab": {
     "window": "Window",
@@ -891,7 +897,8 @@
       "roofWindows": "Roof windows",
       "floor": "Floor on ground",
       "ceiling": "Ceiling",
-      "thermalBridges": "Thermal bridges"
+      "thermalBridges": "Thermal bridges",
+      "ringBeam": "Ring beam"
     },
     "transmission": "Transmission",
     "ventilationLoss": "Ventilation ({{airflow}} m³/h heated)",

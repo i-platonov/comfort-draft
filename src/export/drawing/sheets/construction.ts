@@ -116,6 +116,18 @@ export function buildingSchedule(ctx: DrawContext, source: DrawingSource, widthM
     ['wallHeight', `${ctx.fmt(construction.wallHeightMm, 0)} mm`],
     ['plinth', `${ctx.fmt(construction.soklHeightMm, 0)} mm`],
     ['plinthInsulation', board(building.plinthInsulation)],
+    ...(construction.ringBeam
+      ? [
+          [
+            'ringBeam',
+            `${ctx.fmt(construction.ringBeam.heightMm, 0)} mm${
+              construction.ringBeam.insulation
+                ? ` · ${t(`insulationMaterial.${construction.ringBeam.insulation.material}`)} ${ctx.fmt(construction.ringBeam.insulation.thicknessMm, 0)} mm`
+                : ''
+            }`,
+          ] as [string, string],
+        ]
+      : []),
     ['wallArea', `${ctx.fmt(walls.wallAreaM2, 2)} m²`],
     ['floorArea', `${ctx.fmt(building.floorAreaM2, 2)} m²`],
     ['floorInsulation', board(building.floorInsulation)],

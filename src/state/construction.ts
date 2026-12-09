@@ -1,6 +1,6 @@
-import type { BuildingLocation, ConstructionSettings, FloorInsulationMaterial, InsulationBoard, PlinthInsulationMaterial, ThermalSettings } from '../types';
+import type { BuildingLocation, ConstructionSettings, FloorInsulationMaterial, InsulationBoard, PlinthInsulationMaterial, RingBeamInsulationMaterial, ThermalSettings } from '../types';
 import { isValidLambda } from '../geometry/thermalConductivity';
-import { FLOOR_INSULATION_MATERIALS, INSULATION_MATERIALS, PLINTH_INSULATION_MATERIALS } from '../types';
+import { FLOOR_INSULATION_MATERIALS, INSULATION_MATERIALS, PLINTH_INSULATION_MATERIALS, RING_BEAM_INSULATION_MATERIALS } from '../types';
 
 /** The building parameters of a new project. */
 export const DEFAULT_CONSTRUCTION: ConstructionSettings = {
@@ -8,6 +8,7 @@ export const DEFAULT_CONSTRUCTION: ConstructionSettings = {
   soklHeightMm: 300,
   plinthInsulation: null,
   floorInsulation: null,
+  ringBeam: null,
   ceiling: { areaSqM: null, insulation: null },
   northOffsetDeg: 0,
   thermal: {
@@ -24,6 +25,8 @@ export const DEFAULT_CONSTRUCTION: ConstructionSettings = {
 };
 
 export const WALL_HEIGHT_RANGE_MM = { min: 500, max: 10000 } as const;
+/** A new ring beam's height, mm: a typical one in a family house. */
+export const DEFAULT_RING_BEAM_HEIGHT_MM = 250;
 const MAX_INSULATION_THICKNESS_MM = 1000;
 
 /** A change to the building parameters; `null` for an insulation or the ceiling area clears it. */
@@ -32,6 +35,8 @@ export interface ConstructionPatch {
   soklHeightMm?: number;
   plinthInsulation?: InsulationBoard<PlinthInsulationMaterial> | null;
   floorInsulation?: InsulationBoard<FloorInsulationMaterial> | null;
+  /** null removes the ring beam; a patch adds one (250 mm, no insulation, unless given) or changes it. */
+  ringBeam?: { heightMm?: number; insulation?: InsulationBoard<RingBeamInsulationMaterial> | null } | null;
   ceiling?: { areaSqM?: number | null; insulation?: InsulationBoard | null };
   northOffsetDeg?: number;
   thermal?: Partial<ThermalSettings>;
@@ -72,6 +77,21 @@ export function applyConstructionPatch(current: ConstructionSettings, patch: Con
   if (patch.floorInsulation !== undefined) {
     next.floorInsulation = patch.floorInsulation === null ? null : (board(patch.floorInsulation, FLOOR_INSULATION_MATERIALS) ?? current.floorInsulation);
   }
+  if (patch.ringBeam !== undefined) {
+    if (patch.ringBeam === null) next.ringBeam = null;
+    else {
+      const base = current.ringBeam ?? { heightMm: DEFAULT_RING_BEAM_HEIGHT_MM, insulation: null };
+      const height = patch.ringBeam.heightMm;
+      const insulation = patch.ringBeam.insulation;
+      next.ringBeam = {
+        heightMm: isNumber(height) && height > 0 ? height : base.heightMm,
+        insulation: insulation === undefined ? base.insulation : insulation === null ? null : (board(insulation, RING_BEAM_INSULATION_MATERIALS) ?? base.insulation),
+      };
+    }
+  }
+  // The ring beam sits on top of the plinth at the most.
+  if (next.ringBeam) next.ringBeam = { ...next.ringBeam, heightMm: Math.min(next.ringBeam.heightMm, next.wallHeightMm - next.soklHeightMm) };
+  if (next.ringBeam && next.ringBeam.heightMm <= 0) next.ringBeam = null;
   if (patch.ceiling?.areaSqM !== undefined) {
     const area = patch.ceiling.areaSqM;
     next.ceiling.areaSqM = area === null ? null : isNumber(area) && area >= 0 ? area : current.ceiling.areaSqM;
@@ -130,6 +150,13 @@ export function hydrateConstruction(raw: unknown): ConstructionSettings {
     soklHeightMm: value.soklHeightMm as number,
     plinthInsulation: board(value.plinthInsulation, PLINTH_INSULATION_MATERIALS),
     floorInsulation: board(value.floorInsulation, FLOOR_INSULATION_MATERIALS),
+    ringBeam:
+      value.ringBeam && typeof value.ringBeam === 'object'
+        ? {
+            heightMm: (value.ringBeam as Record<string, unknown>).heightMm as number,
+            insulation: board((value.ringBeam as Record<string, unknown>).insulation, RING_BEAM_INSULATION_MATERIALS),
+          }
+        : null,
     ceiling: {
       areaSqM: ceiling.areaSqM === null ? null : (ceiling.areaSqM as number),
       insulation: board(ceiling.insulation, INSULATION_MATERIALS),
