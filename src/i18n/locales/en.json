@@ -679,6 +679,41 @@
         "plinth": "Plinth (sokl) {{height}} mm",
         "floorInsulation": "Floor insulation: {{material}} {{thickness}} mm"
       }
+    },
+    "openings": {
+      "title": "Window and door schedule",
+      "ref": "Ref.",
+      "type": "Type",
+      "size": "Size",
+      "sill": "Sill",
+      "area": "Area",
+      "uw": "Uw",
+      "window": "Window",
+      "outsideDoor": "Outside door",
+      "roofWindow": "Roof window",
+      "refWindow": "W",
+      "refDoor": "D",
+      "refRoofWindow": "R",
+      "total": {
+        "windows": "Windows",
+        "outsideDoors": "Outside doors",
+        "roofWindows": "Roof windows"
+      }
+    },
+    "building": {
+      "title": "Building",
+      "wallHeight": "Wall height",
+      "plinth": "Plinth (sokl)",
+      "wallArea": "Walls, net",
+      "floorArea": "Floor area",
+      "floorInsulation": "Floor insulation",
+      "ceilingArea": "Ceiling area",
+      "ceilingInsulation": "Ceiling insulation",
+      "northOffset": "North offset"
+    },
+    "schedule": {
+      "title": "Schedules",
+      "subtitle": "Windows, doors and building"
     }
   },
   "exportDrawing": {
@@ -705,7 +740,8 @@
       "heating": "heating-plan",
       "ventilation": "ventilation-plan",
       "electrical": "electrical-plan",
-      "axonometric": "axonometry"
+      "axonometric": "axonometry",
+      "schedule": "construction-schedule"
     },
     "view": "View",
     "viewIsometric": "Isometric",

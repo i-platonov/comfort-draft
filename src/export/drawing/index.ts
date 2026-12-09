@@ -1,6 +1,7 @@
 import { DrawContext } from './context';
 import { composePlanSheet } from './layout';
 import { buildAxonometricPlan } from './sheets/axonometric';
+import { buildSchedulePlan } from './sheets/construction';
 import { buildElectricalPlan } from './sheets/electrical';
 import { buildHeatingPlan } from './sheets/heating';
 import { buildVentilationPlan } from './sheets/ventilation';
@@ -22,6 +23,7 @@ export function renderDrawingSheet(source: DrawingSource, options: SheetOptions,
     ventilation: buildVentilationPlan,
     electrical: buildElectricalPlan,
     axonometric: buildAxonometricPlan,
+    schedule: buildSchedulePlan,
   }[options.kind];
   const plan = build(ctx, source, options);
   return composePlanSheet(plan, options, t);

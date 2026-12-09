@@ -57,6 +57,10 @@ function device(id: string, name: string, kind: string, position: { x: number; y
 }
 
 export const SAMPLE_PROJECT = {
+  skylights: [
+    { id: 'sky-1', name: 'Střešní okno 1', widthMm: 780, heightMm: 1180, uw: 1.0 },
+    { id: 'sky-2', name: 'Střešní okno 2', widthMm: 1140, heightMm: 1180 },
+  ],
   // The building around the sample's rooms: a plinth, insulated floor and ceiling, and a plan whose north is 25° off the top.
   construction: {
     wallHeightMm: 2600,
@@ -182,12 +186,12 @@ export const SAMPLE_PROJECT = {
     device('e-z-bath', 'Z8', 'socket', { x: 8700, y: 6000 }, 'c-bed-bath', { roomName: 'Koupelna', rotationDeg: 90 }),
   ],
   openings: [
-    { id: 'o-living-window', kind: 'window', wallId: 'w-top', positionFraction: 0.22, widthMm: 1800, heightMm: 1500, sillMm: 600 },
-    { id: 'o-living-window-2', kind: 'window', wallId: 'w-left', positionFraction: 0.5, widthMm: 1500 },
-    { id: 'o-kitchen-window', kind: 'window', wallId: 'w-top', positionFraction: 0.53, widthMm: 900 },
-    { id: 'o-bed-window', kind: 'window', wallId: 'w-right', positionFraction: 0.27, widthMm: 1200 },
-    { id: 'o-bath-window', kind: 'window', wallId: 'w-right', positionFraction: 0.78, widthMm: 600 },
-    { id: 'o-entrance', kind: 'door', wallId: 'w-bottom', positionFraction: 0.467, widthMm: 1000, swingSide: -1, hinge: 'b' },
+    { id: 'o-living-window', kind: 'window', wallId: 'w-top', positionFraction: 0.22, widthMm: 1800, heightMm: 1500, sillMm: 600, uw: 0.85 },
+    { id: 'o-living-window-2', kind: 'window', wallId: 'w-left', positionFraction: 0.5, widthMm: 1500, uw: 0.9 },
+    { id: 'o-kitchen-window', kind: 'window', wallId: 'w-top', positionFraction: 0.53, widthMm: 900, uw: 1.1 },
+    { id: 'o-bed-window', kind: 'window', wallId: 'w-right', positionFraction: 0.27, widthMm: 1200, uw: 0.9 },
+    { id: 'o-bath-window', kind: 'window', wallId: 'w-right', positionFraction: 0.78, widthMm: 600, uw: 1.1 },
+    { id: 'o-entrance', kind: 'door', wallId: 'w-bottom', positionFraction: 0.467, widthMm: 1000, swingSide: -1, hinge: 'b', uw: 1.0 },
     { id: 'o-living-door', kind: 'door', wallId: 'w-living', positionFraction: 0.86, widthMm: 800 },
     { id: 'o-kitchen-door', kind: 'door', wallId: 'w-cross', positionFraction: 0.13, widthMm: 800 },
     { id: 'o-bed-door', kind: 'door', wallId: 'w-mid', positionFraction: 0.4, widthMm: 800 },

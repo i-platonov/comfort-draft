@@ -704,6 +704,41 @@
         "plinth": "Sokl {{height}} mm",
         "floorInsulation": "Izolace podlahy: {{material}} {{thickness}} mm"
       }
+    },
+    "openings": {
+      "title": "Výpis oken a dveří",
+      "ref": "Ozn.",
+      "type": "Druh",
+      "size": "Rozměr",
+      "sill": "Parapet",
+      "area": "Plocha",
+      "uw": "Uw",
+      "window": "Okno",
+      "outsideDoor": "Venkovní dveře",
+      "roofWindow": "Střešní okno",
+      "refWindow": "O",
+      "refDoor": "D",
+      "refRoofWindow": "S",
+      "total": {
+        "windows": "Okna",
+        "outsideDoors": "Venkovní dveře",
+        "roofWindows": "Střešní okna"
+      }
+    },
+    "building": {
+      "title": "Budova",
+      "wallHeight": "Výška stěn",
+      "plinth": "Sokl",
+      "wallArea": "Stěny, čisté",
+      "floorArea": "Plocha podlahy",
+      "floorInsulation": "Izolace podlahy",
+      "ceilingArea": "Plocha stropu",
+      "ceilingInsulation": "Izolace stropu",
+      "northOffset": "Odklon severu"
+    },
+    "schedule": {
+      "title": "Výpisy",
+      "subtitle": "Okna, dveře a budova"
     }
   },
   "exportDrawing": {
@@ -731,7 +766,8 @@
       "heating": "vytapeni-pudorys",
       "ventilation": "vzduchotechnika-pudorys",
       "electrical": "elektro-pudorys",
-      "axonometric": "axonometrie"
+      "axonometric": "axonometrie",
+      "schedule": "vypis-konstrukce"
     },
     "view": "Pohled",
     "viewIsometric": "Izometrie",

@@ -302,3 +302,68 @@ describe('north arrow', () => {
     }
   });
 });
+
+describe('schedule sheet', () => {
+  const source = loadSampleProject();
+  const schedule: SheetOptions = { ...base, kind: 'schedule', locale: 'en' };
+  const render = (src = source, options = schedule) => renderDrawingSheet(src, options, sampleTranslator('en')).svg;
+  const textOf = (svg: string) => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+
+  it('lists every window, the outside doors and the roof windows with their size, raise, area and Uw', () => {
+    const texts = textOf(render());
+    for (const ref of ['W1', 'W5', 'D1', 'R1', 'R2']) expect(texts).toContain(ref);
+    // The living-room window is 1800 wide and the sample raises it 600 and makes it 1500 tall: 2,70 m², Uw 0.85.
+    expect(texts).toContain('1800 × 1500');
+    expect(texts).toContain('600');
+    expect(texts).toContain('2.70');
+    expect(texts).toContain('0.85');
+    // A roof window with no Uw yet shows a dash.
+    expect(texts.filter((text) => text === '–').length).toBeGreaterThan(0);
+  });
+
+  it('leaves out the doors inside the building', () => {
+    const texts = textOf(render());
+    expect(texts.filter((text) => /^D\d+$/.test(text))).toEqual(['D1']);
+  });
+
+  it('totals each group, with the mean Uw weighted by area', () => {
+    const texts = textOf(render());
+    const windows = source.openings.filter((o) => o.kind === 'window');
+    const height = (o: (typeof windows)[number]) => o.heightMm ?? 1200;
+    const area = windows.reduce((sum, o) => sum + (o.widthMm * height(o)) / 1e6, 0);
+    const meanUw = windows.reduce((sum, o) => sum + ((o.widthMm * height(o)) / 1e6) * (o.uw ?? 0), 0) / area;
+    expect(texts).toContain(`Windows (${windows.length})`);
+    expect(texts).toContain(area.toFixed(2));
+    expect(texts).toContain(`Ø ${meanUw.toFixed(2)}`);
+    expect(texts).toContain('Roof windows (2)');
+  });
+
+  it('prints the building table from the same functions as the panel', () => {
+    const texts = textOf(render());
+    expect(texts).toContain('2600 mm');
+    expect(texts).toContain('300 mm');
+    expect(texts).toContain('25°');
+    expect(texts.some((text) => /^Grey EPS \(graphite\) 100 mm · \d+\.\d\d m³$/.test(text))).toBe(true);
+    expect(texts.some((text) => /^Glass wool 250 mm · \d+\.\d\d m³$/.test(text))).toBe(true);
+  });
+
+  it('shows no scale and no view title, being only tables', () => {
+    const svg = render();
+    // The title block's scale cell is a dash, not 1:N, and there is no view title or scale caption under a drawing.
+    expect(textOf(svg)).not.toContain('1:20');
+    expect(svg).toContain('id="view-title"/>');
+  });
+
+  it('is only the building table when nothing is listed, and says "–" for no insulation', () => {
+    const bare = { ...source, openings: [], skylights: [], construction: { ...source.construction, floorInsulation: null, ceiling: { areaSqM: null, insulation: null } } };
+    const texts = textOf(render(bare));
+    expect(texts).not.toContain('Window and door schedule');
+    expect(texts).toContain('Building');
+    // Two dashes for the missing insulation, one for the title block's scale.
+    expect(texts.filter((text) => text === '–')).toHaveLength(3);
+  });
+
+  it('matches the snapshot (monochrome, Czech, A3)', async () => {
+    await expect(snapshotSvg(renderDrawingSheet(source, { ...schedule, locale: 'cs' }, sampleTranslator('cs')).svg)).toMatchFileSnapshot('./__snapshots__/schedule-a3-cs.svg');
+  });
+});

@@ -52,6 +52,8 @@ export interface PlanSheet {
   scheduleWidthMm: number;
   /** Draw the north arrow beside the view title; true unless the view has no single north (default true). */
   northArrow?: boolean;
+  /** False for a sheet of tables with no drawing: its title block shows no scale. Default true. */
+  scaled?: boolean;
   /** How far the north arrow is turned clockwise from pointing up the sheet, degrees. */
   northOffsetDeg?: number;
   viewTitle: string;
@@ -94,7 +96,7 @@ interface Arrangement {
 function arrange(plan: PlanSheet, options: SheetOptions, t: Translate, scale: number, mode: Mode): Arrangement {
   const ctx = new DrawContext(scale, createTheme(options.color), t, options.locale);
   const frame = frameBoxMm(options.paper);
-  const tbSpecs = titleBlockSpecs(ctx, options.titleBlock, { title: plan.title, subtitle: plan.subtitle, scaleText: `1:${scale}`, date: options.date });
+  const tbSpecs = titleBlockSpecs(ctx, options.titleBlock, { title: plan.title, subtitle: plan.subtitle, scaleText: plan.scaled === false ? '–' : `1:${scale}`, date: options.date });
   const tbHeight = titleBlockHeightMm(tbSpecs);
 
   const right = frame.x + frame.w;
@@ -161,9 +163,10 @@ function arrange(plan: PlanSheet, options: SheetOptions, t: Translate, scale: nu
   const leftBand = measureDimensionBand(ctx, 'left', plan.chains.left) / scale;
   const rightBand = plan.callouts.length > 0 ? CALLOUT_ELBOW_MM + CALLOUT_COLUMN_MM + CALLOUT_RADIUS_MM + 1 : 0;
   // Wide enough for the view title and the north arrow beside it, however small the plan.
-  const titleRowWidth = ctx.textWidth(plan.viewTitle, 'heading', true) / scale + GAP_MM + NORTH_ARROW_SIZE_MM;
+  const hasViewTitle = plan.viewTitle !== '';
+  const titleRowWidth = hasViewTitle ? ctx.textWidth(plan.viewTitle, 'heading', true) / scale + GAP_MM + NORTH_ARROW_SIZE_MM : 0;
   const width = Math.max(leftBand + plan.bounds.w / scale + rightBand, leftBand + titleRowWidth);
-  const height = topBand + plan.bounds.h / scale + VIEW_TITLE_GAP_MM + VIEW_TITLE_ROW_MM;
+  const height = topBand + plan.bounds.h / scale + (hasViewTitle ? VIEW_TITLE_GAP_MM + VIEW_TITLE_ROW_MM : 0);
   const content: Box = {
     x: drawingArea.x + (drawingArea.w - width) / 2,
     y: drawingArea.y + (drawingArea.h - height) / 2,
@@ -331,7 +334,7 @@ export function composePlanSheet(plan: PlanSheet, options: SheetOptions, t: Tran
   const scaleLabel = `${t('drawing.scaleAbbrev')} 1:${scale}`;
   const contentRight = at(arrangement.content).x + arrangement.content.w * scale;
   const arrowCentre = { x: contentRight - ctx.p(NORTH_ARROW_SIZE_MM / 2), y: bounds.y + bounds.h + ctx.p(VIEW_TITLE_GAP_MM + NORTH_ARROW_SIZE_MM / 2) };
-  const viewTitle =
+  const viewTitle = plan.viewTitle === '' ? '' :
     text(ctx, plan.viewTitle, { x: titleX, y: titleY }, { size: 'heading', kind: 'label', bold: true, group: 'view-title' }) +
     line({ x: titleX, y: titleY + ctx.p(1.2) }, { x: titleX + titleWidth, y: titleY + ctx.p(1.2) }, { role: 'outline' }) +
     text(ctx, scaleLabel, { x: titleX, y: titleY + ctx.p(1.2) + ctx.fontSize('label') * 1.4 }, { size: 'label', kind: 'value', group: 'view-scale' }) +

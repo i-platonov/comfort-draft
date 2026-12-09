@@ -679,6 +679,41 @@
         "plinth": "Sockel {{height}} mm",
         "floorInsulation": "Bodendämmung: {{material}} {{thickness}} mm"
       }
+    },
+    "openings": {
+      "title": "Fenster- und Türliste",
+      "ref": "Pos.",
+      "type": "Art",
+      "size": "Maß",
+      "sill": "Brüstung",
+      "area": "Fläche",
+      "uw": "Uw",
+      "window": "Fenster",
+      "outsideDoor": "Außentür",
+      "roofWindow": "Dachfenster",
+      "refWindow": "F",
+      "refDoor": "T",
+      "refRoofWindow": "D",
+      "total": {
+        "windows": "Fenster",
+        "outsideDoors": "Außentüren",
+        "roofWindows": "Dachfenster"
+      }
+    },
+    "building": {
+      "title": "Gebäude",
+      "wallHeight": "Wandhöhe",
+      "plinth": "Sockel",
+      "wallArea": "Wände, netto",
+      "floorArea": "Bodenfläche",
+      "floorInsulation": "Bodendämmung",
+      "ceilingArea": "Deckenfläche",
+      "ceilingInsulation": "Deckendämmung",
+      "northOffset": "Nordabweichung"
+    },
+    "schedule": {
+      "title": "Listen",
+      "subtitle": "Fenster, Türen und Gebäude"
     }
   },
   "exportDrawing": {
@@ -705,7 +740,8 @@
       "heating": "fussbodenheizung-grundriss",
       "ventilation": "lueftung-grundriss",
       "electrical": "elektro-grundriss",
-      "axonometric": "axonometrie"
+      "axonometric": "axonometrie",
+      "schedule": "bauteilliste"
     },
     "view": "Ansicht",
     "viewIsometric": "Isometrisch",

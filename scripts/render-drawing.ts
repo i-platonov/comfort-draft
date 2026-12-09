@@ -60,6 +60,8 @@ const variants: Array<{ name: string; language: 'cs' | 'en' | 'de'; options: She
   { name: 'axonometric-a3-perspective-cutaway-de', language: 'de', options: { kind: 'axonometric', view: 'perspective', cutaway: true, paper: 'A3', scale: 'auto', color: true, locale: 'de', date: '12/2026', titleBlock } },
   { name: 'heating-image-a3-auto-cs', image: true, language: 'cs', options: { kind: 'heating', paper: 'A3', scale: 'auto', color: false, locale: 'cs', date: '12/2026', titleBlock } },
   { name: 'ventilation-image-a4-color-en', image: true, language: 'en', options: { kind: 'ventilation', paper: 'A4', scale: 'auto', color: true, locale: 'en', date: '12/2026', titleBlock } },
+  { name: 'schedule-a3-cs', language: 'cs', options: { kind: 'schedule', paper: 'A3', scale: 'auto', color: false, locale: 'cs', date: '12/2026', titleBlock } },
+  { name: 'schedule-a4-en', language: 'en', options: { kind: 'schedule', paper: 'A4', scale: 'auto', color: false, locale: 'en', date: '12/2026', titleBlock } },
   { name: 'electrical-a3-color-de', language: 'de', options: { kind: 'electrical', paper: 'A3', scale: 'auto', color: true, locale: 'de', date: '12/2026', titleBlock } },
 ];
 

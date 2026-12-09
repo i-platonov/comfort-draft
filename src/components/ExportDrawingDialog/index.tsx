@@ -62,6 +62,7 @@ export default function ExportDrawingDialog({ onClose }: { onClose: () => void }
       electricalCircuits: state.electricalCircuits,
       background: state.background,
       construction: state.construction,
+      skylights: state.skylights,
     })),
   );
   const drawingSheet = useStore((state) => state.drawingSheet);
@@ -95,7 +96,7 @@ export default function ExportDrawingDialog({ onClose }: { onClose: () => void }
   const nothingToDraw =
     source.walls.length === 0 &&
     source.background?.kind !== 'image' &&
-    { heating: source.zones.length, ventilation: source.deflectors.length, electrical: source.electricalDevices.length, axonometric: 0 }[kind] === 0;
+    { heating: source.zones.length, ventilation: source.deflectors.length, electrical: source.electricalDevices.length, axonometric: 0, schedule: source.openings.length + source.skylights.length }[kind] === 0;
 
   return (
     <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>

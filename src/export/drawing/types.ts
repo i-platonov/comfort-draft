@@ -1,6 +1,7 @@
 import type {
   Background,
   ConstructionSettings,
+  Skylight,
   ElectricalCircuit,
   ElectricalDevice,
   Manifold,
@@ -54,6 +55,8 @@ export interface DrawingSource {
   background?: Background | null;
   /** Wall height, plinth, floor and ceiling insulation, north. */
   construction: ConstructionSettings;
+  /** Windows in the roof, for the openings schedule. */
+  skylights: Skylight[];
 }
 
 export const EMPTY_TITLE_BLOCK: TitleBlockFields = {
@@ -66,8 +69,8 @@ export const EMPTY_TITLE_BLOCK: TitleBlockFields = {
   copyNumber: '',
 };
 
-export type SheetKind = 'heating' | 'ventilation' | 'electrical' | 'axonometric';
-export const SHEET_KINDS: readonly SheetKind[] = ['heating', 'ventilation', 'electrical', 'axonometric'];
+export type SheetKind = 'heating' | 'ventilation' | 'electrical' | 'axonometric' | 'schedule';
+export const SHEET_KINDS: readonly SheetKind[] = ['heating', 'ventilation', 'electrical', 'axonometric', 'schedule'];
 /** How the axonometric sheet looks at the building: parallel (isometric) or through a camera. */
 export type SolidView = 'isometric' | 'perspective';
 export type PaperSize = DrawingSheetSettings['paper'];
