@@ -623,6 +623,21 @@
         "total": "Gesamt",
         "unassigned": "Nicht zugeordnet"
       }
+    },
+    "axonometric": {
+      "title": "Axonometrie",
+      "subtitle": "3D-Ansicht",
+      "viewTitle": {
+        "isometric": "Isometrische Ansicht – Wände",
+        "isometricCutaway": "Isometrische Ansicht – Wände, Schnitt",
+        "perspective": "Perspektivische Ansicht – Wände",
+        "perspectiveCutaway": "Perspektivische Ansicht – Wände, Schnitt"
+      },
+      "legend": {
+        "wall": "Mauerwerkswand",
+        "cut": "Mauerwerk, geschnitten",
+        "slab": "Bodenplatte {{thickness}} mm"
+      }
     }
   },
   "exportDrawing": {
@@ -648,7 +663,12 @@
     "fileName": {
       "heating": "fussbodenheizung-grundriss",
       "ventilation": "lueftung-grundriss",
-      "electrical": "elektro-grundriss"
-    }
+      "electrical": "elektro-grundriss",
+      "axonometric": "axonometrie"
+    },
+    "view": "Ansicht",
+    "viewIsometric": "Isometrisch",
+    "viewPerspective": "Perspektivisch",
+    "cutaway": "Aufschnitt (vordere Wände stufenweise absenken)"
   }
 }

@@ -1,0 +1,118 @@
+import type { DrawContext } from '../context';
+import type { AxoBox, Projection, Vec3 } from '../axo';
+import { cutaway, floorSlab, isometric, projectedBounds, renderBoxes, wallBoxes } from '../axo';
+import type { Material } from '../hatches';
+import type { PlanSheet } from '../layout';
+import { hatchSwatch } from '../legend';
+import { perspectiveCamera } from '../perspective';
+import { rect } from '../primitives';
+import type { Box, DrawingSource, Point, SheetOptions } from '../types';
+import { boundsOf, wallFootprint } from '../walls';
+import { LegendBuilder } from './common';
+
+const DEFAULT_WALL_HEIGHT_MM = 2600;
+const SLAB_THICKNESS_MM = 200;
+/** Where a perspective camera stands relative to the building, in building diagonals, and its lens. */
+const CAMERA_DIRECTION: Vec3 = { x: 1, y: 0.95, z: 0.55 };
+const CAMERA_DISTANCE_DIAGONALS = 1.9;
+const CAMERA_FOCAL_LENGTH_MM = 40;
+/** The cutaway keeps this much wall just past the line, loses a step every run, and never goes lower than the minimum. */
+const CUT = { heightMm: 1200, stepMm: 400, runMm: 1500, minHeightMm: 300 } as const;
+const CALLOUT_CANDIDATES = 14;
+
+/** Where the face-centre `point` of a box lands on the page, if it can be seen. */
+function seen(view: Projection, point: Vec3): Point | null {
+  return view.visible(point) ? view.project(point) : null;
+}
+
+function topCentre(box: AxoBox): Vec3 {
+  return { x: box.x + box.w / 2, y: box.y + box.d / 2, z: box.z + box.h };
+}
+
+/** Candidate leader targets on a set of boxes, rightmost first so leaders run short. */
+function targets(boxes: AxoBox[], view: Projection, at: (box: AxoBox) => Vec3[]): Point[] {
+  return boxes
+    .flatMap((box) => at(box).map((point) => seen(view, point)))
+    .filter((point): point is Point => point !== null)
+    .sort((a, b) => b.x - a.x)
+    .slice(0, CALLOUT_CANDIDATES);
+}
+
+export function buildAxonometricPlan(ctx: DrawContext, source: DrawingSource, options: SheetOptions): PlanSheet {
+  const t = ctx.t;
+  const perspective = options.view === 'perspective';
+  const cut = options.cutaway === true;
+  const wallHeight = Math.max(DEFAULT_WALL_HEIGHT_MM, ...[...source.ventZones, ...source.zones].map((zone) => zone.ceilingHeightMm));
+  const { boxes: walls } = wallBoxes(source.walls, source.openings, { wallHeightMm: wallHeight });
+  const slab = floorSlab(walls, SLAB_THICKNESS_MM);
+  const solids: AxoBox[] = slab ? [slab, ...walls] : walls;
+
+  const footprint: Box = boundsOf(source.walls.flatMap(wallFootprint)) ?? { x: 0, y: 0, w: 1000, h: 1000 };
+  const middle: Point = { x: footprint.x + footprint.w / 2, y: footprint.y + footprint.h / 2 };
+  const target: Vec3 = { x: middle.x, y: middle.y, z: wallHeight * 0.4 };
+  const reach = Math.hypot(footprint.w, footprint.h, wallHeight) * CAMERA_DISTANCE_DIAGONALS;
+  const direction = Math.hypot(CAMERA_DIRECTION.x, CAMERA_DIRECTION.y, CAMERA_DIRECTION.z);
+  const position: Vec3 = {
+    x: target.x + (CAMERA_DIRECTION.x / direction) * reach,
+    y: target.y + (CAMERA_DIRECTION.y / direction) * reach,
+    z: target.z + (CAMERA_DIRECTION.z / direction) * reach,
+  };
+  const view: Projection = perspective
+    ? perspectiveCamera({ position, target, focalLengthMm: CAMERA_FOCAL_LENGTH_MM })
+    : isometric;
+
+  // The cut line runs through the middle of the building, square to the way the viewer looks.
+  const shown = cut
+    ? cutaway(solids, {
+        origin: middle,
+        toward: perspective ? { x: position.x - middle.x, y: position.y - middle.y } : { x: 1, y: 1 },
+        ...CUT,
+      })
+    : solids;
+  const bounds: Box = projectedBounds(shown, view) ?? { x: 0, y: 0, w: 1000, h: 1000 };
+
+  const legend = new LegendBuilder();
+  const wallsShown = shown.filter((box) => box.id !== 'slab');
+  const sections = wallsShown.filter((box) => box.cut);
+  const sectionTops = (boxes: AxoBox[]) => targets(boxes, view, (box) => [topCentre(box)]);
+  if (wallsShown.length > 0) {
+    legend.add(
+      { description: t('drawing.axonometric.legend.wall'), swatch: (inner) => rect(inner, { role: 'outline', fill: 'b-masonry' }) },
+      [sectionTops(wallsShown.filter((box) => !box.cut))],
+    );
+  }
+  if (sections.length > 0) {
+    legend.add({ description: t('drawing.axonometric.legend.cut'), swatch: hatchSwatch('masonry') }, [sectionTops(sections)]);
+  }
+  if (slab) {
+    // The slab's two sides that face the viewer.
+    const sides = (box: AxoBox): Vec3[] => [
+      { x: box.x + box.w, y: box.y + box.d / 2, z: box.z + box.h / 2 },
+      { x: box.x + box.w / 2, y: box.y + box.d, z: box.z + box.h / 2 },
+    ];
+    legend.add(
+      { description: t('drawing.axonometric.legend.slab', { thickness: ctx.fmt(SLAB_THICKNESS_MM, 0) }), swatch: (inner) => rect(inner, { role: 'outline', fill: 'b-concrete' }) },
+      [targets([slab], view, sides)],
+    );
+  }
+
+  const materials: Material[] = shown.length > 0 ? ['masonry', 'concrete'] : [];
+  const style = `${perspective ? 'perspective' : 'isometric'}${cut ? 'Cutaway' : ''}`;
+
+  return {
+    bounds,
+    chains: { top: [], left: [] },
+    materials,
+    drawGeometry: () => renderBoxes(shown, view),
+    drawLabels: () => '',
+    callouts: legend.callouts,
+    legend: legend.items,
+    schedules: () => [],
+    scheduleWidthMm: 100,
+    // Plan north has no single direction in a solid view.
+    northArrow: false,
+    viewTitle: t(`drawing.axonometric.viewTitle.${style}`),
+    title: t('drawing.axonometric.title'),
+    subtitle: t('drawing.axonometric.subtitle'),
+  };
+}

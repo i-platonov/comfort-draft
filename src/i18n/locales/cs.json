@@ -647,6 +647,21 @@
         "total": "Celkem",
         "unassigned": "Nepřiřazeno"
       }
+    },
+    "axonometric": {
+      "title": "Axonometrie",
+      "subtitle": "3D pohled",
+      "viewTitle": {
+        "isometric": "Izometrický pohled – stěny",
+        "isometricCutaway": "Izometrický pohled – stěny, řez",
+        "perspective": "Perspektivní pohled – stěny",
+        "perspectiveCutaway": "Perspektivní pohled – stěny, řez"
+      },
+      "legend": {
+        "wall": "Zděná stěna",
+        "cut": "Zdivo, řez",
+        "slab": "Podlahová deska {{thickness}} mm"
+      }
     }
   },
   "exportDrawing": {
@@ -673,7 +688,12 @@
     "fileName": {
       "heating": "vytapeni-pudorys",
       "ventilation": "vzduchotechnika-pudorys",
-      "electrical": "elektro-pudorys"
-    }
+      "electrical": "elektro-pudorys",
+      "axonometric": "axonometrie"
+    },
+    "view": "Pohled",
+    "viewIsometric": "Izometrie",
+    "viewPerspective": "Perspektiva",
+    "cutaway": "Odříznutí (přední stěny snížit po stupních)"
   }
 }

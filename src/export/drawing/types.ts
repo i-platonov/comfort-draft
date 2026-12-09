@@ -57,8 +57,10 @@ export const EMPTY_TITLE_BLOCK: TitleBlockFields = {
   copyNumber: '',
 };
 
-export type SheetKind = 'heating' | 'ventilation' | 'electrical';
-export const SHEET_KINDS: readonly SheetKind[] = ['heating', 'ventilation', 'electrical'];
+export type SheetKind = 'heating' | 'ventilation' | 'electrical' | 'axonometric';
+export const SHEET_KINDS: readonly SheetKind[] = ['heating', 'ventilation', 'electrical', 'axonometric'];
+/** How the axonometric sheet looks at the building: parallel (isometric) or through a camera. */
+export type SolidView = 'isometric' | 'perspective';
 export type PaperSize = DrawingSheetSettings['paper'];
 
 /** Drawing scales offered, as the denominator of 1:N. */
@@ -71,6 +73,10 @@ export interface SheetOptions {
   scale: number | 'auto';
   /** Keep material and system colours; otherwise black on white, materials told apart by hatch. */
   color: boolean;
+  /** Axonometric sheet only: the projection (isometric when omitted). */
+  view?: SolidView;
+  /** Axonometric sheet only: lower the walls nearest the viewer, in steps, to show the inside. */
+  cutaway?: boolean;
   /** BCP 47 locale for number formatting (decimal comma for `cs`/`de`). */
   locale: string;
   /** Printed in the title block, already formatted — passed in so output is deterministic. */

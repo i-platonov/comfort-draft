@@ -55,6 +55,9 @@ const variants: Array<{ name: string; language: 'cs' | 'en' | 'de'; options: She
   { name: 'ventilation-a3-auto-cs', language: 'cs', options: { kind: 'ventilation', paper: 'A3', scale: 'auto', color: false, locale: 'cs', date: '12/2026', titleBlock } },
   { name: 'ventilation-a4-color-en', language: 'en', options: { kind: 'ventilation', paper: 'A4', scale: 'auto', color: true, locale: 'en', date: '12/2026', titleBlock } },
   { name: 'electrical-a4-auto-cs', language: 'cs', options: { kind: 'electrical', paper: 'A4', scale: 'auto', color: false, locale: 'cs', date: '12/2026', titleBlock } },
+  { name: 'axonometric-a3-iso-cutaway-cs', language: 'cs', options: { kind: 'axonometric', view: 'isometric', cutaway: true, paper: 'A3', scale: 'auto', color: false, locale: 'cs', date: '12/2026', titleBlock } },
+  { name: 'axonometric-a4-perspective-en', language: 'en', options: { kind: 'axonometric', view: 'perspective', cutaway: false, paper: 'A4', scale: 'auto', color: true, locale: 'en', date: '12/2026', titleBlock } },
+  { name: 'axonometric-a3-perspective-cutaway-de', language: 'de', options: { kind: 'axonometric', view: 'perspective', cutaway: true, paper: 'A3', scale: 'auto', color: true, locale: 'de', date: '12/2026', titleBlock } },
   { name: 'electrical-a3-color-de', language: 'de', options: { kind: 'electrical', paper: 'A3', scale: 'auto', color: true, locale: 'de', date: '12/2026', titleBlock } },
 ];
 

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import { useStore } from '../../state/store';
 import { SHEET_KINDS, STANDARD_SCALES, buildPrintDocument, renderDrawingSheet } from '../../export/drawing';
-import type { DrawingSource, RenderedSheet, SheetKind } from '../../export/drawing';
+import type { DrawingSource, RenderedSheet, SheetKind, SolidView } from '../../export/drawing';
 import type { TitleBlockFields } from '../../types';
 
 const TITLE_BLOCK_FIELDS: (keyof TitleBlockFields)[] = ['drawnBy', 'checkedBy', 'investor', 'project', 'jobNumber', 'drawingNumber', 'copyNumber'];
@@ -66,16 +66,18 @@ export default function ExportDrawingDialog({ onClose }: { onClose: () => void }
   const updateDrawingSheet = useStore((state) => state.updateDrawingSheet);
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en';
   const [kind, setKind] = useState<SheetKind>('heating');
+  const [view, setView] = useState<SolidView>('isometric');
+  const [cutaway, setCutaway] = useState(true);
   const date = useMemo(() => new Date().toLocaleDateString(locale), [locale]);
 
   const sheet = useMemo(
     () =>
       renderDrawingSheet(
         source,
-        { kind, paper: drawingSheet.paper, scale: drawingSheet.scale, color: drawingSheet.color, locale, date, titleBlock: drawingSheet.titleBlock },
+        { kind, view, cutaway, paper: drawingSheet.paper, scale: drawingSheet.scale, color: drawingSheet.color, locale, date, titleBlock: drawingSheet.titleBlock },
         (key, options) => t(key, options),
       ),
-    [source, kind, drawingSheet, locale, date, t],
+    [source, kind, view, cutaway, drawingSheet, locale, date, t],
   );
 
   useEffect(() => {
@@ -90,7 +92,7 @@ export default function ExportDrawingDialog({ onClose }: { onClose: () => void }
   const fileName = `${t(`exportDrawing.fileName.${kind}`)}-${new Date().toISOString().slice(0, 10)}.svg`;
   const nothingToDraw =
     source.walls.length === 0 &&
-    { heating: source.zones.length, ventilation: source.deflectors.length, electrical: source.electricalDevices.length }[kind] === 0;
+    { heating: source.zones.length, ventilation: source.deflectors.length, electrical: source.electricalDevices.length, axonometric: 0 }[kind] === 0;
 
   return (
     <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
@@ -115,6 +117,21 @@ export default function ExportDrawingDialog({ onClose }: { onClose: () => void }
                   ))}
                 </select>
               </div>
+              {kind === 'axonometric' && (
+                <>
+                  <div className="setting-row">
+                    <label htmlFor="export-view">{t('exportDrawing.view')}</label>
+                    <select id="export-view" value={view} onChange={(event) => setView(event.target.value as SolidView)}>
+                      <option value="isometric">{t('exportDrawing.viewIsometric')}</option>
+                      <option value="perspective">{t('exportDrawing.viewPerspective')}</option>
+                    </select>
+                  </div>
+                  <label className="export-drawing-checkbox">
+                    <input type="checkbox" checked={cutaway} onChange={(event) => setCutaway(event.target.checked)} />
+                    {t('exportDrawing.cutaway')}
+                  </label>
+                </>
+              )}
               <div className="setting-row">
                 <label htmlFor="export-paper">{t('exportDrawing.paper')}</label>
                 <select

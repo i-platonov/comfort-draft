@@ -623,6 +623,21 @@
         "total": "Total",
         "unassigned": "Unassigned"
       }
+    },
+    "axonometric": {
+      "title": "Axonometry",
+      "subtitle": "3D view",
+      "viewTitle": {
+        "isometric": "Isometric view – walls",
+        "isometricCutaway": "Isometric view – walls, cutaway",
+        "perspective": "Perspective view – walls",
+        "perspectiveCutaway": "Perspective view – walls, cutaway"
+      },
+      "legend": {
+        "wall": "Masonry wall",
+        "cut": "Masonry, cut",
+        "slab": "Floor slab {{thickness}} mm"
+      }
     }
   },
   "exportDrawing": {
@@ -648,7 +663,12 @@
     "fileName": {
       "heating": "heating-plan",
       "ventilation": "ventilation-plan",
-      "electrical": "electrical-plan"
-    }
+      "electrical": "electrical-plan",
+      "axonometric": "axonometry"
+    },
+    "view": "View",
+    "viewIsometric": "Isometric",
+    "viewPerspective": "Perspective",
+    "cutaway": "Cutaway (lower the near walls in steps)"
   }
 }

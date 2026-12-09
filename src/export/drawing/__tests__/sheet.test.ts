@@ -19,8 +19,14 @@ describe('every sheet', () => {
       for (const locale of ['cs', 'en', 'de'] as const) {
         for (const paper of ['A3', 'A4'] as const) {
           for (const color of [false, true]) {
-            const sheet = renderDrawingSheet(source, { ...base, kind, locale, paper, color, date: '8. 12. 2026' }, sampleTranslator(locale));
-            expect({ kind, locale, paper, color, issues: sheet.issues }).toEqual({ kind, locale, paper, color, issues: [] });
+            // The axonometric sheet has two projections, each with and without the cutaway.
+            const variants = kind === 'axonometric'
+              ? ([['isometric', false], ['isometric', true], ['perspective', false], ['perspective', true]] as const)
+              : ([[undefined, undefined]] as const);
+            for (const [view, cutaway] of variants) {
+              const sheet = renderDrawingSheet(source, { ...base, kind, view, cutaway, locale, paper, color, date: '8. 12. 2026' }, sampleTranslator(locale));
+              expect({ kind, view, cutaway, locale, paper, color, issues: sheet.issues }).toEqual({ kind, view, cutaway, locale, paper, color, issues: [] });
+            }
           }
         }
       }
@@ -141,5 +147,34 @@ describe('cut walls', () => {
       [{ id: 'o', kind: 'door', wallId: 'a', positionFraction: 0.5, widthMm: 900 }],
     );
     expect(regions).toHaveLength(2);
+  });
+});
+
+describe('axonometric sheet', () => {
+  const source = loadSampleProject();
+  const axo: SheetOptions = { ...base, kind: 'axonometric', view: 'isometric', cutaway: true };
+
+  it('lists only what is drawn: cut sections only when cut, and no north arrow', () => {
+    const cutSheet = renderDrawingSheet(source, axo, sampleTranslator('en')).svg;
+    const fullSheet = renderDrawingSheet(source, { ...axo, cutaway: false }, sampleTranslator('en')).svg;
+    expect(cutSheet).toContain('Masonry, cut');
+    expect(fullSheet).not.toContain('Masonry, cut');
+    expect(cutSheet).toContain('Floor slab');
+    // The north arrow is the only circle beside a view title.
+    const viewTitleGroup = (svg: string) => /<g id="view-title">(.*?)<\/g>/s.exec(svg)?.[1] ?? '';
+    expect(viewTitleGroup(renderDrawingSheet(source, base, sampleTranslator('en')).svg)).toContain('<circle');
+    expect(viewTitleGroup(cutSheet)).not.toContain('<circle');
+    expect(cutSheet).toContain('Isometric view');
+    expect(renderDrawingSheet(source, { ...axo, view: 'perspective', cutaway: false }, sampleTranslator('en')).svg).toContain('Perspective view');
+  });
+
+  it('draws a solid for every wall, so a design with no walls leaves an empty drawing rather than failing', () => {
+    const sheet = renderDrawingSheet({ ...source, walls: [], openings: [] }, axo, sampleTranslator('en'));
+    expect(sheet.svg).toContain('<svg');
+    expect(sheet.svg).not.toContain('data-id');
+  });
+
+  it('matches the snapshot (isometric cutaway, monochrome, Czech, A3)', async () => {
+    await expect(renderDrawingSheet(source, axo, sampleTranslator('cs')).svg).toMatchFileSnapshot('./__snapshots__/axonometric-a3-cs.svg');
   });
 });
