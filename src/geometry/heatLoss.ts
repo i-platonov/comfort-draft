@@ -186,7 +186,10 @@ export function calculateHeatLoss(input: HeatLossInput): HeatLossResult {
     { key: 'ceiling', areaM2: ceilingArea, uValue: ceilingUValue, hWK: ceilingArea * ceilingUValue * ROOF_SPACE_B, assumed: 0 },
   ];
   const envelopeArea = rows.reduce((sum, row) => sum + row.areaM2, 0);
-  rows.push({ key: 'thermalBridges', areaM2: envelopeArea, uValue: null, hWK: envelopeArea * thermal.thermalBridgeU, assumed: 0 });
+  // The thermal-bridge allowance ΔU is added to every element's U (EN 12831), so it loses heat the way that element does:
+  // the floor at the ground's reduced temperature difference, the ceiling at the roof space's — not the full one.
+  const bridgedArea = envelopeArea - floorArea * (1 - ground) - ceilingArea * (1 - ROOF_SPACE_B);
+  rows.push({ key: 'thermalBridges', areaM2: envelopeArea, uValue: null, hWK: bridgedArea * thermal.thermalBridgeU, assumed: 0 });
   const elements: HeatLossElement[] = rows.filter((row) => row.areaM2 > 0).map((row) => ({ ...row, heatW: row.hWK * deltaT }));
   const transmissionW = elements.reduce((sum, element) => sum + element.heatW, 0);
 

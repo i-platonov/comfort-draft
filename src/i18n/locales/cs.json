@@ -932,7 +932,8 @@
     "showWall": "Ukázat a upravit tuto zeď",
     "wallNumber": "Zeď {{number}}",
     "masonry": "Zdivo",
-    "insulatedInside": "{{walls}}: zateplené, ale neleží na obrysu budovy, proto se berou jako vnitřní a do ztráty do venkovního prostředí se nezapočítávají. Zkontrolujte, že se obvodové zdi v rozích stýkají."
+    "insulatedInside": "{{walls}}: zateplené, ale neleží na obrysu budovy, proto se berou jako vnitřní a do ztráty do venkovního prostředí se nezapočítávají. Zkontrolujte, že se obvodové zdi v rozích stýkají.",
+    "thermalBridgesNote": "Tepelné mosty přičítají ΔU k U každé části obálky (stěny, otvory, podlaha a strop), proto řádek pokrývá celou plochu obálky; u podlahy a stropu se počítají se sníženým teplotním rozdílem. 0,05 odpovídá pečlivě řešeným detailům, 0,10 běžným, 0,15 bez ohledu na mosty. V dobře zatepleném domě může být tato přirážka stejně velká jako ztráta samotných stěn."
   },
   "masonry": {
     "porotherm30": "Porotherm 30 Profi",

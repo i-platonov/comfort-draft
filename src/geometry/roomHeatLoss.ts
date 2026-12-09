@@ -180,7 +180,8 @@ export function calculateRoomHeatLoss(input: RoomHeatLossInput): RoomHeatLoss[] 
     room.hOutside += over.reduce((sum, s) => sum + skylightArea(s) * (s.uw ?? ASSUMED_U.roofWindow), 0) + unplacedH * share;
     const ceilingArea = Math.max(0, building.ceilingAreaM2 * share - roofArea);
     room.hOutside += ceilingArea * ceilingUValue * ROOF_SPACE_B;
-    room.envelopeM2 += roofArea + ceilingArea + room.areaM2;
+    // The ceiling's bridges lose heat to the roof space, at its reduced temperature difference; the floor's are added below.
+    room.envelopeM2 += roofArea + ceilingArea * ROOF_SPACE_B;
   });
 
   // Partitions: heat passes between rooms on the two faces of a wall where they overlap.
@@ -202,7 +203,10 @@ export function calculateRoomHeatLoss(input: RoomHeatLossInput): RoomHeatLoss[] 
   return rooms.map((room, index) => {
     const deltaT = Math.max(0, room.temperatureC - outdoorC);
     const ground = groundFactor(room.temperatureC, outdoorC, thermal.meanAnnualTempC);
-    const transmissionW = (room.hOutside + room.envelopeM2 * thermal.thermalBridgeU) * deltaT + room.areaM2 * floorUValue * ground * deltaT;
+    // The floor, its thermal-bridge allowance included, loses heat to the ground at the ground's reduced temperature difference.
+    const transmissionW =
+      (room.hOutside + room.envelopeM2 * thermal.thermalBridgeU) * deltaT +
+      room.areaM2 * (floorUValue + thermal.thermalBridgeU) * ground * deltaT;
     const volume = room.areaM2 * (height / 1000);
     const infiltration = 2 * volume * thermal.n50 * SHIELDING_E;
     let effective: number;

@@ -903,7 +903,8 @@
     "showWall": "Show and edit this wall",
     "wallNumber": "Wall {{number}}",
     "masonry": "Masonry",
-    "insulatedInside": "{{walls}}: insulated but not on the building's outline, so counted as inside walls and left out of the loss to outside. Check that the outside walls meet at the corners."
+    "insulatedInside": "{{walls}}: insulated but not on the building's outline, so counted as inside walls and left out of the loss to outside. Check that the outside walls meet at the corners.",
+    "thermalBridgesNote": "Thermal bridges add ΔU to the U of every envelope element (walls, openings, floor and ceiling), so the row covers the whole envelope area; on the floor and ceiling it counts at their reduced temperature difference. 0.05 suits carefully detailed construction, 0.10 typical, 0.15 without attention to bridges. In a well-insulated house this allowance can be as large as the walls themselves."
   },
   "masonry": {
     "porotherm30": "Porotherm 30 Profi",
