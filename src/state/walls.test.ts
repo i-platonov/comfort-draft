@@ -375,3 +375,34 @@ describe('insulation λ', () => {
     expect(store.getState().walls[0].insulation!.layers[0]).toMatchObject({ material: 'glassWool', lambda: 0.032 });
   });
 });
+
+describe('wall material', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('sets the material of the walls asked for, and the thickness of a block sold by width', () => {
+    const store = storeWithWalls();
+    const [a, b, c] = store.getState().walls.map((wall) => wall.id);
+    store.getState().updateWallsMaterial([a, b], 'heluzFamily38');
+    expect(store.getState().walls.map((wall) => [wall.material, wall.thicknessMm])).toEqual([
+      ['heluzFamily38', 380],
+      ['heluzFamily38', 380],
+      [undefined, 150],
+    ]);
+    // Concrete has no fixed width, so the thickness stays.
+    store.getState().updateWallsMaterial([c], 'concrete');
+    expect(store.getState().walls[2]).toMatchObject({ material: 'concrete', thicknessMm: 150 });
+    store.getState().updateWallsMaterial([a], null);
+    expect(store.getState().walls[0].material).toBeUndefined();
+  });
+
+  it('takes a λ from the data sheet, refuses nonsense, and drops it when the material changes', () => {
+    const store = storeWithWalls();
+    const [a] = store.getState().walls.map((wall) => wall.id);
+    store.getState().updateWallsMaterial([a], 'porotherm30');
+    store.getState().updateWallsLambda([a], 0.125);
+    store.getState().updateWallsLambda([a], 9);
+    expect(store.getState().walls[0].lambda).toBe(0.125);
+    store.getState().updateWallsMaterial([a], 'porotherm38');
+    expect(store.getState().walls[0].lambda).toBeUndefined();
+  });
+});

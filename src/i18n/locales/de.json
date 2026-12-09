@@ -183,7 +183,11 @@
       "hingeNote": "Links und rechts, von der Seite gesehen, zu der die Tür aufgeht.",
       "placeDoor": "Tür platzieren",
       "placeWindow": "Fenster platzieren",
-      "placeOpeningHint": "Klicken Sie auf eine Wand, um sie an der Zeigerposition zu platzieren; eine Tür öffnet zu der Seite, von der Sie klicken. Esc beendet."
+      "placeOpeningHint": "Klicken Sie auf eine Wand, um sie an der Zeigerposition zu platzieren; eine Tür öffnet zu der Seite, von der Sie klicken. Esc beendet.",
+      "wallMaterial": "Material",
+      "wallMaterialDefault": "Standard (λ im Reiter Verluste)",
+      "wallLambda": "λ Mauerwerk",
+      "wallMaterialNote": "Typische Werte der Produktreihe; verwenden Sie das λ aus dem Datenblatt des Herstellers. Ein Stein mit fester Breite setzt auch die Wanddicke."
     },
     "calibration": {
       "title": "Maßstab kalibrieren",
@@ -832,7 +836,7 @@
     "outdoor": "Außen (Auslegung)",
     "meanAnnual": "Jahresmittel außen",
     "envelope": "Gebäudehülle",
-    "masonryLambda": "λ Mauerwerk",
+    "masonryLambda": "Standard-λ Mauerwerk",
     "thermalBridges": "Wärmebrücken ΔU",
     "envelopeNote": "Dämmplatten mit üblichen λ-Werten (EPS 0,038, graues EPS 0,031, Steinwolle 0,036, Glaswolle 0,035, XPS 0,034 W/mK). Der Boden liegt auf dem Erdreich auf 200 mm Betonplatte; die Decke ist Gipskarton unter einem unbeheizten Dachraum.",
     "ventilation": "Lüftung",
@@ -863,6 +867,18 @@
     "useForHeating": "{{watts}} W für die Heizungsplanung verwenden",
     "inUse": "Für die Heizungsplanung verwendet",
     "useNote": "Die Heizungsplanung verteilt die Heizlast des Hauses auf die Räume; derzeit {{current}} W.",
-    "noSupply": "Keine Zuluft: die Lüftungsplanung hat noch keine Zuluftventile. Geben Sie den Volumenstrom ein oder wählen Sie natürliche Lüftung, sonst ist der Lüftungsverlust nur die Infiltration."
+    "noSupply": "Keine Zuluft: die Lüftungsplanung hat noch keine Zuluftventile. Geben Sie den Volumenstrom ein oder wählen Sie natürliche Lüftung, sonst ist der Lüftungsverlust nur die Infiltration.",
+    "masonryLambdaNote": "Für Wände ohne gewähltes Material."
+  },
+  "masonry": {
+    "porotherm30": "Porotherm 30 Profi",
+    "porotherm38": "Porotherm 38 Profi",
+    "porotherm44": "Porotherm 44 T Profi",
+    "heluzFamily30": "HELUZ Family 30",
+    "heluzFamily38": "HELUZ Family 38",
+    "ytong30": "Ytong P2-400 (300)",
+    "solidBrick": "Vollziegel",
+    "sandLime": "Kalksandstein",
+    "concrete": "Stahlbeton"
   }
 }

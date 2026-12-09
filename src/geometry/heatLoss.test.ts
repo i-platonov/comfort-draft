@@ -31,6 +31,11 @@ describe('U of a wall', () => {
     expect(own).toBeCloseTo(1 / (0.13 + 1.5 + 0.1 / 0.032 + 0.04), 9);
   });
 
+  it('uses the wall\'s material, or its own λ, before the project default', () => {
+    expect(wallU(wall('x', 0, 0, 1, 0, { material: 'porotherm30' }), 0.9)).toBeCloseTo(1 / (0.13 + 0.3 / 0.14 + 0.04), 9);
+    expect(wallU(wall('x', 0, 0, 1, 0, { material: 'porotherm30', lambda: 0.12 }), 0.9)).toBeCloseTo(1 / (0.13 + 0.3 / 0.12 + 0.04), 9);
+  });
+
   it('takes the plinth board in place of the wall insulation', () => {
     const insulated = wall('x', 0, 0, 1, 0, { insulation: { side: 1, layers: [{ id: 'a', material: 'eps', thicknessMm: 100 }] } });
     expect(wallU(insulated, 0.2, { material: 'xps', thicknessMm: 120 })).toBeCloseTo(1 / (0.13 + 1.5 + 0.12 / INSULATION_LAMBDA.xps + 0.04), 9);

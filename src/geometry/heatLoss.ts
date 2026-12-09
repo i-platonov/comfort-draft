@@ -5,6 +5,7 @@ import { openingExtentMm } from './openingDimensions';
 import { plinthZoneAreaMm2 } from './plinthInsulation';
 import { ventTotals } from './quantities';
 import { insulationLambda } from './thermalConductivity';
+import { wallLambda } from './masonry';
 
 /**
  * The building's design heat loss, simplified after EN 12831-1: the transmission loss through
@@ -88,12 +89,12 @@ function uFrom(resistances: number[]): number {
   return 1 / resistances.reduce((sum, r) => sum + r, 0);
 }
 
-/** U of a wall: its masonry and its insulation layers, or the plinth board in their place. */
+/** U of a wall: its masonry (its own λ, its material's, or `masonryLambda`) and its insulation layers, or the plinth board in their place. */
 export function wallU(wall: Wall, masonryLambda: number, plinthBoard?: { material: PlinthInsulationMaterial; thicknessMm: number; lambda?: number }): number {
   const insulation = plinthBoard
     ? [plinthBoard.thicknessMm / 1000 / insulationLambda(plinthBoard)]
     : (wall.insulation?.layers ?? []).map((layer) => layer.thicknessMm / 1000 / insulationLambda(layer));
-  return uFrom([R_SI_WALL, wall.thicknessMm / 1000 / masonryLambda, ...insulation, R_SE]);
+  return uFrom([R_SI_WALL, wall.thicknessMm / 1000 / wallLambda(wall, masonryLambda), ...insulation, R_SE]);
 }
 
 export function calculateHeatLoss(input: HeatLossInput): HeatLossResult {

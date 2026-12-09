@@ -192,7 +192,11 @@
       "hingeNote": "Vlevo a vpravo jsou z pohledu ze strany, na kterou se dveře otevírají.",
       "placeDoor": "Umístit dveře",
       "placeWindow": "Umístit okno",
-      "placeOpeningHint": "Kliknutím na zeď umístíte otvor na místo kurzoru; dveře se otevírají na stranu, ze které kliknete. Esc ukončí."
+      "placeOpeningHint": "Kliknutím na zeď umístíte otvor na místo kurzoru; dveře se otevírají na stranu, ze které kliknete. Esc ukončí.",
+      "wallMaterial": "Materiál",
+      "wallMaterialDefault": "Výchozí (λ na záložce Ztráty)",
+      "wallLambda": "λ zdiva",
+      "wallMaterialNote": "Obvyklé hodnoty dané řady; použijte λ z technického listu výrobce. Volba tvárnice dané šířky nastaví i tloušťku zdi."
     },
     "calibration": {
       "title": "Kalibrace měřítka",
@@ -861,7 +865,7 @@
     "outdoor": "Výpočtová venkovní",
     "meanAnnual": "Průměrná roční venkovní",
     "envelope": "Obálka budovy",
-    "masonryLambda": "λ zdiva",
+    "masonryLambda": "Výchozí λ zdiva",
     "thermalBridges": "Tepelné mosty ΔU",
     "envelopeNote": "Izolační desky mají obvyklé hodnoty λ (EPS 0,038, šedý EPS 0,031, kamenná vata 0,036, skelná vata 0,035, XPS 0,034 W/mK). Podlaha leží na terénu na 200 mm betonové desce; strop je ze sádrokartonu pod nevytápěnou půdou.",
     "ventilation": "Větrání",
@@ -892,6 +896,18 @@
     "useForHeating": "Použít {{watts}} W pro návrh vytápění",
     "inUse": "Použito pro návrh vytápění",
     "useNote": "Návrh vytápění rozděluje tepelnou ztrátu domu do místností; nyní je {{current}} W.",
-    "noSupply": "Žádný přívodní vzduch: návrh větrání zatím nemá přívodní ventily. Zadejte průtok, nebo zvolte přirozené větrání, jinak je ztráta větráním jen infiltrace."
+    "noSupply": "Žádný přívodní vzduch: návrh větrání zatím nemá přívodní ventily. Zadejte průtok, nebo zvolte přirozené větrání, jinak je ztráta větráním jen infiltrace.",
+    "masonryLambdaNote": "Pro zdi bez zvoleného materiálu."
+  },
+  "masonry": {
+    "porotherm30": "Porotherm 30 Profi",
+    "porotherm38": "Porotherm 38 Profi",
+    "porotherm44": "Porotherm 44 T Profi",
+    "heluzFamily30": "HELUZ Family 30",
+    "heluzFamily38": "HELUZ Family 38",
+    "ytong30": "Ytong P2-400 (300)",
+    "solidBrick": "Plná cihla",
+    "sandLime": "Vápenopískový blok",
+    "concrete": "Železobeton"
   }
 }

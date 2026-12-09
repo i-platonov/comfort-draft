@@ -11,10 +11,11 @@ import {
   ScanLine,
   Trash2,
 } from 'lucide-react';
-import { Background, INSULATION_MATERIALS, InsulationMaterial } from '../../types';
+import { Background, INSULATION_MATERIALS, InsulationMaterial, MASONRY_MATERIALS, MasonryMaterial } from '../../types';
 import { useStore } from '../../state/store';
 import { plinthInsulatedWalls } from '../../geometry/plinthInsulation';
 import { INSULATION_LAMBDA, insulationLambda, isValidLambda } from '../../geometry/thermalConductivity';
+import { wallLambda } from '../../geometry/masonry';
 import { wallQuantities } from '../../geometry/wallQuantities';
 import {
   doorSwing,
@@ -98,6 +99,8 @@ export default function FloorPlanExtractionCard({ background }: Props) {
   const deleteWalls = useStore((state) => state.deleteWalls);
   const deleteOpening = useStore((state) => state.deleteOpening);
   const updateWallsThickness = useStore((state) => state.updateWallsThickness);
+  const updateWallsMaterial = useStore((state) => state.updateWallsMaterial);
+  const updateWallsLambda = useStore((state) => state.updateWallsLambda);
   const addWallInsulationLayer = useStore((state) => state.addWallInsulationLayer);
   const updateWallInsulationLayer = useStore((state) => state.updateWallInsulationLayer);
   const moveWallInsulationLayer = useStore((state) => state.moveWallInsulationLayer);
@@ -156,6 +159,13 @@ export default function FloorPlanExtractionCard({ background }: Props) {
 
   const selectedWalls = walls.filter((wall) => selectedWallIds.includes(wall.id));
   const selectedWall = selectedWalls.length === 1 ? selectedWalls[0] : null;
+  // Material and λ shown for the selection: one value when the walls agree, "mixed" when they don't.
+  const materials = new Set(selectedWalls.map((wall) => wall.material ?? 'default'));
+  const mixedMaterial = materials.size > 1;
+  const sharedMaterial = !mixedMaterial && selectedWalls[0]?.material ? selectedWalls[0].material : null;
+  const defaultLambda = construction.thermal.masonryLambda;
+  const lambdas = new Set(selectedWalls.map((wall) => wallLambda(wall, defaultLambda)));
+  const sharedLambda = lambdas.size === 1 ? [...lambdas][0] : null;
   const selectedOpening = openings.find((opening) => opening.id === selectedOpeningId) ?? null;
   const openingWall = selectedOpening ? (walls.find((wall) => wall.id === selectedOpening.wallId) ?? null) : null;
 
@@ -309,6 +319,44 @@ export default function FloorPlanExtractionCard({ background }: Props) {
               <Trash2 />
             </button>
           </div>
+          <div className="setting-row">
+            <label htmlFor="wall-material">{t('sidePanel.floorPlanExtraction.wallMaterial')}</label>
+            <select
+              id="wall-material"
+              value={sharedMaterial ?? (mixedMaterial ? 'mixed' : 'default')}
+              onChange={(event) =>
+                event.target.value !== 'mixed' &&
+                updateWallsMaterial(
+                  selectedWallIds,
+                  event.target.value === 'default' ? null : (event.target.value as MasonryMaterial),
+                )
+              }
+            >
+              {mixedMaterial && <option value="mixed">{t('sidePanel.floorPlanExtraction.mixed')}</option>}
+              <option value="default">{t('sidePanel.floorPlanExtraction.wallMaterialDefault')}</option>
+              {MASONRY_MATERIALS.map((material) => (
+                <option key={material} value={material}>
+                  {t(`masonry.${material}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="setting-row">
+            <label htmlFor="wall-lambda">{t('sidePanel.floorPlanExtraction.wallLambda')}</label>
+            <input
+              id="wall-lambda"
+              type="number"
+              min={0.01}
+              step={0.01}
+              value={sharedLambda ?? ''}
+              placeholder={t('sidePanel.floorPlanExtraction.mixed')}
+              onChange={(event) => updateWallsLambda(selectedWallIds, Number(event.target.value))}
+            />
+            <span>W/mK</span>
+          </div>
+          <p className="info" style={{ fontSize: '0.75rem' }}>
+            {t('sidePanel.floorPlanExtraction.wallMaterialNote')}
+          </p>
           <h2 style={{ marginTop: '14px' }}>{t('sidePanel.floorPlanExtraction.insulation.title')}</h2>
           {selectedWall?.insulation?.layers.map((layer, index, layers) => (
             <div key={layer.id} style={{ marginBottom: '8px' }}>

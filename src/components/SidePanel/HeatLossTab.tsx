@@ -60,7 +60,7 @@ export default function HeatLossTab() {
         {field('hl-lambda', t('heatLoss.masonryLambda'), thermal.masonryLambda, 'W/mK', (value) => setThermal({ masonryLambda: value }), 0.01)}
         {field('hl-bridges', t('heatLoss.thermalBridges'), thermal.thermalBridgeU, 'W/m²K', (value) => setThermal({ thermalBridgeU: value }), 0.01)}
         <p className="info" style={{ fontSize: '0.75rem' }}>
-          {t('heatLoss.envelopeNote')}
+          {t('heatLoss.masonryLambdaNote')} {t('heatLoss.envelopeNote')}
         </p>
       </section>
 

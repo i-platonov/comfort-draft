@@ -12,6 +12,7 @@ import {
   DrawingSheetSettings,
   InsulationLayer,
   InsulationMaterial,
+  MasonryMaterial,
   Skylight,
   DuctRoutingState,
   ElectricalCircuit,
@@ -49,6 +50,7 @@ import {
 import { convertExtractedFloorPlan, type RawExtractedFloorPlan } from '../geometry/floorPlanExtraction';
 import { DEFAULT_OPENING_WIDTH_MM, DEFAULT_SKYLIGHT_SIZE_MM } from '../geometry/openingPlacement';
 import { isValidLambda } from '../geometry/thermalConductivity';
+import { MASONRY } from '../geometry/masonry';
 import { outwardSide } from '../geometry/wallInsulation';
 import { DEFAULT_CONSTRUCTION, applyConstructionPatch, hydrateConstruction } from './construction';
 import type { ConstructionPatch } from './construction';
@@ -694,6 +696,10 @@ interface StoreState {
   updateWallEndpoint: (id: string, end: 'a' | 'b', pt: Point) => void;
   updateWallThickness: (id: string, thicknessMm: number) => void;
   updateWallsThickness: (ids: string[], thicknessMm: number) => void;
+  /** Set what the walls are built of (null for the project default); a block sold by width sets their thickness too. */
+  updateWallsMaterial: (ids: string[], material: MasonryMaterial | null) => void;
+  /** Set the walls' masonry λ from a data sheet; undefined goes back to the material's typical value. */
+  updateWallsLambda: (ids: string[], lambda: number | undefined) => void;
   /** Stop the chain of walls being drawn but stay in the tool, ready to start another. */
   endDrawWall: () => void;
   /**
@@ -4655,6 +4661,24 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   },
 
   endDrawWall: () => set({ drawWallStart: null }),
+
+  updateWallsMaterial: (ids, material) => {
+    const chosen = new Set(ids);
+    const nominal = material ? MASONRY[material].thicknessMm : undefined;
+    set({
+      walls: get().walls.map((wall) =>
+        chosen.has(wall.id)
+          ? { ...wall, material: material ?? undefined, lambda: undefined, ...(nominal ? { thicknessMm: nominal } : {}) }
+          : wall,
+      ),
+    });
+  },
+
+  updateWallsLambda: (ids, lambda) => {
+    if (lambda !== undefined && !isValidLambda(lambda)) return;
+    const chosen = new Set(ids);
+    set({ walls: get().walls.map((wall) => (chosen.has(wall.id) ? { ...wall, lambda } : wall)) });
+  },
 
   addWallInsulationLayer: (wallIds, material, thicknessMm, lambda) => {
     if (!Number.isFinite(thicknessMm) || thicknessMm <= 0) return;

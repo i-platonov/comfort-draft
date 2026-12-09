@@ -183,7 +183,11 @@
       "hingeNote": "Left and right are as seen from the side the door opens to.",
       "placeDoor": "Place door",
       "placeWindow": "Place window",
-      "placeOpeningHint": "Click a wall to place it where the pointer is; a door opens toward the side you click from. Esc stops."
+      "placeOpeningHint": "Click a wall to place it where the pointer is; a door opens toward the side you click from. Esc stops.",
+      "wallMaterial": "Material",
+      "wallMaterialDefault": "Default (λ on the Heat loss tab)",
+      "wallLambda": "Masonry λ",
+      "wallMaterialNote": "Typical values for the product line; use the λ from the manufacturer's data sheet. Choosing a block sold by width sets the wall thickness."
     },
     "calibration": {
       "title": "Scale Calibration",
@@ -832,7 +836,7 @@
     "outdoor": "Outdoor design",
     "meanAnnual": "Mean annual outdoor",
     "envelope": "Envelope",
-    "masonryLambda": "Masonry λ",
+    "masonryLambda": "Default masonry λ",
     "thermalBridges": "Thermal bridges ΔU",
     "envelopeNote": "Insulation boards use typical λ values (EPS 0.038, grey EPS 0.031, stone wool 0.036, glass wool 0.035, XPS 0.034 W/mK). The floor lies on the ground on a 200 mm concrete slab; the ceiling is plasterboard under an unheated roof space.",
     "ventilation": "Ventilation",
@@ -863,6 +867,18 @@
     "useForHeating": "Use {{watts}} W for the heating design",
     "inUse": "Used for the heating design",
     "useNote": "The heating design spreads the house heat loss over the rooms; it is now {{current}} W.",
-    "noSupply": "No supply air: the ventilation design has no supply valves yet. Enter the airflow, or choose natural ventilation, or the ventilation loss is only the infiltration."
+    "noSupply": "No supply air: the ventilation design has no supply valves yet. Enter the airflow, or choose natural ventilation, or the ventilation loss is only the infiltration.",
+    "masonryLambdaNote": "Used for walls with no material chosen."
+  },
+  "masonry": {
+    "porotherm30": "Porotherm 30 Profi",
+    "porotherm38": "Porotherm 38 Profi",
+    "porotherm44": "Porotherm 44 T Profi",
+    "heluzFamily30": "HELUZ Family 30",
+    "heluzFamily38": "HELUZ Family 38",
+    "ytong30": "Ytong P2-400 (300)",
+    "solidBrick": "Solid brick",
+    "sandLime": "Sand-lime block",
+    "concrete": "Reinforced concrete"
   }
 }

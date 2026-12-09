@@ -318,12 +318,30 @@ export interface WallInsulation {
   layers: InsulationLayer[];
 }
 
+/** What a wall is built of, for its thermal conductivity. */
+export const MASONRY_MATERIALS = [
+  'porotherm30',
+  'porotherm38',
+  'porotherm44',
+  'heluzFamily30',
+  'heluzFamily38',
+  'ytong30',
+  'solidBrick',
+  'sandLime',
+  'concrete',
+] as const;
+export type MasonryMaterial = (typeof MASONRY_MATERIALS)[number];
+
 export interface Wall {
   id: string;
   a: Point;
   b: Point;
   thicknessMm: number;
   insulation?: WallInsulation;
+  /** What the wall is built of; unset takes the project's default masonry λ. */
+  material?: MasonryMaterial;
+  /** The masonry's λ, W/(m·K), from the data sheet; unset takes the material's typical value. */
+  lambda?: number;
 }
 
 /** Which kind of opening is cut into a wall. */
