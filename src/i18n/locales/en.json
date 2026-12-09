@@ -27,7 +27,8 @@
     "walls": "Walls",
     "building": "Building",
     "openings": "Openings",
-    "heatLoss": "Heat loss"
+    "heatLoss": "Heat loss",
+    "rooms": "Rooms"
   },
   "toolbar": {
     "select": "Select",
@@ -900,5 +901,21 @@
     "solidBrick": "Solid brick",
     "sandLime": "Sand-lime block",
     "concrete": "Reinforced concrete"
+  },
+  "rooms": {
+    "none": "No rooms yet: rooms are the spaces the walls fully enclose. Close the walls around a room to get one.",
+    "intro": "Rooms are the spaces the walls enclose. Click one on the plan, or a row here, to select it. Give it a name and a temperature here; an empty field takes the heating zone's (shown greyed) or the room's number and the indoor design temperature.",
+    "name": "Room name",
+    "temperature": "Room temperature",
+    "reset": "Back to the heating zone's name and temperature",
+    "source": {
+      "room": "set here",
+      "zone": "from the heating zone",
+      "ventZone": "name from the ventilation zone",
+      "default": "default"
+    },
+    "orphansTitle": "Settings with no room",
+    "orphansNote": "These names and temperatures were pinned inside rooms that are no longer there after the walls changed.",
+    "delete": "Delete"
   }
 }

@@ -374,6 +374,17 @@ export interface Opening {
   exterior?: boolean;
 }
 
+/** A name and temperature given to a room, pinned to a point inside it (rooms themselves come from the walls). */
+export interface RoomDefinition {
+  id: string;
+  /** Empty takes the heating zone's name, or the room's number. */
+  name: string;
+  /** °C; null takes the heating zone's target, or the indoor design temperature. */
+  temperatureC: number | null;
+  /** A point inside the room, mm: the room the setting belongs to is the one this falls in. */
+  anchor: Point;
+}
+
 /** A window in the roof — no position, as the model has no roof geometry. */
 export interface Skylight {
   id: string;

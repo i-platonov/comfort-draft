@@ -27,7 +27,8 @@
     "walls": "Zdi",
     "building": "Budova",
     "openings": "Otvory",
-    "heatLoss": "Ztráty"
+    "heatLoss": "Ztráty",
+    "rooms": "Místnosti"
   },
   "toolbar": {
     "select": "Vybrat",
@@ -929,5 +930,21 @@
     "solidBrick": "Plná cihla",
     "sandLime": "Vápenopískový blok",
     "concrete": "Železobeton"
+  },
+  "rooms": {
+    "none": "Zatím žádné místnosti: místnosti jsou prostory zcela ohraničené zdmi. Uzavřete zdi kolem místnosti.",
+    "intro": "Místnosti jsou prostory ohraničené zdmi. Vyberete je kliknutím v plánu nebo na řádek zde. Zadejte jim název a teplotu; prázdné pole přebírá údaje topné zóny (zobrazeno šedě), jinak číslo místnosti a výpočtovou vnitřní teplotu.",
+    "name": "Název místnosti",
+    "temperature": "Teplota místnosti",
+    "reset": "Zpět na název a teplotu topné zóny",
+    "source": {
+      "room": "zadáno zde",
+      "zone": "z topné zóny",
+      "ventZone": "název z větrací zóny",
+      "default": "výchozí"
+    },
+    "orphansTitle": "Nastavení bez místnosti",
+    "orphansNote": "Tyto názvy a teploty patřily místnostem, které po úpravě zdí již neexistují.",
+    "delete": "Smazat"
   }
 }

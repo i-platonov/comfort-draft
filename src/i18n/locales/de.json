@@ -27,7 +27,8 @@
     "walls": "Wände",
     "building": "Gebäude",
     "openings": "Öffnungen",
-    "heatLoss": "Verluste"
+    "heatLoss": "Verluste",
+    "rooms": "Räume"
   },
   "toolbar": {
     "select": "Auswählen",
@@ -900,5 +901,21 @@
     "solidBrick": "Vollziegel",
     "sandLime": "Kalksandstein",
     "concrete": "Stahlbeton"
+  },
+  "rooms": {
+    "none": "Noch keine Räume: Räume sind die vollständig von Wänden umschlossenen Flächen. Schließen Sie die Wände um einen Raum.",
+    "intro": "Räume sind die von Wänden umschlossenen Flächen. Klicken Sie einen im Plan oder hier eine Zeile an, um ihn auszuwählen. Geben Sie ihm hier Namen und Temperatur; ein leeres Feld übernimmt die der Heizzone (grau angezeigt), sonst die Raumnummer und die Innen-Auslegungstemperatur.",
+    "name": "Raumname",
+    "temperature": "Raumtemperatur",
+    "reset": "Zurück zu Name und Temperatur der Heizzone",
+    "source": {
+      "room": "hier festgelegt",
+      "zone": "aus der Heizzone",
+      "ventZone": "Name aus der Lüftungszone",
+      "default": "Standard"
+    },
+    "orphansTitle": "Einstellungen ohne Raum",
+    "orphansNote": "Diese Namen und Temperaturen gehörten zu Räumen, die es nach der Änderung der Wände nicht mehr gibt.",
+    "delete": "Löschen"
   }
 }

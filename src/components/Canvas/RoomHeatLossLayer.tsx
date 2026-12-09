@@ -38,6 +38,7 @@ function RoomHeatLossLayer({ pxPerMm }: Props) {
   const construction = useStore((state) => state.construction);
   const zones = useStore((state) => state.zones);
   const ventZones = useStore((state) => state.ventZones);
+  const roomDefinitions = useStore((state) => state.roomDefinitions);
   const indoorC = useStore((state) => state.designIndoorTempC);
   const outdoorC = useStore((state) => state.outdoorDesignTempC);
   const rooms = useMemo(
@@ -52,8 +53,9 @@ function RoomHeatLossLayer({ pxPerMm }: Props) {
         outdoorC,
         zones,
         ventZones,
+        roomDefinitions,
       }),
-    [walls, openings, skylights, deflectors, construction, indoorC, outdoorC, zones, ventZones],
+    [walls, openings, skylights, deflectors, construction, indoorC, outdoorC, zones, ventZones, roomDefinitions],
   );
   const fmt = (value: number, digits: number) =>
     new Intl.NumberFormat(i18n.resolvedLanguage ?? 'en', {

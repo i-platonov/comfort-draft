@@ -406,3 +406,35 @@ describe('wall material', () => {
     expect(store.getState().walls[0].lambda).toBeUndefined();
   });
 });
+
+describe('room settings', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('are created at a point, then edited by id, refusing a nonsense temperature', () => {
+    const store = createUfhStore();
+    store.getState().updateRoomDefinition({ x: 500, y: 500 }, { name: 'Lounge' });
+    const [created] = store.getState().roomDefinitions;
+    expect(created).toMatchObject({ name: 'Lounge', temperatureC: null, anchor: { x: 500, y: 500 } });
+    store.getState().updateRoomDefinition({ x: 0, y: 0 }, { temperatureC: 22 }, created.id);
+    store.getState().updateRoomDefinition({ x: 0, y: 0 }, { temperatureC: 90 }, created.id);
+    expect(store.getState().roomDefinitions).toEqual([{ ...created, temperatureC: 22 }]);
+    store.getState().updateRoomDefinition({ x: 0, y: 0 }, { temperatureC: null }, created.id);
+    expect(store.getState().roomDefinitions[0].temperatureC).toBeNull();
+    store.getState().deleteRoomDefinition(created.id);
+    expect(store.getState().roomDefinitions).toEqual([]);
+  });
+
+  it('are saved with the project, a malformed one dropped on load; the selection is not saved', async () => {
+    const store = createUfhStore();
+    store.getState().updateRoomDefinition({ x: 500, y: 500 }, { name: 'Lounge', temperatureC: 21.5 });
+    store.getState().selectRoomAt({ x: 1, y: 2 });
+    const reloaded = createUfhStore();
+    await reloaded.persist.rehydrate();
+    expect(reloaded.getState().roomDefinitions[0]).toMatchObject({ name: 'Lounge', temperatureC: 21.5 });
+    expect(reloaded.getState().selectedRoomPoint).toBeNull();
+    window.localStorage.setItem('ufh-designer-store', JSON.stringify({ state: { roomDefinitions: [{ id: 'a', name: 'A', temperatureC: 70, anchor: { x: 1, y: 1 } }, { id: 'b' }] }, version: 0 }));
+    const damaged = createUfhStore();
+    await damaged.persist.rehydrate();
+    expect(damaged.getState().roomDefinitions).toEqual([{ id: 'a', name: 'A', temperatureC: null, anchor: { x: 1, y: 1 } }]);
+  });
+});

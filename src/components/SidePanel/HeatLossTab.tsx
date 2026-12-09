@@ -32,6 +32,7 @@ export default function HeatLossTab() {
 
   const zones = useStore((state) => state.zones);
   const ventZones = useStore((state) => state.ventZones);
+  const roomDefinitions = useStore((state) => state.roomDefinitions);
   const setShowRoomHeatLoss = useStore((state) => state.setShowRoomHeatLoss);
   // The plan labels each room with its loss while this tab is open.
   useEffect(() => {
@@ -50,8 +51,9 @@ export default function HeatLossTab() {
         outdoorC,
         zones,
         ventZones,
+        roomDefinitions,
       }),
-    [walls, openings, skylights, deflectors, construction, indoorC, outdoorC, zones, ventZones],
+    [walls, openings, skylights, deflectors, construction, indoorC, outdoorC, zones, ventZones, roomDefinitions],
   );
   const roomsTotal = rooms.reduce((sum, room) => sum + room.totalW, 0);
   const selectWall = useStore((state) => state.selectWall);

@@ -26,6 +26,7 @@ import {
     BrickWall,
     Building2,
     DoorOpen,
+    LayoutGrid,
     Thermometer,
 } from 'lucide-react';
 import { parseDxfEntities, placeDxfInDrawing } from '../../geometry/dxfHelpers';
@@ -45,6 +46,7 @@ import { COMMON_DRAIN_PIPE_DIAMETERS_MM, COMMON_SUPPLY_PIPE_DIAMETERS_MM } from 
 import ZoneCard from './ZoneCard';
 import BuildingTab from './BuildingTab';
 import OpeningsTab from './OpeningsTab';
+import RoomsTab from './RoomsTab';
 import HeatLossTab from './HeatLossTab';
 import FloorPlanExtractionCard from './FloorPlanExtractionCard';
 import ManifoldCard from './ManifoldCard';
@@ -126,7 +128,7 @@ export default function SidePanel() {
     const [importError, setImportError] = useState<string | null>(null);
     const [projectError, setProjectError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<
-        'setup' | 'walls' | 'building' | 'openings' | 'heatLoss' | 'zones' | 'heat' | 'vent' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling' | 'ceilingMaterials'
+        'setup' | 'walls' | 'building' | 'rooms' | 'openings' | 'heatLoss' | 'zones' | 'heat' | 'vent' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling' | 'ceilingMaterials'
     >('setup');
 
     // The tab bar's own options depend on which workspace is active (see below) — jump back
@@ -164,6 +166,12 @@ export default function SidePanel() {
     useEffect(() => {
         if (hasWallSelection && designMode === 'construction') setActiveTab('walls');
     }, [hasWallSelection, designMode]);
+
+    // A room clicked on the plan is set on the Rooms tab — unless the Heat loss tab is open, where its loss is already shown.
+    const selectedRoomPoint = useStore((state) => state.selectedRoomPoint);
+    useEffect(() => {
+        if (selectedRoomPoint && designMode === 'construction') setActiveTab((current) => (current === 'heatLoss' ? current : 'rooms'));
+    }, [selectedRoomPoint, designMode]);
 
     // Same reasoning, for a ceiling zone selected on the canvas.
     useEffect(() => {
@@ -444,6 +452,12 @@ export default function SidePanel() {
                             <Building2 /> {t('tabs.building')}
                         </button>
                         <button
+                            className={`side-panel-tab ${activeTab === 'rooms' ? 'active' : ''}`}
+                            onClick={() => setActiveTab('rooms')}
+                        >
+                            <LayoutGrid /> {t('tabs.rooms')}
+                        </button>
+                        <button
                             className={`side-panel-tab ${activeTab === 'openings' ? 'active' : ''}`}
                             onClick={() => setActiveTab('openings')}
                         >
@@ -460,6 +474,8 @@ export default function SidePanel() {
             </div>
 
             {activeTab === 'building' && designMode === 'construction' && <BuildingTab />}
+
+            {activeTab === 'rooms' && designMode === 'construction' && <RoomsTab />}
 
             {activeTab === 'openings' && designMode === 'construction' && <OpeningsTab />}
 

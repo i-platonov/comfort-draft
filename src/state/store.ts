@@ -13,6 +13,7 @@ import {
   InsulationLayer,
   InsulationMaterial,
   MasonryMaterial,
+  RoomDefinition,
   Skylight,
   DuctRoutingState,
   ElectricalCircuit,
@@ -748,6 +749,18 @@ interface StoreState {
   /** Mark a door as outside or inside; `undefined` goes back to working it out from its wall. */
   updateOpeningExterior: (id: string, exterior: boolean | undefined) => void;
 
+  /** Names and temperatures given to rooms in the Construction workspace. */
+  roomDefinitions: RoomDefinition[];
+  /** Set a room's name and/or temperature: the setting with this id, or a new one pinned at `anchor`. Nonsense is ignored. */
+  updateRoomDefinition: (anchor: Point, patch: Partial<Pick<RoomDefinition, 'name' | 'temperatureC'>>, id?: string) => void;
+  deleteRoomDefinition: (id: string) => void;
+  /** The room selected on the plan or in the Rooms tab, as a point inside it; null for none. */
+  selectedRoomPoint: Point | null;
+  selectRoomAt: (point: Point | null) => void;
+  /** Whether the plan shows the rooms with their names: while the Rooms tab is open. */
+  showRooms: boolean;
+  setShowRooms: (show: boolean) => void;
+
   /** Windows in the roof. */
   skylights: Skylight[];
   /** Add a roof window, at `position` on the plan if given. */
@@ -851,6 +864,7 @@ export interface PersistedStoreState {
   /** Optional: projects saved before the construction workspace have none, and get the defaults. */
   construction?: ConstructionSettings;
   skylights?: Skylight[];
+  roomDefinitions?: RoomDefinition[];
 }
 
 export type CeilingZonePatch = Partial<Omit<CeilingZone, 'id' | 'polygon'>>;
@@ -872,6 +886,9 @@ let ceilingZoneCounter = 1;
 let manualWallCounter = 1;
 let insulationLayerCounter = 1;
 let skylightCounter = 1;
+let roomCounter = 1;
+const ROOM_NAME_MAX = 60;
+
 
 let manualOpeningCounter = 1;
 /** Minimum wall length, mm — below this a hand-drawn click-pair is treated as a misclick, not a wall. */
@@ -904,6 +921,8 @@ function createTransientState(): Pick<
   | 'selectedOpeningId'
   | 'checkedOpeningIds'
   | 'showRoomHeatLoss'
+  | 'selectedRoomPoint'
+  | 'showRooms'
   | 'toolMode'
   | 'drawingPoints'
   | 'drawRectStart'
@@ -938,6 +957,8 @@ function createTransientState(): Pick<
     selectedOpeningId: null,
     checkedOpeningIds: [],
     showRoomHeatLoss: false,
+    selectedRoomPoint: null,
+    showRooms: false,
     toolMode: 'select',
     drawingPoints: [],
     drawRectStart: null,
@@ -1923,6 +1944,29 @@ export function isValidUw(uw: unknown): uw is number {
   return typeof uw === 'number' && Number.isFinite(uw) && uw > 0 && uw <= 10;
 }
 
+/** A room temperature that can be stored: 5 to 35 °C. */
+export function isValidRoomTemperature(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 5 && value <= 35;
+}
+
+function hydrateRoomDefinitions(raw: unknown): RoomDefinition[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((entry): RoomDefinition[] => {
+    if (!entry || typeof entry !== 'object') return [];
+    const value = entry as Partial<Record<keyof RoomDefinition, unknown>>;
+    const anchor = value.anchor as Partial<Point> | undefined;
+    if (typeof value.id !== 'string' || !anchor || typeof anchor.x !== 'number' || typeof anchor.y !== 'number' || !Number.isFinite(anchor.x) || !Number.isFinite(anchor.y)) return [];
+    return [
+      {
+        id: value.id,
+        name: typeof value.name === 'string' ? value.name.slice(0, ROOM_NAME_MAX) : '',
+        temperatureC: isValidRoomTemperature(value.temperatureC) ? value.temperatureC : null,
+        anchor: { x: anchor.x, y: anchor.y },
+      },
+    ];
+  });
+}
+
 function hydrateSkylights(raw: unknown): Skylight[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((entry): Skylight[] => {
@@ -2281,6 +2325,7 @@ export function partializeStoreState(state: StoreState): PersistedStoreState {
     drawingSheet: state.drawingSheet,
     construction: state.construction,
     skylights: state.skylights,
+    roomDefinitions: state.roomDefinitions,
   };
 }
 
@@ -2397,6 +2442,7 @@ export function mergePersistedStoreState(
     drawingSheet: hydrateDrawingSheet(persisted.drawingSheet),
     construction: hydrateConstruction(persisted.construction),
     skylights: hydrateSkylights(persisted.skylights),
+    roomDefinitions: hydrateRoomDefinitions(persisted.roomDefinitions),
   };
   const zones = recomputeZones(merged.zones, merged.manifolds);
   const deflectors = recomputeDeflectors(merged.deflectors, merged.distributionBoxes);
@@ -2564,6 +2610,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   drawingSheet: DEFAULT_DRAWING_SHEET,
   construction: DEFAULT_CONSTRUCTION,
   skylights: [],
+  roomDefinitions: [],
   defaultColdDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotReturnDiameterMm: DEFAULT_HOT_RETURN_DIAMETER_MM,
@@ -4830,6 +4877,25 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   setCheckedOpeningIds: (ids) => set({ checkedOpeningIds: ids }),
 
   setShowRoomHeatLoss: (show) => set({ showRoomHeatLoss: show }),
+
+  updateRoomDefinition: (anchor, patch, id) => {
+    if (patch.temperatureC !== undefined && patch.temperatureC !== null && !isValidRoomTemperature(patch.temperatureC)) return;
+    if (!Number.isFinite(anchor.x) || !Number.isFinite(anchor.y)) return;
+    const clean = { ...patch, ...(patch.name !== undefined ? { name: patch.name.slice(0, ROOM_NAME_MAX) } : {}) };
+    const { roomDefinitions } = get();
+    if (id && roomDefinitions.some((definition) => definition.id === id)) {
+      set({ roomDefinitions: roomDefinitions.map((definition) => (definition.id === id ? { ...definition, ...clean } : definition)) });
+      return;
+    }
+    const created: RoomDefinition = { id: `room-${Date.now()}-${roomCounter++}`, name: '', temperatureC: null, ...clean, anchor: { x: anchor.x, y: anchor.y } };
+    set({ roomDefinitions: [...roomDefinitions, created] });
+  },
+
+  deleteRoomDefinition: (id) => set({ roomDefinitions: get().roomDefinitions.filter((definition) => definition.id !== id) }),
+
+  selectRoomAt: (point) => set({ selectedRoomPoint: point ? { x: point.x, y: point.y } : null }),
+
+  setShowRooms: (show) => set({ showRooms: show }),
 
   updateOpeningPosition: (id, positionFraction) => {
     const { openings } = get();

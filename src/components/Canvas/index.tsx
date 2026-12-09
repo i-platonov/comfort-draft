@@ -36,6 +36,8 @@ import { snapToWallEnds } from '../../geometry/wallSnap';
 import { DEFAULT_OPENING_WIDTH_MM, DEFAULT_SKYLIGHT_SIZE_MM, placeOpeningOnWall } from '../../geometry/openingPlacement';
 import SkylightLayer from './SkylightLayer';
 import RoomHeatLossLayer from './RoomHeatLossLayer';
+import RoomsLayer from './RoomsLayer';
+import { detectRooms, roomAt } from '../../geometry/rooms';
 import { DUCT_CORNER_RADIUS_MM, generateZigzagPath } from '../../geometry/zigzag';
 import { findPlumbingConnectionHit } from '../../geometry/plumbingRouting';
 
@@ -163,6 +165,8 @@ export default function Canvas() {
     addOpening,
     addSkylight,
     showRoomHeatLoss,
+    showRooms,
+    selectRoomAt,
   } = useStore();
 
   useEffect(() => {
@@ -201,6 +205,9 @@ export default function Canvas() {
       y: (position.y - stageY) / pxPerMm,
     };
   }, [pxPerMm, stageX, stageY]);
+
+  // The rooms the walls enclose, for selecting one with a click.
+  const rooms = useMemo(() => (designMode === 'construction' ? detectRooms(walls) : []), [designMode, walls]);
 
   // Where a door or window would go if clicked now, shown as a preview while its tool is active.
   const openingPreview = useMemo<Opening | null>(() => {
@@ -280,6 +287,13 @@ export default function Canvas() {
 
     if (toolMode === 'placeSkylight') {
       addSkylight(position);
+      return;
+    }
+
+    // In the construction workspace a click on a room's floor selects the room (a click on a wall selects the wall instead).
+    if (designMode === 'construction' && toolMode === 'select') {
+      const room = roomAt(rooms, position);
+      selectRoomAt(room ? position : null);
       return;
     }
 
@@ -415,6 +429,9 @@ export default function Canvas() {
     walls,
     addOpening,
     addSkylight,
+    rooms,
+    selectRoomAt,
+    designMode,
     ductRouting,
     finishDrawRect,
     finishDrawVentRect,
@@ -871,6 +888,7 @@ export default function Canvas() {
       )}
 
       {designMode === 'construction' && showRoomHeatLoss && <RoomHeatLossLayer pxPerMm={pxPerMm} />}
+      {designMode === 'construction' && showRooms && <RoomsLayer pxPerMm={pxPerMm} />}
 
       {designMode === 'construction' && (
         <SkylightLayer skylights={skylights} highlightedIds={checkedOpeningIds} interactive={toolMode === 'select'} pxPerMm={pxPerMm} />

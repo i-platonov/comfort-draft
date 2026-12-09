@@ -1170,3 +1170,15 @@ input {
   text-decoration: underline;
   white-space: nowrap;
 }
+
+/* A room in the Rooms tab: its fields, its area and where its name and temperature come from. */
+.room-row {
+  padding: 6px 4px;
+  border-radius: 6px;
+  margin-bottom: 4px;
+  cursor: pointer;
+}
+
+.room-row.selected {
+  background: var(--accent-soft);
+}

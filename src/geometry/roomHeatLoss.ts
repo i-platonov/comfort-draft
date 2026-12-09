@@ -1,6 +1,5 @@
-import { cutWallRegions } from '../export/drawing/walls';
-import { labelCandidates } from '../export/drawing/sheets/common';
-import type { Opening, Point, VentZone, Wall, Zone } from '../types';
+import type { Opening, Point, RoomDefinition, VentZone, Wall, Zone } from '../types';
+import { detectRooms, resolveRoom } from './rooms';
 import { buildingQuantities } from './buildingQuantities';
 import { exteriorWallIds, isExteriorOpening } from './exteriorWalls';
 import {
@@ -25,9 +24,9 @@ import { isPointInPolygon } from './ventZones';
  * shares add up to the wall), the windows and doors in that stretch, its own floor, its share of
  * the ceiling, the roof windows placed over it, thermal bridges on its own envelope, its share
  * of infiltration and the supply valves in it (or the natural air change), and the heat that
- * passes through partitions to neighbouring rooms at another temperature. A room takes the name
- * and target temperature of the heating zone (or the name of the ventilation zone) it holds;
- * one with neither is held at the indoor design temperature.
+ * passes through partitions to neighbouring rooms at another temperature. A room's name and
+ * temperature are its own if given in the Construction workspace, else those of the heating zone
+ * (or the ventilation zone's name) it holds, else its number at the indoor design temperature.
  */
 
 export interface RoomHeatLoss {
@@ -53,6 +52,8 @@ export interface RoomHeatLoss {
 export interface RoomHeatLossInput extends HeatLossInput {
   zones: readonly Zone[];
   ventZones: readonly VentZone[];
+  /** Names and temperatures given to rooms; they take precedence over the zones'. */
+  roomDefinitions?: readonly RoomDefinition[];
 }
 
 interface FaceStretch {
@@ -95,42 +96,31 @@ function faceStretches(room: number, ring: readonly Point[], walls: readonly Wal
   return stretches;
 }
 
-function ringArea(ring: readonly Point[]): number {
-  let sum = 0;
-  ring.forEach((p, i) => {
-    const q = ring[(i + 1) % ring.length];
-    sum += p.x * q.y - q.x * p.y;
-  });
-  return Math.abs(sum) / 2;
-}
-
 export function calculateRoomHeatLoss(input: RoomHeatLossInput): RoomHeatLoss[] {
   const { walls, openings, skylights, deflectors, construction, indoorC, outdoorC, zones, ventZones } = input;
   const { thermal } = construction;
   const height = construction.wallHeightMm;
   const plinthBoard = construction.soklHeightMm > 0 ? construction.plinthInsulation : null;
-  const rings = cutWallRegions([...walls], []).flatMap(([, ...holes]) => holes);
-  if (rings.length === 0) return [];
+  const detected = detectRooms(walls);
+  if (detected.length === 0) return [];
+  const rings = detected.map((room) => room.polygon);
 
   const exterior = exteriorWallIds(walls);
   const outsideOpenings = openings.filter((opening) => isExteriorOpening(opening, exterior));
-  const areasMm2 = rings.map(ringArea);
+  const areasMm2 = detected.map((room) => room.areaM2 * 1e6);
   const totalAreaMm2 = areasMm2.reduce((sum, area) => sum + area, 0);
   const stretches = rings.flatMap((ring, room) => faceStretches(room, ring, walls));
 
-  // Name and temperature from the heating zone (or the ventilation zone) at the room's label point.
-  const rooms = rings.map((ring, index) => {
-    const labelPoint = labelCandidates({ points: ring })[0] ?? ring[0];
-    const zone = zones.find((candidate) => isPointInPolygon(labelPoint, candidate.polygon));
-    const ventZone = ventZones.find((candidate) => isPointInPolygon(labelPoint, candidate.polygon));
+  const rooms = detected.map((room, index) => {
+    const resolved = resolveRoom(room, input.roomDefinitions ?? [], zones, ventZones, indoorC);
     return {
       id: `room-${index}`,
-      name: zone?.name ?? ventZone?.name ?? `${index + 1}`,
-      named: Boolean(zone ?? ventZone),
-      polygon: ring,
-      labelPoint,
-      areaM2: areasMm2[index] / 1e6,
-      temperatureC: zone?.targetRoomTempC ?? indoorC,
+      name: resolved.name,
+      named: resolved.named,
+      polygon: room.polygon,
+      labelPoint: room.labelPoint,
+      areaM2: room.areaM2,
+      temperatureC: resolved.temperatureC,
       hOutside: 0,
       envelopeM2: 0,
       ventilationW: 0,

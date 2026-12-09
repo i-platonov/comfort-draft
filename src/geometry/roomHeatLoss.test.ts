@@ -87,6 +87,16 @@ describe('heat loss per room', () => {
     expect(bathroom.transmissionW).toBeGreaterThan(plain.transmissionW);
   });
 
+  it('uses a room\'s own name and temperature before the heating zone\'s', () => {
+    const zones = [zone('Bathroom', rect(4100, 200, 7800, 5800), 24)];
+    const roomDefinitions = [{ id: 'r', name: 'Spa', temperatureC: 26, anchor: { x: 6000, y: 3000 } }];
+    const rooms = calculateRoomHeatLoss({ ...base, zones, roomDefinitions });
+    const spa = rooms.find((room) => room.name === 'Spa')!;
+    expect(spa.temperatureC).toBe(26);
+    expect(spa.named).toBe(true);
+    expect(rooms.find((room) => room.name === 'Bathroom')).toBeUndefined();
+  });
+
   it('numbers a room with no zone, at the indoor design temperature', () => {
     const [room] = calculateRoomHeatLoss({ ...base, walls: outside });
     expect(room.named).toBe(false);
