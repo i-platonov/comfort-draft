@@ -148,7 +148,7 @@
       "addDoor": "Tür hinzufügen",
       "addWindow": "Fenster hinzufügen",
       "selectAllWalls": "Alle Wände auswählen",
-      "multiSelectHint": "Klick wählt eine Wand; Shift-Klick (oder Strg/Cmd-Klick) fügt weitere Wände zur Auswahl hinzu.",
+      "multiSelectHint": "Klick wählt eine Wand; Shift-Klick (oder Strg/Cmd-Klick) fügt weitere Wände zur Auswahl hinzu. Ziehen Sie ein Ende einer ausgewählten Wand, um sie zu verschieben: sie rastet wie beim Zeichnen auf 90° ein (Shift für beliebige Winkel).",
       "mixed": "verschieden",
       "wallsSelected_one": "{{count}} Wand ausgewählt",
       "wallsSelected_other": "{{count}} Wände ausgewählt",
@@ -204,7 +204,9 @@
       "slidingNote": "Links und rechts von der Seite gesehen, auf der die Tür läuft.",
       "pocketNote": "Links und rechts von der gewählten Seite gesehen. Die Wand neben der Öffnung muss dick und lang genug für den Schiebetürkasten sein.",
       "portalNote": "Eine Öffnung ohne Tür: als Lücke in der Wand dargestellt. Sie zählt nicht als Außentür, außer Sie markieren sie im Reiter Öffnungen so.",
-      "pocketViewedFrom": "Gesehen von"
+      "pocketViewedFrom": "Gesehen von",
+      "openingWidth": "Breite",
+      "deleteOpening": "Löschen"
     },
     "calibration": {
       "title": "Maßstab kalibrieren",
@@ -859,7 +861,8 @@
     "applyToSelected_one": "Auf {{count}} Ausgewählte anwenden",
     "applyToSelected_other": "Auf {{count}} Ausgewählte anwenden",
     "donePlacing": "Fertig",
-    "placeHint": "Klicken Sie in den Plan, um ein Dachfenster zu platzieren. Esc beendet. Ziehen verschiebt es."
+    "placeHint": "Klicken Sie in den Plan, um ein Dachfenster zu platzieren. Esc beendet. Ziehen verschiebt es.",
+    "edit": "Breite, Höhe und Öffnung bearbeiten"
   },
   "heatLoss": {
     "temperatures": "Temperaturen",

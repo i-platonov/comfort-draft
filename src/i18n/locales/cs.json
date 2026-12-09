@@ -156,7 +156,7 @@
       "addDoor": "Přidat dveře",
       "addWindow": "Přidat okno",
       "selectAllWalls": "Vybrat všechny zdi",
-      "multiSelectHint": "Kliknutím vyberete zeď; Shift-klik (nebo Ctrl/Cmd-klik) přidá další zdi do výběru.",
+      "multiSelectHint": "Kliknutím vyberete zeď; Shift-klik (nebo Ctrl/Cmd-klik) přidá další zdi do výběru. Tažením konce vybrané stěny ji posunete: přichytává se na 90° jako při kreslení (Shift pro libovolný úhel).",
       "mixed": "různé",
       "wallsSelected_one": "Vybrána {{count}} zeď",
       "wallsSelected_few": "Vybrány {{count}} zdi",
@@ -213,7 +213,9 @@
       "slidingNote": "Vlevo a vpravo při pohledu ze strany, po které dveře pojíždějí.",
       "pocketNote": "Vlevo a vpravo při pohledu ze zvolené strany. Stěna vedle otvoru musí být dost silná a dlouhá pro stavební pouzdro.",
       "portalNote": "Otvor bez dveří: zobrazí se jako mezera ve stěně. Nepočítá se jako venkovní dveře, pokud jej tak neoznačíte v záložce Otvory.",
-      "pocketViewedFrom": "Při pohledu z"
+      "pocketViewedFrom": "Při pohledu z",
+      "openingWidth": "Šířka",
+      "deleteOpening": "Smazat"
     },
     "calibration": {
       "title": "Kalibrace měřítka",
@@ -888,7 +890,8 @@
     "applyToSelected_few": "Použít na {{count}} vybrané",
     "applyToSelected_other": "Použít na {{count}} vybraných",
     "donePlacing": "Hotovo",
-    "placeHint": "Kliknutím do plánu umístíte střešní okno. Esc ukončí. Přetažením ho přesunete."
+    "placeHint": "Kliknutím do plánu umístíte střešní okno. Esc ukončí. Přetažením ho přesunete.",
+    "edit": "Upravit šířku, výšku a otevírání"
   },
   "heatLoss": {
     "temperatures": "Teploty",

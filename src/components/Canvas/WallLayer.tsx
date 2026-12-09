@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { Fragment, memo, useMemo, useState } from 'react';
 import Konva from 'konva';
 import { Circle, Group, Layer, Line, Shape } from 'react-konva';
 import { InsulationMaterial, Opening, Point, Wall } from '../../types';
@@ -6,6 +6,7 @@ import { useStore } from '../../state/store';
 import { openingCenter } from '../../geometry/floorPlanExtraction';
 import { canvas, palette } from '../../theme';
 import { insulationStrips } from '../../geometry/wallInsulation';
+import { WALL_SNAP_RADIUS_PX, wallEndPoint } from '../../geometry/wallSnap';
 import { cutWallRegions, openingCutout, openingSymbolParts, wallFootprint } from '../../export/drawing/walls';
 import type { OpeningSymbolPart } from '../../export/drawing/walls';
 
@@ -166,6 +167,7 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highli
   const selectWall = useStore((state) => state.selectWall);
   const selectOpening = useStore((state) => state.selectOpening);
   const updateWallEndpoint = useStore((state) => state.updateWallEndpoint);
+  const wallOrthoSnap = useStore((state) => state.wallOrthoSnap);
   const updateOpeningPosition = useStore((state) => state.updateOpeningPosition);
   const [dragPreview, setDragPreview] = useState<{ wallId: string; a: Point; b: Point } | null>(null);
 
@@ -347,7 +349,16 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highli
                       event.cancelBubble = true;
                     }}
                     onDragMove={(event) => {
-                      const pos = { x: event.target.x(), y: event.target.y() };
+                      // Snapped like a wall being drawn: square to its other end (Shift flips the 90° option) and onto other walls' ends.
+                      const other = end === 'a' ? b : a;
+                      const pos = wallEndPoint(
+                        other,
+                        { x: event.target.x(), y: event.target.y() },
+                        walls.filter((candidate) => candidate.id !== wall.id),
+                        WALL_SNAP_RADIUS_PX / pxPerMm,
+                        wallOrthoSnap !== event.evt.shiftKey,
+                      );
+                      event.target.position(pos);
                       setDragPreview({
                         wallId: wall.id,
                         a: end === 'a' ? pos : a,
@@ -387,9 +398,22 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highli
         const halfMarker = openingMarkerLengthMm / 2;
         const isSelected = opening.id === selectedOpeningId;
 
+        const halfWidth = opening.widthMm / 2;
         return (
+          <Fragment key={opening.id}>
+            {/* The whole opening is a click target for selecting it; the marker below is its drag handle. */}
+            <Line
+              points={[center.x - ux * halfWidth, center.y - uy * halfWidth, center.x + ux * halfWidth, center.y + uy * halfWidth]}
+              stroke="transparent"
+              hitStrokeWidth={Math.max(wall.thicknessMm, 14 / pxPerMm)}
+              onClick={(event) => {
+                event.cancelBubble = true;
+                selectOpening(opening.id);
+              }}
+              onMouseEnter={(event) => setCursor(event, 'pointer')}
+              onMouseLeave={(event) => setCursor(event, 'default')}
+            />
           <Line
-            key={opening.id}
             points={[
               center.x - nx * halfMarker,
               center.y - ny * halfMarker,
@@ -423,6 +447,7 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highli
               event.target.position({ x: 0, y: 0 });
             }}
           />
+          </Fragment>
         );
       })}
     </Layer>

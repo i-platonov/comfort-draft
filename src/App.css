@@ -1182,3 +1182,17 @@ input {
 .room-row.selected {
   background: var(--accent-soft);
 }
+
+/* The door or window being edited in the Openings tab, and its editor under the row. */
+.opening-row-selected .btn {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.opening-editor {
+  margin: 2px 0 10px 22px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 6px 6px 0;
+}

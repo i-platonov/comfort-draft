@@ -32,7 +32,7 @@ import CeilingLayer from './CeilingLayer';
 import WallLayer from './WallLayer';
 import { canvas } from '../../theme';
 import { getDuctIncomingDirection, snapFirstDuctPoint } from '../../geometry/ductRouting';
-import { wallEndPoint } from '../../geometry/wallSnap';
+import { WALL_SNAP_RADIUS_PX, wallEndPoint } from '../../geometry/wallSnap';
 import { DEFAULT_OPENING_WIDTH_MM, DEFAULT_SKYLIGHT_SIZE_MM, placeOpeningOnWall } from '../../geometry/openingPlacement';
 import SkylightLayer from './SkylightLayer';
 import RoomHeatLossLayer from './RoomHeatLossLayer';
@@ -43,7 +43,6 @@ import { findPlumbingConnectionHit } from '../../geometry/plumbingRouting';
 
 const PANEL_WIDTH = 320;
 /** A wall point clicked within this many screen pixels of an existing wall end snaps onto it. */
-const WALL_SNAP_RADIUS_PX = 12;
 /** A door or window is placed on a wall when the pointer is within this many screen pixels of it. */
 const OPENING_PLACE_TOLERANCE_PX = 14;
 const TOP_TOOLBAR_HEIGHT = 44;

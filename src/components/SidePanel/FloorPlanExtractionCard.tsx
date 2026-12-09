@@ -1,5 +1,3 @@
-import { DOOR_TYPES } from '../../types';
-import type { DoorType } from '../../types';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -19,15 +17,6 @@ import { plinthInsulatedWalls } from '../../geometry/plinthInsulation';
 import { INSULATION_LAMBDA, insulationLambda, isValidLambda } from '../../geometry/thermalConductivity';
 import { wallLambda } from '../../geometry/masonry';
 import { wallQuantities } from '../../geometry/wallQuantities';
-import {
-  doorSwing,
-  hingeFor,
-  hingeSeenFrom,
-  openingHeightMm,
-  openingSillMm,
-  swingSideFor,
-  swingTowards,
-} from '../../geometry/openingDimensions';
 import {
   extractFloorPlan,
   FloorPlanExtractionProvider,
@@ -96,11 +85,9 @@ export default function FloorPlanExtractionCard({ background }: Props) {
     );
   const selectedWallIds = useStore((state) => state.selectedWallIds);
   const selectAllWalls = useStore((state) => state.selectAllWalls);
-  const selectedOpeningId = useStore((state) => state.selectedOpeningId);
   const importExtractedFloorPlan = useStore((state) => state.importExtractedFloorPlan);
   const clearFloorPlanGeometry = useStore((state) => state.clearFloorPlanGeometry);
   const deleteWalls = useStore((state) => state.deleteWalls);
-  const deleteOpening = useStore((state) => state.deleteOpening);
   const updateWallsThickness = useStore((state) => state.updateWallsThickness);
   const updateWallsMaterial = useStore((state) => state.updateWallsMaterial);
   const updateWallsLambda = useStore((state) => state.updateWallsLambda);
@@ -116,11 +103,6 @@ export default function FloorPlanExtractionCard({ background }: Props) {
   const [newLayerMaterial, setNewLayerMaterial] = useState<InsulationMaterial>('eps');
   const [newLayerLambda, setNewLayerLambda] = useState<number>(INSULATION_LAMBDA.eps);
   const [newLayerThicknessMm, setNewLayerThicknessMm] = useState(100);
-  const updateOpeningWidth = useStore((state) => state.updateOpeningWidth);
-  const updateOpeningKind = useStore((state) => state.updateOpeningKind);
-  const updateOpeningDimensions = useStore((state) => state.updateOpeningDimensions);
-  const updateOpeningSwing = useStore((state) => state.updateOpeningSwing);
-  const updateOpeningDoorType = useStore((state) => state.updateOpeningDoorType);
   const toolMode = useStore((state) => state.toolMode);
   const setToolMode = useStore((state) => state.setToolMode);
 
@@ -172,8 +154,6 @@ export default function FloorPlanExtractionCard({ background }: Props) {
   const defaultLambda = construction.thermal.masonryLambda;
   const lambdas = new Set(selectedWalls.map((wall) => wallLambda(wall, defaultLambda)));
   const sharedLambda = lambdas.size === 1 ? [...lambdas][0] : null;
-  const selectedOpening = openings.find((opening) => opening.id === selectedOpeningId) ?? null;
-  const openingWall = selectedOpening ? (walls.find((wall) => wall.id === selectedOpening.wallId) ?? null) : null;
 
   return (
     <section className="panel-section">
@@ -541,141 +521,6 @@ export default function FloorPlanExtractionCard({ background }: Props) {
         </>
       )}
 
-      {selectedOpening && (
-        <>
-          <div className="setting-row">
-            <select
-              value={selectedOpening.kind}
-              onChange={(event) => updateOpeningKind(selectedOpening.id, event.target.value as 'door' | 'window')}
-            >
-              <option value="door">{t('sidePanel.floorPlanExtraction.door')}</option>
-              <option value="window">{t('sidePanel.floorPlanExtraction.window')}</option>
-            </select>
-            <NumberInput
-              type="number"
-              min={100}
-              step={50}
-              value={Math.round(selectedOpening.widthMm)}
-              onChange={(event) => updateOpeningWidth(selectedOpening.id, Number(event.target.value))}
-            />
-            <span>mm</span>
-            <button className="btn btn-secondary" onClick={() => deleteOpening(selectedOpening.id)}>
-              <Trash2 />
-            </button>
-          </div>
-          <div className="setting-row">
-            <label>{t('sidePanel.floorPlanExtraction.openingHeight')}</label>
-            <NumberInput
-              type="number"
-              min={100}
-              step={50}
-              value={openingHeightMm(selectedOpening)}
-              onChange={(event) =>
-                updateOpeningDimensions(selectedOpening.id, { heightMm: Number(event.target.value) })
-              }
-            />
-            <span>mm</span>
-          </div>
-          <div className="setting-row">
-            <label>{t('sidePanel.floorPlanExtraction.openingSill')}</label>
-            <NumberInput
-              type="number"
-              min={0}
-              step={50}
-              value={openingSillMm(selectedOpening)}
-              onChange={(event) => updateOpeningDimensions(selectedOpening.id, { sillMm: Number(event.target.value) })}
-            />
-            <span>mm</span>
-          </div>
-          {selectedOpening.kind === 'door' && (
-            <div className="setting-row">
-              <label>{t('sidePanel.floorPlanExtraction.doorType')}</label>
-              <select
-                value={selectedOpening.doorType ?? 'swing'}
-                onChange={(event) => updateOpeningDoorType(selectedOpening.id, event.target.value as DoorType)}
-              >
-                {DOOR_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {t(`sidePanel.floorPlanExtraction.doorTypes.${type}`)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          {selectedOpening.kind === 'door' && selectedOpening.doorType === 'opening' && (
-            <p className="info" style={{ fontSize: '0.75rem' }}>
-              {t('sidePanel.floorPlanExtraction.portalNote')}
-            </p>
-          )}
-          {selectedOpening.kind === 'door' && openingWall && selectedOpening.doorType !== 'opening' && (
-            <>
-              {
-                <div className="setting-row">
-                  <label>
-                    {t(
-                      selectedOpening.doorType === 'sliding'
-                        ? 'sidePanel.floorPlanExtraction.slidesOnSide'
-                        : selectedOpening.doorType === 'pocket'
-                          ? 'sidePanel.floorPlanExtraction.pocketViewedFrom'
-                          : 'sidePanel.floorPlanExtraction.doorOpens',
-                    )}
-                  </label>
-                  <select
-                    value={swingTowards(openingWall, walls, doorSwing(selectedOpening).side)}
-                    onChange={(event) =>
-                      updateOpeningSwing(selectedOpening.id, {
-                        swingSide: swingSideFor(openingWall, walls, event.target.value as 'inside' | 'outside'),
-                        // Keep the hinge on the same hand, as seen from the new side.
-                        hinge: hingeFor(
-                          openingWall,
-                          swingSideFor(openingWall, walls, event.target.value as 'inside' | 'outside'),
-                          hingeSeenFrom(openingWall, doorSwing(selectedOpening)),
-                        ),
-                      })
-                    }
-                  >
-                    <option value="inside">{t('sidePanel.floorPlanExtraction.opensInside')}</option>
-                    <option value="outside">{t('sidePanel.floorPlanExtraction.opensOutside')}</option>
-                  </select>
-                </div>
-              }
-              <div className="setting-row">
-                <label>
-                  {t(
-                    selectedOpening.doorType === 'sliding' || selectedOpening.doorType === 'pocket'
-                      ? 'sidePanel.floorPlanExtraction.slidesToward'
-                      : 'sidePanel.floorPlanExtraction.doorHinge',
-                  )}
-                </label>
-                <select
-                  value={hingeSeenFrom(openingWall, doorSwing(selectedOpening))}
-                  onChange={(event) =>
-                    updateOpeningSwing(selectedOpening.id, {
-                      hinge: hingeFor(
-                        openingWall,
-                        doorSwing(selectedOpening).side,
-                        event.target.value as 'left' | 'right',
-                      ),
-                    })
-                  }
-                >
-                  <option value="left">{t('sidePanel.floorPlanExtraction.hingeLeft')}</option>
-                  <option value="right">{t('sidePanel.floorPlanExtraction.hingeRight')}</option>
-                </select>
-              </div>
-              <p className="info" style={{ fontSize: '0.75rem' }}>
-                {t(
-                  selectedOpening.doorType === 'pocket'
-                    ? 'sidePanel.floorPlanExtraction.pocketNote'
-                    : selectedOpening.doorType === 'sliding'
-                      ? 'sidePanel.floorPlanExtraction.slidingNote'
-                      : 'sidePanel.floorPlanExtraction.hingeNote',
-                )}
-              </p>
-            </>
-          )}
-        </>
-      )}
     </section>
   );
 }
