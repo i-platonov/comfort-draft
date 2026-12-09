@@ -422,6 +422,17 @@ export interface ConstructionSettings {
   northOffsetDeg: number;
   /** What the heat-loss calculation needs beyond the geometry. */
   thermal: ThermalSettings;
+  /** Where the building is, if looked up, with the climate estimate taken from it. */
+  location: BuildingLocation | null;
+}
+
+export interface BuildingLocation {
+  /** As the place search showed it: name, region, country. */
+  name: string;
+  latitude: number;
+  longitude: number;
+  /** The temperatures estimated for it and the years they come from, kept to say where the figures came from. */
+  climate?: { outdoorDesignC: number; meanAnnualC: number; fromYear: number; toYear: number };
 }
 
 /** How the building is ventilated, for the ventilation heat loss. */

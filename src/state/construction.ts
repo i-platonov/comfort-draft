@@ -1,4 +1,4 @@
-import type { ConstructionSettings, FloorInsulationMaterial, InsulationBoard, PlinthInsulationMaterial, ThermalSettings } from '../types';
+import type { BuildingLocation, ConstructionSettings, FloorInsulationMaterial, InsulationBoard, PlinthInsulationMaterial, ThermalSettings } from '../types';
 import { isValidLambda } from '../geometry/thermalConductivity';
 import { FLOOR_INSULATION_MATERIALS, INSULATION_MATERIALS, PLINTH_INSULATION_MATERIALS } from '../types';
 
@@ -20,6 +20,7 @@ export const DEFAULT_CONSTRUCTION: ConstructionSettings = {
     heatRecoveryPct: 80,
     supplyAirflowM3h: null,
   },
+  location: null,
 };
 
 export const WALL_HEIGHT_RANGE_MM = { min: 500, max: 10000 } as const;
@@ -34,6 +35,7 @@ export interface ConstructionPatch {
   ceiling?: { areaSqM?: number | null; insulation?: InsulationBoard | null };
   northOffsetDeg?: number;
   thermal?: Partial<ThermalSettings>;
+  location?: BuildingLocation | null;
 }
 
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
@@ -79,7 +81,27 @@ export function applyConstructionPatch(current: ConstructionSettings, patch: Con
   }
   if (isNumber(patch.northOffsetDeg)) next.northOffsetDeg = normalizeDegrees(patch.northOffsetDeg);
   if (patch.thermal) next.thermal = applyThermalPatch(current.thermal, patch.thermal);
+  if (patch.location !== undefined) next.location = patch.location === null ? null : (location(patch.location) ?? current.location);
   return next;
+}
+
+/** A location that makes sense: a name, coordinates on the globe, and a climate estimate if it carries a whole one. */
+function location(raw: unknown): BuildingLocation | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const value = raw as Record<string, unknown>;
+  if (typeof value.name !== 'string' || !isNumber(value.latitude) || !isNumber(value.longitude)) return null;
+  if (Math.abs(value.latitude) > 90 || Math.abs(value.longitude) > 180) return null;
+  const climate = value.climate as Record<string, unknown> | undefined;
+  const wholeClimate =
+    climate && isNumber(climate.outdoorDesignC) && isNumber(climate.meanAnnualC) && isNumber(climate.fromYear) && isNumber(climate.toYear);
+  return {
+    name: value.name,
+    latitude: value.latitude,
+    longitude: value.longitude,
+    ...(wholeClimate
+      ? { climate: { outdoorDesignC: climate.outdoorDesignC as number, meanAnnualC: climate.meanAnnualC as number, fromYear: climate.fromYear as number, toYear: climate.toYear as number } }
+      : {}),
+  };
 }
 
 /** Each thermal setting kept within a sensible range; anything outside it leaves the setting as it was. */
@@ -114,5 +136,6 @@ export function hydrateConstruction(raw: unknown): ConstructionSettings {
     },
     northOffsetDeg: value.northOffsetDeg as number,
     thermal: value.thermal && typeof value.thermal === 'object' ? (value.thermal as Partial<ThermalSettings>) : undefined,
+    location: location(value.location),
   });
 }

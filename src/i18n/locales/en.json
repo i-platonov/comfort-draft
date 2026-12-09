@@ -868,7 +868,16 @@
     "inUse": "Used for the heating design",
     "useNote": "The heating design spreads the house heat loss over the rooms; it is now {{current}} W.",
     "noSupply": "No supply air: the ventilation design has no supply valves yet. Enter the airflow, or choose natural ventilation, or the ventilation loss is only the infiltration.",
-    "masonryLambdaNote": "Used for walls with no material chosen."
+    "masonryLambdaNote": "Used for walls with no material chosen.",
+    "location": "Location",
+    "locationPlaceholder": "Town or place",
+    "lookUp": "Look up",
+    "noPlaces": "No place of that name found.",
+    "loadingClimate": "Fetching daily temperatures…",
+    "lookupFailed": "Could not look the climate up: {{error}}",
+    "climateFrom": "{{place}}: estimated from daily temperatures {{from}}–{{to}} — design {{design}} °C, mean annual {{mean}} °C. Check them against the national annex to EN 12831, whose table value for the place takes precedence.",
+    "attribution": "Weather data by Open-Meteo.com",
+    "locationNote": "Looking up sends the place name, and then its coordinates, to Open-Meteo. The design temperature is the median, over the winters of 1991–2020, of each winter's coldest night: from reanalysis data it comes within about 3 K of the standard values, mostly on the cold side."
   },
   "masonry": {
     "porotherm30": "Porotherm 30 Profi",

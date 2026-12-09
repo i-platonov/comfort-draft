@@ -1,6 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, TriangleAlert } from 'lucide-react';
+import { Check, Loader2, MapPin, Search, TriangleAlert } from 'lucide-react';
+import { fetchClimate, searchPlaces } from '../../climate/openMeteo';
+import type { Place } from '../../climate/openMeteo';
 import { useStore } from '../../state/store';
 import { calculateHeatLoss } from '../../geometry/heatLoss';
 import { ventTotals } from '../../geometry/quantities';
@@ -34,14 +36,71 @@ export default function HeatLossTab() {
   const designSupply = ventTotals(deflectors).totalSupplyM3h;
   const roundedTotal = Math.round(result.totalW);
   const fmt = (value: number, digits: number) =>
-    new Intl.NumberFormat(i18n.resolvedLanguage ?? 'en', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+    new Intl.NumberFormat(i18n.resolvedLanguage ?? 'en', {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(value);
   const setThermal = (patch: Partial<ThermalSettings>) => updateConstruction({ thermal: patch });
 
+  // Looking the climate up by place: search Open-Meteo's geocoding, pick a place, fetch its daily temperatures.
+  const location = construction.location;
+  const [query, setQuery] = useState(location?.name ?? '');
+  const [places, setPlaces] = useState<Place[] | null>(null);
+  const [busy, setBusy] = useState<'searching' | 'loading' | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  const placeLabel = (place: Place) => [place.name, place.admin1, place.country].filter(Boolean).join(', ');
+
+  const search = async () => {
+    setBusy('searching');
+    setLookupError(null);
+    try {
+      setPlaces(await searchPlaces(query, (i18n.resolvedLanguage ?? 'en').slice(0, 2)));
+    } catch (error) {
+      setLookupError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const choose = async (place: Place) => {
+    setBusy('loading');
+    setLookupError(null);
+    try {
+      const climate = await fetchClimate(place.latitude, place.longitude);
+      updateConstruction({
+        location: { name: placeLabel(place), latitude: place.latitude, longitude: place.longitude, climate },
+        thermal: { meanAnnualTempC: climate.meanAnnualC },
+      });
+      setOutdoorDesignTempC(climate.outdoorDesignC);
+      setQuery(placeLabel(place));
+      setPlaces(null);
+    } catch (error) {
+      setLookupError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   /** A labelled number field. */
-  const field = (id: string, label: string, value: number, unit: string, onChange: (value: number) => void, step = 1, disabled = false) => (
+  const field = (
+    id: string,
+    label: string,
+    value: number,
+    unit: string,
+    onChange: (value: number) => void,
+    step = 1,
+    disabled = false,
+  ) => (
     <div className="setting-row">
       <label htmlFor={id}>{label}</label>
-      <input id={id} type="number" step={step} value={value} disabled={disabled} onChange={(event) => onChange(Number(event.target.value))} />
+      <input
+        id={id}
+        type="number"
+        step={step}
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
       <span>{unit}</span>
     </div>
   );
@@ -50,15 +109,95 @@ export default function HeatLossTab() {
     <div className="side-panel-tab-content">
       <section className="panel-section">
         <h2>{t('heatLoss.temperatures')}</h2>
+        <div className="setting-row">
+          <input
+            type="text"
+            value={query}
+            placeholder={t('heatLoss.locationPlaceholder')}
+            aria-label={t('heatLoss.location')}
+            style={{ flex: 1, minWidth: 0 }}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && query.trim() !== '') void search();
+            }}
+          />
+          <button
+            className="btn btn-secondary"
+            disabled={busy !== null || query.trim() === ''}
+            onClick={() => void search()}
+          >
+            {busy === 'searching' ? <Loader2 className="spin" /> : <Search />} {t('heatLoss.lookUp')}
+          </button>
+        </div>
+        {places && places.length === 0 && <p className="info">{t('heatLoss.noPlaces')}</p>}
+        {places && places.length > 0 && (
+          <div className="location-results">
+            {places.map((place) => (
+              <button
+                key={`${place.latitude},${place.longitude}`}
+                className="btn btn-secondary"
+                disabled={busy !== null}
+                onClick={() => void choose(place)}
+              >
+                <MapPin /> {placeLabel(place)}
+              </button>
+            ))}
+          </div>
+        )}
+        {busy === 'loading' && (
+          <p className="info">
+            <Loader2 className="spin" /> {t('heatLoss.loadingClimate')}
+          </p>
+        )}
+        {lookupError && <p className="error">{t('heatLoss.lookupFailed', { error: lookupError })}</p>}
+        {location?.climate && (
+          <p className="info" style={{ fontSize: '0.75rem' }}>
+            <MapPin />{' '}
+            {t('heatLoss.climateFrom', {
+              place: location.name,
+              from: location.climate.fromYear,
+              to: location.climate.toYear,
+              design: fmt(location.climate.outdoorDesignC, 0),
+              mean: fmt(location.climate.meanAnnualC, 1),
+            })}{' '}
+            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+              {t('heatLoss.attribution')}
+            </a>
+          </p>
+        )}
+        <p className="info" style={{ fontSize: '0.75rem' }}>
+          {t('heatLoss.locationNote')}
+        </p>
         {field('hl-indoor', t('heatLoss.indoor'), indoorC, '°C', setDesignIndoorTempC)}
         {field('hl-outdoor', t('heatLoss.outdoor'), outdoorC, '°C', setOutdoorDesignTempC)}
-        {field('hl-mean', t('heatLoss.meanAnnual'), thermal.meanAnnualTempC, '°C', (value) => setThermal({ meanAnnualTempC: value }), 0.5)}
+        {field(
+          'hl-mean',
+          t('heatLoss.meanAnnual'),
+          thermal.meanAnnualTempC,
+          '°C',
+          (value) => setThermal({ meanAnnualTempC: value }),
+          0.5,
+        )}
       </section>
 
       <section className="panel-section">
         <h2>{t('heatLoss.envelope')}</h2>
-        {field('hl-lambda', t('heatLoss.masonryLambda'), thermal.masonryLambda, 'W/mK', (value) => setThermal({ masonryLambda: value }), 0.01)}
-        {field('hl-bridges', t('heatLoss.thermalBridges'), thermal.thermalBridgeU, 'W/m²K', (value) => setThermal({ thermalBridgeU: value }), 0.01)}
+        {field(
+          'hl-lambda',
+          t('heatLoss.masonryLambda'),
+          thermal.masonryLambda,
+          'W/mK',
+          (value) => setThermal({ masonryLambda: value }),
+          0.01,
+        )}
+        {field(
+          'hl-bridges',
+          t('heatLoss.thermalBridges'),
+          thermal.thermalBridgeU,
+          'W/m²K',
+          (value) => setThermal({ thermalBridgeU: value }),
+          0.01,
+        )}
         <p className="info" style={{ fontSize: '0.75rem' }}>
           {t('heatLoss.masonryLambdaNote')} {t('heatLoss.envelopeNote')}
         </p>
@@ -68,21 +207,41 @@ export default function HeatLossTab() {
         <h2>{t('heatLoss.ventilation')}</h2>
         <div className="setting-row">
           <label htmlFor="hl-vent">{t('heatLoss.ventilationKind')}</label>
-          <select id="hl-vent" value={thermal.ventilation} onChange={(event) => setThermal({ ventilation: event.target.value as ThermalSettings['ventilation'] })}>
+          <select
+            id="hl-vent"
+            value={thermal.ventilation}
+            onChange={(event) => setThermal({ ventilation: event.target.value as ThermalSettings['ventilation'] })}
+          >
             <option value="mechanical">{t('heatLoss.mechanical')}</option>
             <option value="natural">{t('heatLoss.natural')}</option>
           </select>
         </div>
         {thermal.ventilation === 'natural' ? (
-          field('hl-ach', t('heatLoss.airChange'), thermal.airChangePerH, '1/h', (value) => setThermal({ airChangePerH: value }), 0.1)
+          field(
+            'hl-ach',
+            t('heatLoss.airChange'),
+            thermal.airChangePerH,
+            '1/h',
+            (value) => setThermal({ airChangePerH: value }),
+            0.1,
+          )
         ) : (
           <>
-            {field('hl-recovery', t('heatLoss.heatRecovery'), thermal.heatRecoveryPct, '%', (value) => setThermal({ heatRecoveryPct: value }), 5)}
+            {field(
+              'hl-recovery',
+              t('heatLoss.heatRecovery'),
+              thermal.heatRecoveryPct,
+              '%',
+              (value) => setThermal({ heatRecoveryPct: value }),
+              5,
+            )}
             <label className="export-drawing-checkbox">
               <input
                 type="checkbox"
                 checked={thermal.supplyAirflowM3h === null}
-                onChange={(event) => setThermal({ supplyAirflowM3h: event.target.checked ? null : Math.round(designSupply) })}
+                onChange={(event) =>
+                  setThermal({ supplyAirflowM3h: event.target.checked ? null : Math.round(designSupply) })
+                }
               />
               {t('heatLoss.airflowFromDesign', { airflow: fmt(designSupply, 0) })}
             </label>
@@ -133,9 +292,7 @@ export default function HeatLossTab() {
               <td>{fmt(result.transmissionW, 0)}</td>
             </tr>
             <tr>
-              <td colSpan={3}>
-                {t('heatLoss.ventilationLoss', { airflow: fmt(result.ventilation.effectiveM3h, 0) })}
-              </td>
+              <td colSpan={3}>{t('heatLoss.ventilationLoss', { airflow: fmt(result.ventilation.effectiveM3h, 0) })}</td>
               <td>{fmt(result.ventilation.heatW, 0)}</td>
             </tr>
             <tr className="heat-loss-total">
@@ -157,8 +314,15 @@ export default function HeatLossTab() {
             * {t('heatLoss.assumedNote')}
           </p>
         )}
-        <button className="btn" disabled={roundedTotal <= 0 || roundedTotal === houseHeatLossW} onClick={() => setHouseHeatLossW(roundedTotal)}>
-          <Check /> {roundedTotal === houseHeatLossW && roundedTotal > 0 ? t('heatLoss.inUse') : t('heatLoss.useForHeating', { watts: fmt(roundedTotal, 0) })}
+        <button
+          className="btn"
+          disabled={roundedTotal <= 0 || roundedTotal === houseHeatLossW}
+          onClick={() => setHouseHeatLossW(roundedTotal)}
+        >
+          <Check />{' '}
+          {roundedTotal === houseHeatLossW && roundedTotal > 0
+            ? t('heatLoss.inUse')
+            : t('heatLoss.useForHeating', { watts: fmt(roundedTotal, 0) })}
         </button>
         <p className="info" style={{ fontSize: '0.75rem' }}>
           {t('heatLoss.useNote', { current: fmt(houseHeatLossW, 0) })}

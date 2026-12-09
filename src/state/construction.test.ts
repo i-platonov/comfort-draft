@@ -12,6 +12,7 @@ describe('building parameters', () => {
       ceiling: { areaSqM: null, insulation: null },
       northOffsetDeg: 0,
       thermal: DEFAULT_CONSTRUCTION.thermal,
+      location: null,
     });
   });
 
@@ -99,6 +100,7 @@ describe('loading building parameters', () => {
       ceiling: { areaSqM: 64, insulation: null },
       northOffsetDeg: 5,
       thermal: DEFAULT_CONSTRUCTION.thermal,
+      location: null,
     });
   });
 });
@@ -155,5 +157,22 @@ describe('insulation boards with their own λ', () => {
     const dropped = applyConstructionPatch(DEFAULT_CONSTRUCTION, { plinthInsulation: { material: 'xps', thicknessMm: 100, lambda: 40 } });
     expect(dropped.plinthInsulation).toEqual({ material: 'xps', thicknessMm: 100 });
     expect(hydrateConstruction({ ceiling: { insulation: { material: 'glassWool', thicknessMm: 300, lambda: 0.032 } } }).ceiling.insulation).toEqual({ material: 'glassWool', thicknessMm: 300, lambda: 0.032 });
+  });
+});
+
+describe('building location', () => {
+  const brno = { name: 'Brno, South Moravian, Czechia', latitude: 49.195, longitude: 16.608, climate: { outdoorDesignC: -14, meanAnnualC: 9.8, fromYear: 1991, toYear: 2020 } };
+
+  it('is set with its climate estimate, cleared with null, and a malformed one is refused', () => {
+    const set = applyConstructionPatch(DEFAULT_CONSTRUCTION, { location: brno });
+    expect(set.location).toEqual(brno);
+    expect(applyConstructionPatch(set, { location: { ...brno, latitude: 200 } }).location).toEqual(brno);
+    expect(applyConstructionPatch(set, { location: null }).location).toBeNull();
+  });
+
+  it('is loaded from a saved project, without a climate that is not whole', () => {
+    expect(hydrateConstruction({ location: brno }).location).toEqual(brno);
+    expect(hydrateConstruction({ location: { ...brno, climate: { outdoorDesignC: -14 } } }).location).toEqual({ name: brno.name, latitude: brno.latitude, longitude: brno.longitude });
+    expect(hydrateConstruction({ location: { name: 'x' } }).location).toBeNull();
   });
 });

@@ -1128,3 +1128,16 @@ input {
   font-weight: 700;
   border-top: 2px solid var(--text);
 }
+
+/* Places found by the location search: one full-width button each. */
+.location-results {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.location-results .btn {
+  justify-content: flex-start;
+  text-align: left;
+}

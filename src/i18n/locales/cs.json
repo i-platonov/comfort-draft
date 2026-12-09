@@ -897,7 +897,16 @@
     "inUse": "Použito pro návrh vytápění",
     "useNote": "Návrh vytápění rozděluje tepelnou ztrátu domu do místností; nyní je {{current}} W.",
     "noSupply": "Žádný přívodní vzduch: návrh větrání zatím nemá přívodní ventily. Zadejte průtok, nebo zvolte přirozené větrání, jinak je ztráta větráním jen infiltrace.",
-    "masonryLambdaNote": "Pro zdi bez zvoleného materiálu."
+    "masonryLambdaNote": "Pro zdi bez zvoleného materiálu.",
+    "location": "Lokalita",
+    "locationPlaceholder": "Obec nebo místo",
+    "lookUp": "Vyhledat",
+    "noPlaces": "Místo s tímto názvem nebylo nalezeno.",
+    "loadingClimate": "Načítají se denní teploty…",
+    "lookupFailed": "Klima se nepodařilo zjistit: {{error}}",
+    "climateFrom": "{{place}}: odhad z denních teplot {{from}}–{{to}} — výpočtová {{design}} °C, průměrná roční {{mean}} °C. Ověřte je podle národní přílohy k ČSN EN 12831, jejíž hodnota pro místo má přednost.",
+    "attribution": "Meteorologická data: Open-Meteo.com",
+    "locationNote": "Vyhledání odešle název místa a poté jeho souřadnice službě Open-Meteo. Výpočtová teplota je medián nejchladnější noci každé zimy z let 1991–2020; z reanalýzy vychází do asi 3 K od normových hodnot, většinou na chladnější straně."
   },
   "masonry": {
     "porotherm30": "Porotherm 30 Profi",
