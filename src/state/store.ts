@@ -94,6 +94,7 @@ import {
   getIncomingLegDirection,
   getStubExitDirection,
   isPointOnManifold,
+  leaderPairPitchMm,
   manifoldApproachPoints,
   MAX_DIAGONAL_APPROACH_MM,
   midpoint,
@@ -101,7 +102,9 @@ import {
   reflowLeaderWaypoints,
   snapElbowPoint,
   snapFirstLegPoint,
+  unitDelta,
 } from '../geometry/manualRouting';
+import { pathCrossesWalls, pathHitsKeepOuts, routeAroundWalls, type RouteKeepOut } from '../geometry/wallAvoidance';
 import { setSpiralCorner, type SpiralCorner } from '../geometry/spiralEditing';
 import {
   closestPointOnPath,
@@ -138,6 +141,9 @@ const ZONE_RESIZE_ROUTING_TOLERANCE_MM = 200;
 
 const DEFAULT_HOT_RETURN_DIAMETER_MM = 12;
 
+/** Padding a newly drawn loop starts with: none, so the pipe runs right to the loop's outline. */
+const NEW_ZONE_PADDING_MM = 0;
+/** Padding assumed for a zone saved before zones stored their own, so older projects keep their layout. */
 const DEFAULT_ZONE_PADDING_MM = 100;
 const DEFAULT_ZONE_FLOW_LPM_PER_100M = 2;
 const DEFAULT_ZONE_CONNECTION_CORNER: ZoneConnectionCorner = 'bottom-left';
@@ -191,7 +197,7 @@ const DEFAULT_ZONE_START_DIRECTION: SpiralStartDirection = getDefaultStartDirect
  */
 export const DEFAULT_PX_PER_MM = 0.1;
 
-interface StoreState {
+export interface StoreState {
   /** Screen pixels per millimetre: zoom and unit conversion in one number. */
   pxPerMm: number;
   maxCircuitLengthM: number;
@@ -1296,6 +1302,86 @@ function resolveLeaderAnchorTarget(
   const pair = getZoneManifoldPorts(manifold, zone);
   if (!pair) return null;
   return { anchor: midpoint(stubs.start, stubs.end), target: midpoint(pair.supplyPort, pair.returnPort) };
+}
+
+/**
+ * Within this of the manifold's port, leaders may come together: the ports are far closer
+ * than a leader pair is wide, so the last stretch into them can't keep its spacing.
+ */
+const LEADER_CONVERGE_RADIUS_MM = 1200;
+/** The gap kept between two leaders running side by side, mm, besides their own widths. */
+const LEADER_SIDE_GAP_MM = 20;
+
+/** The centre line of a zone's finished leader, or null when it has none. */
+function finishedLeaderPath(zone: Zone, manifolds: readonly Manifold[]): Point[] | null {
+  if (!zone.spiral || !zone.leaderWaypoints) return null;
+  const stubs = getSpiralStubs(zone.spiral);
+  if (!stubs) return null;
+  const anchor = midpoint(stubs.start, stubs.end);
+  const manifold = zone.manifoldId ? manifolds.find((candidate) => candidate.id === zone.manifoldId) : undefined;
+  const anchorTarget = manifold ? resolveLeaderAnchorTarget(zone, manifold) : null;
+  return anchorTarget
+    ? assembleLeaderPath(anchor, zone.leaderWaypoints, anchorTarget.target)
+    : [anchor, ...zone.leaderWaypoints];
+}
+
+/**
+ * The drawn leader elbows with every stretch that would run through a wall, or into
+ * another zone's leader, replaced by a square route through the doors and alongside or
+ * around the other leaders. The user's own elbows are kept; only the legs between them that
+ * hit something are rerouted — the derived approach into the manifold included. Where there
+ * is no way round, the elbows come back unchanged.
+ */
+function leaderPointsAvoidingObstacles(
+  zone: Zone,
+  manifold: Manifold,
+  points: Point[],
+  walls: readonly Wall[],
+  openings: readonly Opening[],
+  zones: readonly Zone[],
+  manifolds: readonly Manifold[],
+): Point[] {
+  if (!zone.spiral) return points;
+  const anchorTarget = resolveLeaderAnchorTarget(zone, manifold);
+  if (!anchorTarget) return points;
+  const { anchor, target } = anchorTarget;
+  const ownHalfWidthMm = leaderPairPitchMm(zone.spacingMm) / 2;
+  // Clear of the wall by the pair's own half-width and a little more, so neither pipe touches it.
+  const clearanceMm = ownHalfWidthMm + 60;
+  // Clear of another leader by both pairs' half-widths and a gap between them.
+  const keepOuts: RouteKeepOut[] = zones.flatMap((other) => {
+    if (other.id === zone.id || other.mergedIntoZoneId) return [];
+    const path = finishedLeaderPath(other, manifolds);
+    return path ? [{ path, clearanceMm: ownHalfWidthMm + leaderPairPitchMm(other.spacingMm) / 2 + LEADER_SIDE_GAP_MM }] : [];
+  });
+  if (walls.length === 0 && keepOuts.length === 0) return points;
+
+  const blocked = (path: Point[]) =>
+    pathCrossesWalls(path, walls, openings) || pathHitsKeepOuts(path, keepOuts, target, LEADER_CONVERGE_RADIUS_MM);
+  const route = (from: Point, heading: Point, to: Point) =>
+    routeAroundWalls(from, heading, to, walls, openings, clearanceMm, keepOuts, LEADER_CONVERGE_RADIUS_MM);
+
+  const result: Point[] = [];
+  let from = anchor;
+  let heading = getStubExitDirection(zone.spiral, 'start');
+  const advance = (to: Point) => {
+    const routed = blocked([from, to]) ? route(from, heading, to) : null;
+    for (const point of routed ?? [to]) {
+      heading = unitDelta(from, point);
+      result.push(point);
+      from = point;
+    }
+  };
+  points.forEach(advance);
+
+  // The approach into the manifold isn't stored, so when it would hit something the route's
+  // corners up to it become elbows, and the approach is left a straight run into the port.
+  const approach = assembleLeaderPath(anchor, result, target).slice(result.length);
+  if (blocked([from, ...approach])) {
+    const routed = route(from, heading, target);
+    if (routed) result.push(...routed.slice(0, -1));
+  }
+  return result;
 }
 
 /**
@@ -2555,10 +2641,11 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
 
     // Only the drawn elbows are stored — the run from the last elbow into the manifold is
     // derived, so it can cut diagonally or grow a bend as the geometry changes.
+    const connected = { ...zone, manifoldPortOffsetMm, manifoldId: manifold.id };
     const updatedZone = withLeaderWaypoints(
-      { ...zone, manifoldPortOffsetMm, manifoldId: manifold.id },
+      connected,
       manifold,
-      routing.points,
+      leaderPointsAvoidingObstacles(connected, manifold, routing.points, get().walls, get().openings, zones, get().manifolds),
       false,
     );
     if (!updatedZone) return;
@@ -2734,7 +2821,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
 
   placeManifoldAt: (pt) => {
     const { manifolds } = get();
-    const id = `manifold-${Date.now()}`;
+    // A counter as well as the time: two manifolds placed in the same millisecond would otherwise share an id.
+    const id = `manifold-${Date.now()}-${manifoldCounter}`;
     const manifold: Manifold = { id, name: `Manifold ${manifoldCounter++}`, position: pt, rotationDeg: 0 };
     set({
       manifolds: [...manifolds, manifold],
@@ -3043,7 +3131,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
     }
 
     const colorIdx = zones.length % ZONE_COLORS.length;
-    const id = `zone-${Date.now()}`;
+    // A counter as well as the time: zones made in the same millisecond (as a generated project's are) would otherwise share an id.
+    const id = `zone-${Date.now()}-${zoneCounter}`;
     const newZone: Zone = {
       id,
       name: `Zone ${zoneCounter++}`,
@@ -3052,7 +3141,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
       floorElevationMm: DEFAULT_FLOOR_ELEVATION_MM,
       ceilingHeightMm: DEFAULT_CEILING_HEIGHT_MM,
       spacingMm: defaultSpacingMm,
-      paddingMm: DEFAULT_ZONE_PADDING_MM,
+      paddingMm: NEW_ZONE_PADDING_MM,
       flowLpmPer100m: defaultFlowLpmPer100m,
       targetRoomTempC: DEFAULT_TARGET_ROOM_TEMP_C,
       heatLossWeight: DEFAULT_HEAT_LOSS_WEIGHT,
@@ -3093,7 +3182,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
     }
 
     const colorIdx = zones.length % ZONE_COLORS.length;
-    const id = `zone-${Date.now()}`;
+    // A counter as well as the time: zones made in the same millisecond (as a generated project's are) would otherwise share an id.
+    const id = `zone-${Date.now()}-${zoneCounter}`;
     const newZone: Zone = {
       id,
       name: `Zone ${zoneCounter++}`,
@@ -3102,7 +3192,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
       floorElevationMm: DEFAULT_FLOOR_ELEVATION_MM,
       ceilingHeightMm: DEFAULT_CEILING_HEIGHT_MM,
       spacingMm: defaultSpacingMm,
-      paddingMm: DEFAULT_ZONE_PADDING_MM,
+      paddingMm: NEW_ZONE_PADDING_MM,
       flowLpmPer100m: defaultFlowLpmPer100m,
       targetRoomTempC: DEFAULT_TARGET_ROOM_TEMP_C,
       heatLossWeight: DEFAULT_HEAT_LOSS_WEIGHT,

@@ -6,6 +6,7 @@ import {
     Compass,
     Droplet,
     FolderOpen,
+    FilePlus,
     Grid3x3,
     Home,
     Flame,
@@ -202,6 +203,13 @@ export default function SidePanel() {
         a.download = `ufh-design-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         URL.revokeObjectURL(url);
+    };
+
+    /** Throw the current project away and start on an empty one. Language and API keys are kept: they aren't part of the project. */
+    const handleStartFromScratch = () => {
+        if (!window.confirm(t('sidePanel.project.confirmNew'))) return;
+        localStorage.removeItem(UFH_STORE_STORAGE_KEY);
+        window.location.reload();
     };
 
     const handleLoadProjectFile = (event: ChangeEvent<HTMLInputElement>) => {
@@ -489,6 +497,13 @@ export default function SidePanel() {
                             onClick={() => projectFileInputRef.current?.click()}
                         >
                             <FolderOpen /> {t('sidePanel.project.load')}
+                        </button>
+                        <button
+                            className="btn btn-secondary"
+                            style={{ marginTop: '4px' }}
+                            onClick={handleStartFromScratch}
+                        >
+                            <FilePlus /> {t('sidePanel.project.new')}
                         </button>
                         {projectError && <p className="error">{projectError}</p>}
                     </section>
