@@ -14,6 +14,7 @@ import {
   type FloorData,
 } from './floors';
 import { create, type StateCreator } from 'zustand';
+import { isRoomKind, isValidRoomAirflow } from '../geometry/roomVentilation';
 import { createJSONStorage, persist, type PersistOptions } from 'zustand/middleware';
 import {
   AirflowLabelPosition,
@@ -234,6 +235,11 @@ export interface StoreState {
   background: Background | null;
   zones: Zone[];
   selectedZoneId: string | null;
+  /**
+   * The room picked in the Heat tab's output list, whose zones the heating plan picks out. A
+   * room id as `RoomHeatLoss.id` gives it; not persisted.
+   */
+  highlightedRoomId: string | null;
   manifolds: Manifold[];
   selectedManifoldId: string | null;
   /** Which workspace is active — see `DesignMode`. Not persisted, like `toolMode`. */
@@ -379,6 +385,7 @@ export interface StoreState {
   cancelDrawRect: () => void;
   deleteZone: (id: string) => void;
   selectZone: (id: string | null) => void;
+  setHighlightedRoomId: (id: string | null) => void;
   updateZoneSpacing: (id: string, spacingMm: number) => void;
   updateZonePadding: (id: string, paddingMm: number) => void;
   updateZoneFlowLpmPer100m: (id: string, lpm: number) => void;
@@ -776,8 +783,12 @@ export interface StoreState {
 
   /** Names and temperatures given to rooms in the Construction workspace. */
   roomDefinitions: RoomDefinition[];
-  /** Set a room's name and/or temperature: the setting with this id, or a new one pinned at `anchor`. Nonsense is ignored. */
-  updateRoomDefinition: (anchor: Point, patch: Partial<Pick<RoomDefinition, 'name' | 'temperatureC'>>, id?: string) => void;
+  /** Set a room's name, temperature, type or airflows: the setting with this id, or a new one pinned at `anchor`. Nonsense is ignored. */
+  updateRoomDefinition: (
+    anchor: Point,
+    patch: Partial<Pick<RoomDefinition, 'name' | 'temperatureC' | 'kind' | 'requiredSupplyM3h' | 'requiredExtractM3h'>>,
+    id?: string,
+  ) => void;
   deleteRoomDefinition: (id: string) => void;
   /** The room selected on the plan or in the Rooms tab, as a point inside it; null for none. */
   selectedRoomPoint: Point | null;
@@ -810,6 +821,9 @@ export interface StoreState {
   /** Whether the millimetre grid is drawn under the plan. Saved with the project. */
   showGrid: boolean;
   setShowGrid: (show: boolean) => void;
+  /** Whether the heating and ventilation plans show the rooms, labelled with what each needs and gets. Saved with the project. */
+  showRoomOverlay: boolean;
+  setShowRoomOverlay: (show: boolean) => void;
 
   /** The building's floors, bottom to top. One to start with: no basement, a single storey. */
   floors: Floor[];
@@ -936,6 +950,7 @@ export interface PersistedStoreState {
   furniture?: FurnitureItem[];
   showFurniture?: boolean;
   showGrid?: boolean;
+  showRoomOverlay?: boolean;
   /** Optional: projects saved before floors are a single floor. */
   floors?: Floor[];
   activeFloorId?: string;
@@ -974,6 +989,7 @@ const MIN_WALL_LENGTH_MM = 50;
 function createTransientState(): Pick<
   StoreState,
   | 'selectedZoneId'
+  | 'highlightedRoomId'
   | 'selectedManifoldId'
   | 'designMode'
   | 'selectedDistributionBoxId'
@@ -1013,6 +1029,7 @@ function createTransientState(): Pick<
 > {
   return {
     selectedZoneId: null,
+    highlightedRoomId: null,
     selectedManifoldId: null,
     designMode: 'heating',
     selectedDistributionBoxId: null,
@@ -1239,6 +1256,9 @@ function scaleBackgroundAbout(background: Background, factor: number, anchor: Po
  * drawing, which a fresh ventilation-only (or manifold-only) project often is.
  */
 const POINT_ENTITY_BOUNDS_PADDING_MM = 1000;
+
+/** Screen px kept free each side of the drawing when fitting the view, for the room callouts. */
+const ROOM_CALLOUT_ROOM_PX = 300;
 
 function pushPointEntityBounds(points: Point[], position: Point): void {
   points.push(
@@ -2124,6 +2144,9 @@ function hydrateRoomDefinitions(raw: unknown): RoomDefinition[] {
         id: value.id,
         name: typeof value.name === 'string' ? value.name.slice(0, ROOM_NAME_MAX) : '',
         temperatureC: isValidRoomTemperature(value.temperatureC) ? value.temperatureC : null,
+        ...(isRoomKind(value.kind) ? { kind: value.kind } : {}),
+        ...(isValidRoomAirflow(value.requiredSupplyM3h) ? { requiredSupplyM3h: value.requiredSupplyM3h } : {}),
+        ...(isValidRoomAirflow(value.requiredExtractM3h) ? { requiredExtractM3h: value.requiredExtractM3h } : {}),
         anchor: { x: anchor.x, y: anchor.y },
       },
     ];
@@ -2493,6 +2516,7 @@ export function partializeStoreState(state: StoreState): PersistedStoreState {
     furniture: state.furniture,
     showFurniture: state.showFurniture,
     showGrid: state.showGrid,
+    showRoomOverlay: state.showRoomOverlay,
     floors: state.floors,
     activeFloorId: state.activeFloorId,
     otherFloorData: state.otherFloorData,
@@ -2625,6 +2649,7 @@ export function mergePersistedStoreState(
     furniture: hydrateFurniture(persisted.furniture),
     showFurniture: typeof persisted.showFurniture === 'boolean' ? persisted.showFurniture : true,
     showGrid: typeof persisted.showGrid === 'boolean' ? persisted.showGrid : false,
+    showRoomOverlay: typeof persisted.showRoomOverlay === 'boolean' ? persisted.showRoomOverlay : true,
     ...hydrateFloorState(persisted),
   };
   const zones = recomputeZones(merged.zones, merged.manifolds);
@@ -2799,6 +2824,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   furniture: [],
   showFurniture: true,
   showGrid: false,
+  showRoomOverlay: true,
   floors: DEFAULT_FLOORS,
   activeFloorId: GROUND_FLOOR_ID,
   otherFloorData: {},
@@ -2854,6 +2880,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
       ductRouting: null,
       plumbingRouting: null,
       selectedZoneId: null,
+      highlightedRoomId: null,
       selectedManifoldId: null,
       selectedDistributionBoxId: null,
       selectedDeflectorId: null,
@@ -3274,6 +3301,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
       zones: state.zones.filter((zone) => zone.id !== id),
       selectedZoneId: state.selectedZoneId === id ? null : state.selectedZoneId,
     })),
+
+  setHighlightedRoomId: (id) => set({ highlightedRoomId: id }),
 
   selectZone: (id) => set({ selectedZoneId: id, ...(id ? { selectedManifoldId: null } : {}) }),
 
@@ -3749,8 +3778,14 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
     const widthMm = Math.max(bounds.maxX - bounds.minX, 1);
     const heightMm = Math.max(bounds.maxY - bounds.minY, 1);
     const marginPx = 40;
+    // The room callouts stand beside the building in the heating and ventilation plans: leave them room.
+    const { designMode, showRoomOverlay, walls } = get();
+    const sideMarginPx =
+      showRoomOverlay && walls.length > 0 && (designMode === 'heating' || designMode === 'ventilation')
+        ? ROOM_CALLOUT_ROOM_PX
+        : marginPx;
     const pxPerMm = Math.min(
-      (viewportWidth - marginPx * 2) / widthMm,
+      (viewportWidth - sideMarginPx * 2) / widthMm,
       (viewportHeight - marginPx * 2) / heightMm,
     );
 
@@ -5073,6 +5108,10 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
 
   updateRoomDefinition: (anchor, patch, id) => {
     if (patch.temperatureC !== undefined && patch.temperatureC !== null && !isValidRoomTemperature(patch.temperatureC)) return;
+    if (patch.kind !== undefined && patch.kind !== null && !isRoomKind(patch.kind)) return;
+    for (const airflow of [patch.requiredSupplyM3h, patch.requiredExtractM3h]) {
+      if (airflow !== undefined && airflow !== null && !isValidRoomAirflow(airflow)) return;
+    }
     if (!Number.isFinite(anchor.x) || !Number.isFinite(anchor.y)) return;
     const clean = { ...patch, ...(patch.name !== undefined ? { name: patch.name.slice(0, ROOM_NAME_MAX) } : {}) };
     const { roomDefinitions } = get();
@@ -5165,6 +5204,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   },
 
   setShowFurniture: (show) => set({ showFurniture: show }),
+  setShowRoomOverlay: (show) => set({ showRoomOverlay: show }),
   setShowGrid: (show) => set({ showGrid: show }),
 
   switchFloor: (floorId) => {

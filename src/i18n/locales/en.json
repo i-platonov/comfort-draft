@@ -258,7 +258,7 @@
     "deltaFormula": "ΔT {{deltaT}}°C · Q = flow × ΔT × 4186 J/(kg·K), water at 1 kg/L",
     "heatOutput": "Heat Output",
     "noZones": "No zones yet.",
-    "flowPerZoneNote": "Flow rate is set per zone — see each zone's card in the Zones tab.",
+    "flowPerZoneNote": "Each zone's card shows the heat it gives at its flow rate, the heat it has to give and the flow rate that would give it.",
     "zoneSummary": "{{flow}} L/min ({{rate}}/100m) · {{wPerM2}} W/m² · {{length}}m loop",
     "totalHeatOutput": "Total Heat Output: {{value}} W",
     "totalFlowRequired": "Total Flow Required: {{value}} L/min",
@@ -269,7 +269,7 @@
     "requiredFlowNote": "Enter the whole-house heat loss. It is shared across zones by floor area (adjust a zone's weight for bathrooms, big windows, etc.) and the flow needed to cover each share is calculated from the supply/return temperatures above.",
     "outdoorDesignTemp": "Outdoor design temp",
     "targetRoomTemp": "Target room temp",
-    "requiredFlowSummary": "Needs {{wPerM2}} W/m² → {{rate}} L/min per 100m (now {{current}})",
+    "requiredFlowSummary": "Needs {{watts}} W ({{wPerM2}} W/m²) → {{rate}} L/min per 100m (now {{current}})",
     "requiredFlowUnavailable": "Can't calculate — enter the house heat loss, and make sure the zone has pipe and return temp is below supply.",
     "requiredOutputTooHigh": "Needs more than {{max}} W/m² — the floor can't deliver this at a comfortable surface temperature. Add other heating or insulation.",
     "requiredFlowOutOfRange": "Calculated flow is outside the practical {{min}}–{{max}} L/min per 100m. Adjust the supply/return temperatures or loop length.",
@@ -284,16 +284,15 @@
     "coverageDetail": "The rooms with a heating zone lose {{covered}} W of the building's {{building}} W; each zone delivers its share of its room's loss.",
     "uncoveredRooms": "Rooms without floor heating: {{rooms}}.",
     "roomsSourceNote": "Worked out from the rooms' heat loss (Construction → Rooms and Heat loss) at their own temperatures; the percentage is no longer typed in. Without rooms (walls enclosing spaces) the whole-house heat loss and percentage are entered here instead.",
-    "zoneInRoom": "In room: {{room}}",
     "zoneInNoRoom": "Not inside any room, so no demand is given to it.",
-    "requiredFlowNoteRooms": "Each zone needs the heat loss of the room it is in (shared between the zones of a room by floor area, adjusted by a zone's weight), at the room's temperature; the flow to deliver it is calculated from the supply/return temperatures above.",
+    "requiredFlowNoteRooms": "Each zone needs the heat loss of the room it is in (shared between the zones of a room by floor area), at the room's temperature; the flow to deliver it is calculated from the supply/return temperatures above.",
     "roomNeeds": "needs {{watts}} W",
     "roomDelivered": "Floor heating delivers {{watts}} W — {{pct}} % of the need",
     "roomNoHeating": "No floor heating in this room: its loss is not covered.",
     "roomShort": "Short by {{watts}} W: raise the flow or add loops.",
     "roomsOutputTotal": "Rooms need {{need}} W · floor heating delivers {{delivered}} W · covers {{pct}} %",
     "zonesOutsideRooms": "Zones outside any room:",
-    "heatLossWeightRoomShare": "Share of the room's heat loss (weight)"
+    "roomHighlightTitle": "Show this room's zones in the plan"
   },
   "ventTab": {
     "ventilationUnit": "Ventilation Unit",
@@ -1045,7 +1044,9 @@
   "viewport": {
     "grid": "Grid",
     "gridOff": "Show the grid",
-    "gridOn": "Grid: {{spacing}} squares (click to hide)"
+    "gridOn": "Grid: {{spacing}} squares (click to hide)",
+    "roomsHeat": "Rooms: heat needed and given",
+    "roomsAir": "Rooms: air needed and given"
   },
   "sampleProject": {
     "title": "Start from a sample house",
@@ -1072,5 +1073,48 @@
     "heated": "Heated",
     "unheated": "Unheated",
     "heatedLabel": "{{name}} is heated"
+  },
+  "roomKinds": {
+    "living": "Living room",
+    "livingKitchen": "Living room + kitchen",
+    "bedroom": "Bedroom",
+    "study": "Study",
+    "kitchen": "Kitchen",
+    "bathroom": "Bathroom",
+    "wc": "WC",
+    "utility": "Utility room",
+    "hall": "Hall",
+    "storage": "Storage",
+    "other": "Other"
+  },
+  "roomOverlay": {
+    "heatNeeded": "needs {{watts}} W",
+    "heatGivenOnly": "gets {{watts}} W",
+    "heatOf": "{{given}} of {{needed}} W",
+    "noFloorHeating": "no floor heating",
+    "supply": "Supply {{given}} / {{needed}} m³/h",
+    "extract": "Extract {{given}} / {{needed}} m³/h",
+    "supplyOnly": "Supply {{given}} m³/h",
+    "extractOnly": "Extract {{given}} m³/h",
+    "noAirNeeded": "no valves needed",
+    "setRoomType": "set the room type"
+  },
+  "roomVent": {
+    "title": "Air per room",
+    "noRooms": "No rooms yet: rooms are the spaces the walls fully enclose, drawn in the Construction workspace. With rooms, each one shows the air it needs against the air its valves give.",
+    "intro": "A room's type decides its air. Living rooms, bedrooms and studies get fresh air, {{perM2}} m³/h per m² of floor; stale air is taken from kitchens and bathrooms, {{kitchen}} m³/h each, and from WCs and utility rooms, {{wc}} m³/h; an open-plan living room with a kitchen gets both. The type is guessed from the room's name until you set it, and you can type a room's own figure instead.",
+    "kind": "Room type",
+    "kindGuessed": "Auto: {{kind}}",
+    "kindNotSet": "Not set",
+    "supplyNeeded": "Supply needed",
+    "extractNeeded": "Extract needed",
+    "given": "valves {{value}}",
+    "noAirNeeded": "Air only passes through this room: it needs no valves of its own.",
+    "setKind": "Set the room type to work out the air it needs.",
+    "valvesAnyway": "Valves here: supply {{supply}}, extract {{extract}} m³/h.",
+    "totalSupplyNeeded": "Supply needed on this floor: {{value}} m³/h",
+    "totalExtractNeeded": "Extract needed on this floor: {{value}} m³/h",
+    "shortRooms": "Short of air: {{rooms}}",
+    "untypedRooms": "No type, so no air worked out: {{rooms}}"
   }
 }

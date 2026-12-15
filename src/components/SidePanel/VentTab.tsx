@@ -5,6 +5,7 @@ import { useStore } from '../../state/store';
 import { ventTotals } from '../../geometry/quantities';
 import DistributionBoxCard from './DistributionBoxCard';
 import DeflectorCard from './DeflectorCard';
+import RoomVentilationSection from './RoomVentilationSection';
 
 export default function VentTab() {
   const { t } = useTranslation();
@@ -62,6 +63,8 @@ export default function VentTab() {
           {t('ventTab.unitNote')}
         </p>
       </section>
+
+      <RoomVentilationSection />
 
       <section className="panel-section">
         <h2><Wrench /> {t('ventTab.distributionBoxes')}</h2>

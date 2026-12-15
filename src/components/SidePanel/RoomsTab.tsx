@@ -107,11 +107,16 @@ export default function RoomsTab() {
                 <span>°C</span>
                 <button
                   className="btn btn-secondary"
-                  disabled={!definition}
+                  disabled={!definition || (!definition.name && definition.temperatureC === null)}
                   title={t('rooms.reset')}
                   onClick={(event) => {
                     event.stopPropagation();
-                    if (definition) deleteRoomDefinition(definition.id);
+                    if (!definition) return;
+                    // The room's ventilation type and airflows are kept: only its name and temperature go back.
+                    const keepsVentilation =
+                      definition.kind != null || definition.requiredSupplyM3h != null || definition.requiredExtractM3h != null;
+                    if (keepsVentilation) updateRoomDefinition(definition.anchor, { name: '', temperatureC: null }, definition.id);
+                    else deleteRoomDefinition(definition.id);
                   }}
                 >
                   <RotateCcw />

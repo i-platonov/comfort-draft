@@ -727,6 +727,77 @@ input {
   box-shadow: 0 0 0 1px var(--accent);
 }
 
+/* Actions at the foot of a card, set apart from the figures and warnings above. */
+.zone-card-actions,
+.zone-list-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.zone-card-actions .btn {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+/* A room in the Heat tab's output list: a plain card (the colours belong to its zones) holding its zone cards. */
+.room-card {
+  border-left-width: 1px;
+  border-left-color: var(--border);
+  padding: 12px 12px 10px;
+}
+
+.room-card {
+  cursor: pointer;
+}
+
+/* The room's name: a plain-looking button that picks the room out in the plan. */
+.room-card-title {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.room-card-title:hover {
+  text-decoration: underline;
+}
+
+.room-card-title:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.room-card .zone-list .zone-card {
+  cursor: default;
+}
+
+.room-card > .zone-card-header {
+  margin-bottom: 2px;
+}
+
+.room-card > .info,
+.room-card > .warning {
+  margin-top: 2px;
+}
+
+.room-card > .zone-list {
+  margin-top: 10px;
+}
+
+.room-card .zone-list .zone-card {
+  box-shadow: none;
+  background: var(--surface-sunken);
+}
+
+.room-card .zone-list .zone-card .info {
+  margin-top: 2px;
+}
+
 .zone-card-header {
   display: flex;
   align-items: center;

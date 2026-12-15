@@ -41,6 +41,7 @@ import { DEFAULT_OPENING_WIDTH_MM, DEFAULT_SKYLIGHT_SIZE_MM, placeOpeningOnWall 
 import SkylightLayer from './SkylightLayer';
 import RoomHeatLossLayer from './RoomHeatLossLayer';
 import RoomsLayer from './RoomsLayer';
+import { HeatRoomLabelsLayer, RoomOutlinesLayer, VentRoomLabelsLayer } from './RoomOverlayLayer';
 import { detectRooms, roomAt } from '../../geometry/rooms';
 import { DUCT_CORNER_RADIUS_MM, generateZigzagPath } from '../../geometry/zigzag';
 import { findPlumbingConnectionHit } from '../../geometry/plumbingRouting';
@@ -174,6 +175,7 @@ export default function Canvas() {
     selectedFurnitureId,
     furnitureKindToPlace,
     showGrid,
+    showRoomOverlay,
     showFurniture,
     placeFurnitureAt,
     selectFurniture,
@@ -918,6 +920,9 @@ export default function Canvas() {
         />
       )}
 
+      {/* The Construction workspace's rooms, faintly under the zones they are drawn against. */}
+      {(designMode === 'heating' || designMode === 'ventilation') && showRoomOverlay && <RoomOutlinesLayer />}
+
       {designMode === 'heating' && (
         <>
           <ZoneLayer
@@ -997,6 +1002,9 @@ export default function Canvas() {
       )}
 
       {designMode === 'construction' && showRoomHeatLoss && <RoomHeatLossLayer pxPerMm={pxPerMm} />}
+      {/* What each room needs against what it gets: over the walls and zones, so it is never hidden. */}
+      {designMode === 'heating' && <HeatRoomLabelsLayer pxPerMm={pxPerMm} showCallouts={showRoomOverlay} />}
+      {designMode === 'ventilation' && showRoomOverlay && <VentRoomLabelsLayer pxPerMm={pxPerMm} />}
       {designMode === 'construction' && showRooms && <RoomsLayer pxPerMm={pxPerMm} />}
 
       {designMode === 'construction' && (
