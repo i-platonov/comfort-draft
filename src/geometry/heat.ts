@@ -69,6 +69,8 @@ export interface HeatDemandSettings {
   /** Indoor temperature the house heat loss was calculated for, °C. */
   designIndoorTempC: number;
   outdoorDesignTempC: number;
+  /** Σ area × weight of zones not in `zones` that share the house figure — those on other floors, m². */
+  otherZonesWeightM2?: number;
 }
 
 /**
@@ -78,8 +80,9 @@ export interface HeatDemandSettings {
  */
 export function allocateRequiredHeatW(zones: HeatDemandZone[], settings: HeatDemandSettings): number[] {
   const designDelta = settings.designIndoorTempC - settings.outdoorDesignTempC;
-  const weightSum = zones.reduce((sum, z) => sum + Math.max(0, z.areaM2) * Math.max(0, z.weight), 0);
-  if (weightSum <= 0 || designDelta <= 0 || settings.houseHeatLossW <= 0) return zones.map(() => 0);
+  const ownWeight = zones.reduce((sum, z) => sum + Math.max(0, z.areaM2) * Math.max(0, z.weight), 0);
+  const weightSum = ownWeight + Math.max(0, settings.otherZonesWeightM2 ?? 0);
+  if (ownWeight <= 0 || designDelta <= 0 || settings.houseHeatLossW <= 0) return zones.map(() => 0);
   const covered = settings.houseHeatLossW * Math.min(100, Math.max(0, settings.floorHeatingSharePct)) / 100;
   return zones.map((z) => {
     const slice = (covered * Math.max(0, z.areaM2) * Math.max(0, z.weight)) / weightSum;

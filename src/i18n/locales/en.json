@@ -831,7 +831,7 @@
     "notEnclosed": "The walls enclose no room, so this is the area inside their outline.",
     "volume": "Insulation volume",
     "ceiling": "Ceiling",
-    "ceilingAreaAuto": "Same as the floor area",
+    "ceilingAreaAuto": "From the floor area and slope",
     "ceilingArea": "Ceiling area",
     "orientation": "Orientation",
     "northOffset": "North offset",
@@ -843,7 +843,10 @@
     "ringBeamOn": "Concrete ring beam at the top of the outside walls",
     "ringBeamHeight": "Height",
     "ringBeamInsulation": "Insulation on the outer side",
-    "ringBeamNote": "Reinforced concrete (λ {{lambda}} W/mK) through the wall's thickness at the top of the outside walls. Its insulation is set into the wall's outer side, taking that much of the concrete's place; the wall's own insulation layers carry on over it. In the heat loss its band is counted apart from the walls."
+    "ringBeamNote": "Reinforced concrete (λ {{lambda}} W/mK) through the wall's thickness at the top of the outside walls. Its insulation is set into the wall's outer side, taking that much of the concrete's place; the wall's own insulation layers carry on over it. In the heat loss its band is counted apart from the walls.",
+    "ceilingSlope": "Slope",
+    "ceilingSlopeNote": "A ceiling following the roof is {{factor}}× its plan area: {{plan}} m² of floor, {{area}} m² of ceiling. Heat loss and insulation use the larger area.",
+    "ceilingSlopeManual": "The area is set by hand, so it is taken as the ceiling’s real (sloped) area. Under a floor above, only the part past it is sloped."
   },
   "openingsTab": {
     "window": "Window",
@@ -905,7 +908,11 @@
       "floor": "Floor on ground",
       "ceiling": "Ceiling",
       "thermalBridges": "Thermal bridges",
-      "ringBeam": "Ring beam"
+      "ringBeam": "Ring beam",
+      "groundWalls": "Walls against the ground",
+      "floorOverUnheated": "Floor over unheated floor",
+      "floorOverOutside": "Floor over outside air",
+      "ceilingUnderUnheated": "Ceiling under unheated floor"
     },
     "transmission": "Transmission",
     "ventilationLoss": "Ventilation ({{airflow}} m³/h heated)",
@@ -937,7 +944,25 @@
     "wallNumber": "Wall {{number}}",
     "masonry": "Masonry",
     "insulatedInside": "{{walls}}: insulated but not on the building's outline, so counted as inside walls and left out of the loss to outside. Check that the outside walls meet at the corners.",
-    "thermalBridgesNote": "Thermal bridges add ΔU to the U of every envelope element (walls, openings, floor and ceiling), so the row covers the whole envelope area; on the floor and ceiling it counts at their reduced temperature difference. 0.05 suits carefully detailed construction, 0.10 typical, 0.15 without attention to bridges. In a well-insulated house this allowance can be as large as the walls themselves."
+    "thermalBridgesNote": "Thermal bridges add ΔU to the U of every envelope element (walls, openings, floor and ceiling), so the row covers the whole envelope area; on the floor and ceiling it counts at their reduced temperature difference. 0.05 suits carefully detailed construction, 0.10 typical, 0.15 without attention to bridges. In a well-insulated house this allowance can be as large as the walls themselves.",
+    "floorPosition": "{{floor}}: {{below}} under it, {{above}} over it.",
+    "below": {
+      "ground": "the ground",
+      "heated": "a heated floor",
+      "unheated": "an unheated floor"
+    },
+    "above": {
+      "roof": "the roof space",
+      "heated": "a heated floor",
+      "unheated": "an unheated floor"
+    },
+    "floorHeated": "This floor is heated",
+    "floorUnheated": "This floor is unheated, so it has no heat loss of its own. The floors next to it lose heat into it, at a reduced temperature difference.",
+    "floorTotal": "{{floor}} total",
+    "building": "Whole building",
+    "buildingTotal": "Building",
+    "unheated": "unheated",
+    "buildingNote": "Each floor counts the floors around it. A heated floor above or below loses nothing, except to rooms at a different temperature. An unheated one takes half the temperature difference (b = 0.5). Only the lowest floor touches the ground, and only the top floor has the roof space above it, except where a floor sticks out past the one above. Basement walls lose heat to the ground."
   },
   "masonry": {
     "porotherm30": "Porotherm 30 Profi",
@@ -1043,6 +1068,9 @@
     "delete": "Delete floor",
     "confirmDelete": "Delete {{name}} and everything drawn on it?",
     "count_one": "{{count}} floor",
-    "count_other": "{{count}} floors"
+    "count_other": "{{count}} floors",
+    "heated": "Heated",
+    "unheated": "Unheated",
+    "heatedLabel": "{{name}} is heated"
   }
 }

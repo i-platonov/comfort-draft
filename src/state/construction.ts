@@ -9,7 +9,7 @@ export const DEFAULT_CONSTRUCTION: ConstructionSettings = {
   plinthInsulation: null,
   floorInsulation: null,
   ringBeam: null,
-  ceiling: { areaSqM: null, insulation: null },
+  ceiling: { areaSqM: null, slopeDeg: 0, insulation: null },
   northOffsetDeg: 0,
   thermal: {
     masonryLambda: 0.2,
@@ -29,6 +29,15 @@ export const WALL_HEIGHT_RANGE_MM = { min: 500, max: 10000 } as const;
 export const DEFAULT_RING_BEAM_HEIGHT_MM = 250;
 const MAX_INSULATION_THICKNESS_MM = 1000;
 
+/** The steepest a ceiling can be set to, degrees: past this it is a wall more than a ceiling. */
+export const MAX_CEILING_SLOPE_DEG = 75;
+
+/** How much larger a ceiling is than its plan area: 1 / cos(slope). */
+export function ceilingSlopeFactor(construction: Pick<ConstructionSettings, 'ceiling'>): number {
+  const slope = construction.ceiling.slopeDeg ?? 0;
+  return 1 / Math.cos((Math.min(MAX_CEILING_SLOPE_DEG, Math.max(0, slope)) * Math.PI) / 180);
+}
+
 /** A change to the building parameters; `null` for an insulation or the ceiling area clears it. */
 export interface ConstructionPatch {
   wallHeightMm?: number;
@@ -37,7 +46,7 @@ export interface ConstructionPatch {
   floorInsulation?: InsulationBoard<FloorInsulationMaterial> | null;
   /** null removes the ring beam; a patch adds one (250 mm, no insulation, unless given) or changes it. */
   ringBeam?: { heightMm?: number; insulation?: InsulationBoard<RingBeamInsulationMaterial> | null } | null;
-  ceiling?: { areaSqM?: number | null; insulation?: InsulationBoard | null };
+  ceiling?: { areaSqM?: number | null; slopeDeg?: number; insulation?: InsulationBoard | null };
   northOffsetDeg?: number;
   thermal?: Partial<ThermalSettings>;
   location?: BuildingLocation | null;
@@ -95,6 +104,10 @@ export function applyConstructionPatch(current: ConstructionSettings, patch: Con
   if (patch.ceiling?.areaSqM !== undefined) {
     const area = patch.ceiling.areaSqM;
     next.ceiling.areaSqM = area === null ? null : isNumber(area) && area >= 0 ? area : current.ceiling.areaSqM;
+  }
+  if (patch.ceiling?.slopeDeg !== undefined) {
+    const slope = patch.ceiling.slopeDeg;
+    next.ceiling.slopeDeg = isNumber(slope) ? Math.min(MAX_CEILING_SLOPE_DEG, Math.max(0, slope)) : current.ceiling.slopeDeg;
   }
   if (patch.ceiling?.insulation !== undefined) {
     next.ceiling.insulation = patch.ceiling.insulation === null ? null : (board(patch.ceiling.insulation, INSULATION_MATERIALS) ?? current.ceiling.insulation);
@@ -159,6 +172,7 @@ export function hydrateConstruction(raw: unknown): ConstructionSettings {
         : null,
     ceiling: {
       areaSqM: ceiling.areaSqM === null ? null : (ceiling.areaSqM as number),
+      slopeDeg: ceiling.slopeDeg as number,
       insulation: board(ceiling.insulation, INSULATION_MATERIALS),
     },
     northOffsetDeg: value.northOffsetDeg as number,

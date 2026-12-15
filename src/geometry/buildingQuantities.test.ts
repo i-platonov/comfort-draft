@@ -52,9 +52,9 @@ describe('building quantities', () => {
   });
 
   it('takes the ceiling area from the floor unless one is given, and insulates that area', () => {
-    const auto = buildingQuantities(room, { ...DEFAULT_CONSTRUCTION, ceiling: { areaSqM: null, insulation: { material: 'glassWool', thicknessMm: 300 } } });
+    const auto = buildingQuantities(room, { ...DEFAULT_CONSTRUCTION, ceiling: { areaSqM: null, slopeDeg: 0, insulation: { material: 'glassWool', thicknessMm: 300 } } });
     expect(auto.ceilingInsulation?.areaM2).toBeCloseTo(area, 6);
-    const manual = buildingQuantities(room, { ...DEFAULT_CONSTRUCTION, ceiling: { areaSqM: 100, insulation: { material: 'glassWool', thicknessMm: 300 } } });
+    const manual = buildingQuantities(room, { ...DEFAULT_CONSTRUCTION, ceiling: { areaSqM: 100, slopeDeg: 0, insulation: { material: 'glassWool', thicknessMm: 300 } } });
     expect(manual.ceilingAreaM2).toBe(100);
     expect(manual.ceilingAreaIsManual).toBe(true);
     expect(manual.ceilingInsulation?.volumeM3).toBeCloseTo(30, 9);

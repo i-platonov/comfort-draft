@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { Flame, Home, Thermometer, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useFloorContext } from '../../state/useFloorContext';
+import { otherFloorsZoneWeightM2 } from '../../state/floors';
 import { useStore } from '../../state/store';
 import {
   MAX_FLOOR_OUTPUT_W_PER_M2,
@@ -51,6 +53,14 @@ export default function HeatTab() {
   const ventZones = useStore((state) => state.ventZones);
   const roomDefinitions = useStore((state) => state.roomDefinitions);
   const construction = useStore((state) => state.construction);
+  const floorContext = useFloorContext();
+  const floors = useStore((state) => state.floors);
+  const activeFloorId = useStore((state) => state.activeFloorId);
+  const otherFloorData = useStore((state) => state.otherFloorData);
+  const otherZonesWeight = useMemo(
+    () => otherFloorsZoneWeightM2({ floors, activeFloorId, otherFloorData }),
+    [floors, activeFloorId, otherFloorData],
+  );
   const demand = useMemo(
     () =>
       zoneHeatDemand({
@@ -66,8 +76,10 @@ export default function HeatTab() {
         outdoorDesignTempC,
         houseHeatLossW,
         floorHeatingSharePct,
+        floorContext,
+        otherFloorsZoneWeightM2: otherZonesWeight,
       }),
-    [zones, walls, openings, skylights, deflectors, ventZones, roomDefinitions, construction, designIndoorTempC, outdoorDesignTempC, houseHeatLossW, floorHeatingSharePct],
+    [zones, walls, openings, skylights, deflectors, ventZones, roomDefinitions, construction, designIndoorTempC, outdoorDesignTempC, houseHeatLossW, floorHeatingSharePct, floorContext, otherZonesWeight],
   );
   const requiredByZone = demand.requiredW;
   const roomLabel = (room: { name: string; named: boolean }) => (room.named ? room.name : t('heatLoss.roomNumber', { number: room.name }));

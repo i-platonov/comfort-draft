@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Download, Printer, TriangleAlert, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
+import { useFloorContext } from '../../state/useFloorContext';
 import { useStore } from '../../state/store';
 import { SHEET_KINDS, STANDARD_SCALES, buildPrintDocument, renderDrawingSheet } from '../../export/drawing';
 import type { DrawingSource, RenderedSheet, SheetKind, SolidView } from '../../export/drawing';
@@ -45,7 +46,7 @@ function printSheet(sheet: RenderedSheet, title: string): void {
 export default function ExportDrawingDialog({ onClose }: { onClose: () => void }) {
   const { t, i18n } = useTranslation();
   // Only the drawing data: selecting, hovering or panning must not re-render the sheet.
-  const source: DrawingSource = useStore(
+  const storeSource: DrawingSource = useStore(
     useShallow((state) => ({
       zones: state.zones,
       manifolds: state.manifolds,
@@ -67,6 +68,8 @@ export default function ExportDrawingDialog({ onClose }: { onClose: () => void }
       outdoorDesignTempC: state.outdoorDesignTempC,
     })),
   );
+  const floorContext = useFloorContext();
+  const source = useMemo(() => ({ ...storeSource, floorContext }), [storeSource, floorContext]);
   const drawingSheet = useStore((state) => state.drawingSheet);
   const updateDrawingSheet = useStore((state) => state.updateDrawingSheet);
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en';

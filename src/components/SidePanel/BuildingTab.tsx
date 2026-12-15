@@ -6,6 +6,7 @@ import { FLOOR_INSULATION_MATERIALS, INSULATION_MATERIALS, PLINTH_INSULATION_MAT
 import type { FloorInsulationMaterial, InsulationMaterial, PlinthInsulationMaterial, RingBeamInsulationMaterial } from '../../types';
 import { RING_BEAM_CONCRETE_LAMBDA } from '../../geometry/heatLoss';
 import { insulationLambda } from '../../geometry/thermalConductivity';
+import { ceilingSlopeFactor, MAX_CEILING_SLOPE_DEG } from '../../state/construction';
 import NumberInput from '../NumberInput';
 
 const DEFAULT_THICKNESS_MM = 100;
@@ -338,6 +339,30 @@ export default function BuildingTab() {
           />
           <span>m²</span>
         </div>
+        <div className="setting-row">
+          <label htmlFor="ceiling-slope">{t('building.ceilingSlope')}</label>
+          <NumberInput
+            id="ceiling-slope"
+            type="number"
+            min={0}
+            max={MAX_CEILING_SLOPE_DEG}
+            step={1}
+            value={ceiling.slopeDeg}
+            onChange={(event) => updateConstruction({ ceiling: { slopeDeg: Number(event.target.value) } })}
+          />
+          <span>°</span>
+        </div>
+        {ceiling.slopeDeg > 0 && (
+          <p className="info">
+            {ceiling.areaSqM === null
+              ? t('building.ceilingSlopeNote', {
+                  factor: number(ceilingSlopeFactor(construction)),
+                  plan: number(quantities.floorAreaM2),
+                  area: number(quantities.ceilingAreaM2),
+                })
+              : t('building.ceilingSlopeManual')}
+          </p>
+        )}
         <div className="setting-row">
           <label htmlFor="ceiling-insulation">{t('building.insulation')}</label>
           <select

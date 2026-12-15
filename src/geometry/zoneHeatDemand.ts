@@ -1,3 +1,4 @@
+import type { FloorContext } from './floorStack';
 import { labelCandidates } from '../export/drawing/sheets/common';
 import type {
   ConstructionSettings,
@@ -35,6 +36,13 @@ export interface ZoneHeatDemandInput {
   outdoorDesignTempC: number;
   houseHeatLossW: number;
   floorHeatingSharePct: number;
+  /** Where the floor stands in the building; left out, a single storey. */
+  floorContext?: FloorContext;
+  /**
+   * Σ area × weight of the heating zones on the building's other heated floors, m²: the house
+   * figure is the whole building's, so its share for this floor's zones is spread over all of them.
+   */
+  otherFloorsZoneWeightM2?: number;
 }
 
 export type ZoneHeatDemand =
@@ -68,6 +76,7 @@ export function zoneHeatDemand(input: ZoneHeatDemandInput): ZoneHeatDemand {
     zones: input.zones,
     ventZones: input.ventZones,
     roomDefinitions: input.roomDefinitions,
+    floorContext: input.floorContext,
   });
   if (rooms.length === 0) {
     const requiredW = allocateRequiredHeatW(
@@ -76,7 +85,7 @@ export function zoneHeatDemand(input: ZoneHeatDemandInput): ZoneHeatDemand {
         weight: zone.heatLossWeight,
         targetRoomTempC: zone.targetRoomTempC,
       })),
-      input,
+      { ...input, otherZonesWeightM2: input.otherFloorsZoneWeightM2 },
     );
     return { mode: 'house', requiredW };
   }

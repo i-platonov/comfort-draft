@@ -857,7 +857,7 @@
     "notEnclosed": "Zdi neohraničují žádnou místnost, proto je to plocha uvnitř jejich obrysu.",
     "volume": "Objem izolace",
     "ceiling": "Strop",
-    "ceilingAreaAuto": "Stejná jako plocha podlahy",
+    "ceilingAreaAuto": "Z plochy podlahy a sklonu",
     "ceilingArea": "Plocha stropu",
     "orientation": "Orientace",
     "northOffset": "Odklon severu",
@@ -869,7 +869,10 @@
     "ringBeamOn": "Betonový věnec v horní části obvodových stěn",
     "ringBeamHeight": "Výška",
     "ringBeamInsulation": "Izolace z vnější strany",
-    "ringBeamNote": "Železobeton (λ {{lambda}} W/mK) přes celou tloušťku stěny v horní části obvodových stěn. Jeho izolace je vložena z vnější strany do líce stěny a zabírá místo betonu; vlastní izolační vrstvy stěny pokračují přes něj. V tepelné ztrátě se jeho pás počítá zvlášť od stěn."
+    "ringBeamNote": "Železobeton (λ {{lambda}} W/mK) přes celou tloušťku stěny v horní části obvodových stěn. Jeho izolace je vložena z vnější strany do líce stěny a zabírá místo betonu; vlastní izolační vrstvy stěny pokračují přes něj. V tepelné ztrátě se jeho pás počítá zvlášť od stěn.",
+    "ceilingSlope": "Sklon",
+    "ceilingSlopeNote": "Strop kopírující střechu je {{factor}}× větší než jeho půdorys: {{plan}} m² podlahy, {{area}} m² stropu. Tepelná ztráta i izolace počítají s větší plochou.",
+    "ceilingSlopeManual": "Plocha je zadána ručně, bere se proto jako skutečná (šikmá) plocha stropu. Pod podlažím nad ním je šikmá jen část, která ho přesahuje."
   },
   "openingsTab": {
     "window": "Okno",
@@ -934,7 +937,11 @@
       "floor": "Podlaha na terénu",
       "ceiling": "Strop",
       "thermalBridges": "Tepelné mosty",
-      "ringBeam": "Věnec"
+      "ringBeam": "Věnec",
+      "groundWalls": "Stěny v kontaktu se zeminou",
+      "floorOverUnheated": "Strop nad nevytápěným podlažím",
+      "floorOverOutside": "Podlaha nad venkovním vzduchem",
+      "ceilingUnderUnheated": "Strop pod nevytápěným podlažím"
     },
     "transmission": "Prostupem",
     "ventilationLoss": "Větráním (ohřev {{airflow}} m³/h)",
@@ -966,7 +973,25 @@
     "wallNumber": "Zeď {{number}}",
     "masonry": "Zdivo",
     "insulatedInside": "{{walls}}: zateplené, ale neleží na obrysu budovy, proto se berou jako vnitřní a do ztráty do venkovního prostředí se nezapočítávají. Zkontrolujte, že se obvodové zdi v rozích stýkají.",
-    "thermalBridgesNote": "Tepelné mosty přičítají ΔU k U každé části obálky (stěny, otvory, podlaha a strop), proto řádek pokrývá celou plochu obálky; u podlahy a stropu se počítají se sníženým teplotním rozdílem. 0,05 odpovídá pečlivě řešeným detailům, 0,10 běžným, 0,15 bez ohledu na mosty. V dobře zatepleném domě může být tato přirážka stejně velká jako ztráta samotných stěn."
+    "thermalBridgesNote": "Tepelné mosty přičítají ΔU k U každé části obálky (stěny, otvory, podlaha a strop), proto řádek pokrývá celou plochu obálky; u podlahy a stropu se počítají se sníženým teplotním rozdílem. 0,05 odpovídá pečlivě řešeným detailům, 0,10 běžným, 0,15 bez ohledu na mosty. V dobře zatepleném domě může být tato přirážka stejně velká jako ztráta samotných stěn.",
+    "floorPosition": "{{floor}}: pod ním {{below}}, nad ním {{above}}.",
+    "below": {
+      "ground": "zemina",
+      "heated": "vytápěné podlaží",
+      "unheated": "nevytápěné podlaží"
+    },
+    "above": {
+      "roof": "půdní prostor",
+      "heated": "vytápěné podlaží",
+      "unheated": "nevytápěné podlaží"
+    },
+    "floorHeated": "Toto podlaží je vytápěné",
+    "floorUnheated": "Toto podlaží je nevytápěné, a proto nemá vlastní tepelnou ztrátu. Sousední podlaží do něj ztrácejí teplo při sníženém teplotním rozdílu.",
+    "floorTotal": "Celkem {{floor}}",
+    "building": "Celá budova",
+    "buildingTotal": "Budova",
+    "unheated": "nevytápěné",
+    "buildingNote": "Každé podlaží počítá s podlažími kolem sebe. Do vytápěného podlaží nad nebo pod ním se teplo neztrácí, kromě místností s jinou teplotou. U nevytápěného platí poloviční teplotní rozdíl (b = 0,5). Jen nejnižší podlaží leží na zemině a jen nejvyšší má nad sebou půdní prostor, kromě míst, kde podlaží přesahuje to nad ním. Stěny suterénu ztrácejí teplo do zeminy."
   },
   "masonry": {
     "porotherm30": "Porotherm 30 Profi",
@@ -1074,6 +1099,9 @@
     "count_one": "{{count}} podlaží",
     "count_few": "{{count}} podlaží",
     "count_many": "{{count}} podlaží",
-    "count_other": "{{count}} podlaží"
+    "count_other": "{{count}} podlaží",
+    "heated": "Vytápěné",
+    "unheated": "Nevytápěné",
+    "heatedLabel": "{{name}} je vytápěné"
   }
 }

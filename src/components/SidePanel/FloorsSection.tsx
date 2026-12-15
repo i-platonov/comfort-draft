@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Building2, Plus, Trash2 } from 'lucide-react';
+import { Building2, Flame, Plus, Trash2 } from 'lucide-react';
 import { useStore } from '../../state/store';
-import { defaultFloorName, floorName } from '../../state/floors';
+import { defaultFloorName, floorName, isFloorHeated } from '../../state/floors';
 
 /** The building's floors, top to bottom: name them, switch between them, add or delete one. */
 export default function FloorsSection() {
@@ -12,6 +12,7 @@ export default function FloorsSection() {
     const addFloor = useStore((state) => state.addFloor);
     const renameFloor = useStore((state) => state.renameFloor);
     const deleteFloor = useStore((state) => state.deleteFloor);
+    const setFloorHeated = useStore((state) => state.setFloorHeated);
     const hasBasement = floors.some((floor) => floor.level < 0);
 
     return (
@@ -39,6 +40,18 @@ export default function FloorsSection() {
                                 aria-label={t('floors.name')}
                                 onChange={(event) => renameFloor(floor.id, event.target.value)}
                             />
+                            <label
+                                className={`floor-row-heated ${isFloorHeated(floor) ? 'on' : ''}`}
+                                title={isFloorHeated(floor) ? t('floors.heated') : t('floors.unheated')}
+                            >
+                                <input
+                                    type="checkbox"
+                                    checked={isFloorHeated(floor)}
+                                    aria-label={t('floors.heatedLabel', { name: floorName(floor, t) })}
+                                    onChange={(event) => setFloorHeated(floor.id, event.target.checked)}
+                                />
+                                <Flame aria-hidden />
+                            </label>
                             <button
                                 type="button"
                                 className="btn-icon btn-danger"

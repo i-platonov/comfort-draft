@@ -5,6 +5,8 @@ import { fetchClimate, searchPlaces } from '../../climate/openMeteo';
 import type { Place } from '../../climate/openMeteo';
 import { useStore } from '../../state/store';
 import { calculateHeatLoss } from '../../geometry/heatLoss';
+import { useFloorContext } from '../../state/useFloorContext';
+import { buildingHeatLoss, floorName, isFloorHeated } from '../../state/floors';
 import { calculateRoomHeatLoss } from '../../geometry/roomHeatLoss';
 import { wallBuildUps } from '../../geometry/wallBuildUp';
 import { ventTotals } from '../../geometry/quantities';
@@ -35,6 +37,13 @@ export default function HeatLossTab() {
   const ventZones = useStore((state) => state.ventZones);
   const roomDefinitions = useStore((state) => state.roomDefinitions);
   const setShowRoomHeatLoss = useStore((state) => state.setShowRoomHeatLoss);
+  const floorContext = useFloorContext();
+  const floors = useStore((state) => state.floors);
+  const activeFloorId = useStore((state) => state.activeFloorId);
+  const otherFloorData = useStore((state) => state.otherFloorData);
+  const setFloorHeated = useStore((state) => state.setFloorHeated);
+  const activeFloor = floors.find((floor) => floor.id === activeFloorId) ?? floors[0];
+  const multiStorey = floors.length > 1;
   // The plan labels each room with its loss while this tab is open.
   useEffect(() => {
     setShowRoomHeatLoss(true);
@@ -53,8 +62,9 @@ export default function HeatLossTab() {
         zones,
         ventZones,
         roomDefinitions,
+        floorContext,
       }),
-    [walls, openings, skylights, deflectors, construction, indoorC, outdoorC, zones, ventZones, roomDefinitions],
+    [walls, openings, skylights, deflectors, construction, indoorC, outdoorC, zones, ventZones, roomDefinitions, floorContext],
   );
   const roomsTotal = rooms.reduce((sum, room) => sum + room.totalW, 0);
   const selectWall = useStore((state) => state.selectWall);
@@ -74,12 +84,25 @@ export default function HeatLossTab() {
     return [masonry, ...layers].join(' + ');
   };
   const result = useMemo(
-    () => calculateHeatLoss({ walls, openings, skylights, deflectors, construction, indoorC, outdoorC }),
-    [walls, openings, skylights, deflectors, construction, indoorC, outdoorC],
+    () => calculateHeatLoss({ walls, openings, skylights, deflectors, construction, indoorC, outdoorC, floorContext }),
+    [walls, openings, skylights, deflectors, construction, indoorC, outdoorC, floorContext],
   );
+  // Every floor's loss, and the building's: what the heating has to cover in all.
+  const building = useMemo(
+    () =>
+      buildingHeatLoss(
+        { floors, activeFloorId, otherFloorData, walls, openings, skylights, deflectors, zones, ventZones, roomDefinitions },
+        construction,
+        indoorC,
+        outdoorC,
+      ),
+    [floors, activeFloorId, otherFloorData, walls, openings, skylights, deflectors, zones, ventZones, roomDefinitions, construction, indoorC, outdoorC],
+  );
+  const below = floorContext.below ? (floorContext.below.heated ? 'heated' : 'unheated') : 'ground';
+  const above = floorContext.above ? (floorContext.above.heated ? 'heated' : 'unheated') : 'roof';
   const thermal = construction.thermal;
   const designSupply = ventTotals(deflectors).totalSupplyM3h;
-  const roundedTotal = Math.round(result.totalW);
+  const roundedTotal = Math.round(multiStorey ? building.totalW : result.totalW);
   const fmt = (value: number, digits: number) =>
     new Intl.NumberFormat(i18n.resolvedLanguage ?? 'en', {
       minimumFractionDigits: digits,
@@ -311,6 +334,30 @@ export default function HeatLossTab() {
 
       <section className="panel-section">
         <h2>{t('heatLoss.result')}</h2>
+        {multiStorey && (
+          <>
+            <p className="info">
+              {t('heatLoss.floorPosition', {
+                floor: floorName(activeFloor, t),
+                below: t(`heatLoss.below.${below}`),
+                above: t(`heatLoss.above.${above}`),
+              })}
+            </p>
+            <div className="setting-row">
+              <label htmlFor="hl-floor-heated">{t('heatLoss.floorHeated')}</label>
+              <input
+                id="hl-floor-heated"
+                type="checkbox"
+                checked={isFloorHeated(activeFloor)}
+                onChange={(event) => setFloorHeated(activeFloor.id, event.target.checked)}
+                style={{ width: 'auto' }}
+              />
+            </div>
+          </>
+        )}
+        {result.unheated ? (
+          <p className="info">{t('heatLoss.floorUnheated')}</p>
+        ) : (
         <table className="heat-loss-table">
           <thead>
             <tr>
@@ -341,11 +388,12 @@ export default function HeatLossTab() {
               <td>{fmt(result.ventilation.heatW, 0)}</td>
             </tr>
             <tr className="heat-loss-total">
-              <td colSpan={3}>{t('heatLoss.total')}</td>
+              <td colSpan={3}>{multiStorey ? t('heatLoss.floorTotal', { floor: floorName(activeFloor, t) }) : t('heatLoss.total')}</td>
               <td>{fmt(result.totalW, 0)}</td>
             </tr>
           </tbody>
         </table>
+        )}
         <details className="heat-loss-walls">
           <summary>{t('heatLoss.wallsBreakdown', { count: outsideWalls.length })}</summary>
           <table className="heat-loss-table">
@@ -433,6 +481,43 @@ export default function HeatLossTab() {
             </table>
             <p className="info" style={{ fontSize: '0.75rem' }}>
               {t('heatLoss.roomsNote')}
+            </p>
+          </>
+        )}
+        {multiStorey && (
+          <>
+            <h2 style={{ marginTop: '14px' }}>{t('heatLoss.building')}</h2>
+            <table className="heat-loss-table">
+              <thead>
+                <tr>
+                  <th />
+                  <th>m²</th>
+                  <th>W</th>
+                  <th>W/m²</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...building.floors].reverse().map(({ floor, result: floorResult }) => (
+                  <tr key={floor.id} className={floor.id === activeFloorId ? 'heat-loss-current' : undefined}>
+                    <td>
+                      {floorName(floor, t)}
+                      {floorResult.unheated && ` (${t('heatLoss.unheated')})`}
+                    </td>
+                    <td>{fmt(floorResult.floorAreaM2, 1)}</td>
+                    <td>{fmt(floorResult.totalW, 0)}</td>
+                    <td>{floorResult.unheated ? '–' : fmt(floorResult.perFloorAreaWm2, 0)}</td>
+                  </tr>
+                ))}
+                <tr className="heat-loss-total">
+                  <td>{t('heatLoss.buildingTotal')}</td>
+                  <td>{fmt(building.floorAreaM2, 1)}</td>
+                  <td>{fmt(building.totalW, 0)}</td>
+                  <td>{building.floorAreaM2 > 0 ? fmt(building.totalW / building.floorAreaM2, 0) : '–'}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="info" style={{ fontSize: '0.75rem' }}>
+              {t('heatLoss.buildingNote')}
             </p>
           </>
         )}

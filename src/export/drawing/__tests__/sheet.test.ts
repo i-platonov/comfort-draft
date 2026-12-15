@@ -359,7 +359,7 @@ describe('schedule sheet', () => {
   });
 
   it('is only the building table when nothing is listed, and says "–" for no insulation', () => {
-    const bare = { ...source, openings: [], skylights: [], construction: { ...source.construction, floorInsulation: null, ceiling: { areaSqM: null, insulation: null } } };
+    const bare = { ...source, openings: [], skylights: [], construction: { ...source.construction, floorInsulation: null, ceiling: { areaSqM: null, slopeDeg: 0, insulation: null } } };
     const texts = textOf(render(bare));
     expect(texts).not.toContain('Window and door schedule');
     expect(texts).toContain('Building');

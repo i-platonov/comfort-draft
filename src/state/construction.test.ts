@@ -10,7 +10,7 @@ describe('building parameters', () => {
       plinthInsulation: null,
       floorInsulation: null,
       ringBeam: null,
-      ceiling: { areaSqM: null, insulation: null },
+      ceiling: { areaSqM: null, slopeDeg: 0, insulation: null },
       northOffsetDeg: 0,
       thermal: DEFAULT_CONSTRUCTION.thermal,
       location: null,
@@ -69,10 +69,10 @@ describe('building parameters', () => {
 
   it('set the ceiling area and insulation, any of the four materials', () => {
     const base = applyConstructionPatch(DEFAULT_CONSTRUCTION, { ceiling: { areaSqM: 82.5, insulation: { material: 'glassWool', thicknessMm: 300 } } });
-    expect(base.ceiling).toEqual({ areaSqM: 82.5, insulation: { material: 'glassWool', thicknessMm: 300 } });
+    expect(base.ceiling).toEqual({ areaSqM: 82.5, slopeDeg: 0, insulation: { material: 'glassWool', thicknessMm: 300 } });
     // Changing one half leaves the other alone.
-    expect(applyConstructionPatch(base, { ceiling: { areaSqM: null } }).ceiling).toEqual({ areaSqM: null, insulation: { material: 'glassWool', thicknessMm: 300 } });
-    expect(applyConstructionPatch(base, { ceiling: { insulation: null } }).ceiling).toEqual({ areaSqM: 82.5, insulation: null });
+    expect(applyConstructionPatch(base, { ceiling: { areaSqM: null } }).ceiling).toEqual({ areaSqM: null, slopeDeg: 0, insulation: { material: 'glassWool', thicknessMm: 300 } });
+    expect(applyConstructionPatch(base, { ceiling: { insulation: null } }).ceiling).toEqual({ areaSqM: 82.5, slopeDeg: 0, insulation: null });
     expect(applyConstructionPatch(base, { ceiling: { areaSqM: -4 } }).ceiling.areaSqM).toBe(82.5);
     expect(applyConstructionPatch(base, { ceiling: { areaSqM: 0 } }).ceiling.areaSqM).toBe(0);
   });
@@ -114,7 +114,7 @@ describe('loading building parameters', () => {
       plinthInsulation: { material: 'xps', thicknessMm: 80 },
       floorInsulation: { material: 'greyEps', thicknessMm: 120 },
       ringBeam: null,
-      ceiling: { areaSqM: 64, insulation: null },
+      ceiling: { areaSqM: 64, slopeDeg: 0, insulation: null },
       northOffsetDeg: 5,
       thermal: DEFAULT_CONSTRUCTION.thermal,
       location: null,

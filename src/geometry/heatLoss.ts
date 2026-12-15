@@ -1,11 +1,14 @@
 import type { ConstructionSettings, Opening, PlinthInsulationMaterial, RingBeam, Skylight, VentDeflector, Wall } from '../types';
 import { buildingQuantities } from './buildingQuantities';
+import { ceilingSlopeFactor } from '../state/construction';
 import { exteriorWallIds, isExteriorOpening } from './exteriorWalls';
 import { openingExtentMm } from './openingDimensions';
 import { plinthZoneAreaMm2, ringBeamZoneAreaMm2 } from './plinthInsulation';
 import { ventTotals } from './quantities';
 import { insulationLambda } from './thermalConductivity';
 import { wallLambda } from './masonry';
+import { detectRooms } from './rooms';
+import { splitSurface, type FloorContext } from './floorStack';
 
 /**
  * The building's design heat loss, simplified after EN 12831-1: the transmission loss through
@@ -37,8 +40,23 @@ export const ASSUMED_U = { window: 1.2, door: 1.5, roofWindow: 1.4 } as const;
 export const AIR_HEAT_CAPACITY = 0.34;
 /** EN 12831 shielding coefficient for infiltration (moderately shielded building). */
 export const SHIELDING_E = 0.02;
+/** Temperature reduction for an unheated floor of the building (a cellar, a storage attic): EN 12831's b_u. */
+export const UNHEATED_SPACE_B = 0.5;
 
-export type HeatLossElementKey = 'walls' | 'plinth' | 'ringBeam' | 'windows' | 'doors' | 'roofWindows' | 'floor' | 'ceiling' | 'thermalBridges';
+export type HeatLossElementKey =
+  | 'walls'
+  | 'groundWalls'
+  | 'plinth'
+  | 'ringBeam'
+  | 'windows'
+  | 'doors'
+  | 'roofWindows'
+  | 'floor'
+  | 'floorOverUnheated'
+  | 'floorOverOutside'
+  | 'ceiling'
+  | 'ceilingUnderUnheated'
+  | 'thermalBridges';
 
 export interface HeatLossElement {
   key: HeatLossElementKey;
@@ -72,6 +90,8 @@ export interface HeatLossResult {
   floorAreaM2: number;
   /** W/m² of floor; 0 with no floor. */
   perFloorAreaWm2: number;
+  /** True for a floor that isn't heated: it has no heat loss of its own. */
+  unheated: boolean;
 }
 
 export interface HeatLossInput {
@@ -82,6 +102,11 @@ export interface HeatLossInput {
   construction: ConstructionSettings;
   indoorC: number;
   outdoorC: number;
+  /**
+   * Where the floor stands in the building: what is under it and over it. Left out, it is a
+   * single storey — on the ground, under the roof space.
+   */
+  floorContext?: FloorContext;
 }
 
 /** U of a layered build-up from its resistances, W/(m²·K). */
@@ -129,6 +154,29 @@ export function ceilingU(construction: ConstructionSettings): number {
   return uFrom([R_SI_CEILING, CEILING_LINING_R, ...(board ? [board.thicknessMm / 1000 / insulationLambda(board)] : []), R_SE]);
 }
 
+/** U of the slab between two floors: the ceiling lining under it and the bare slab, an inside surface on both faces. */
+export function interFloorU(): number {
+  return uFrom([R_SI_CEILING, CEILING_LINING_R, SLAB_R, R_SI_FLOOR]);
+}
+
+/** U of a floor over an unheated floor (a cellar): the slab with the floor insulation, inside surfaces on both faces. */
+export function floorOverUnheatedU(construction: ConstructionSettings): number {
+  const board = construction.floorInsulation;
+  return uFrom([R_SI_FLOOR, SLAB_R, ...(board ? [board.thicknessMm / 1000 / insulationLambda(board)] : []), R_SI_FLOOR]);
+}
+
+/** U of a floor over the outside air (an overhang past the floor below): the slab with the floor insulation. */
+export function exposedFloorU(construction: ConstructionSettings): number {
+  const board = construction.floorInsulation;
+  return uFrom([R_SI_FLOOR, SLAB_R, ...(board ? [board.thicknessMm / 1000 / insulationLambda(board)] : []), R_SE]);
+}
+
+/** U of a ceiling under an unheated floor: the lining, the ceiling insulation and the slab, inside surfaces on both faces. */
+export function ceilingUnderUnheatedU(construction: ConstructionSettings): number {
+  const board = construction.ceiling.insulation;
+  return uFrom([R_SI_CEILING, CEILING_LINING_R, ...(board ? [board.thicknessMm / 1000 / insulationLambda(board)] : []), SLAB_R, R_SI_CEILING]);
+}
+
 /** U of a wall between two heated rooms: its masonry and any layers, with an inside surface on both faces. */
 export function partitionU(wall: Wall, masonryLambda: number): number {
   const layers = (wall.insulation?.layers ?? []).map((layer) => layer.thicknessMm / 1000 / insulationLambda(layer));
@@ -143,8 +191,10 @@ export function groundFactor(indoorC: number, outdoorC: number, meanAnnualC: num
 
 export function calculateHeatLoss(input: HeatLossInput): HeatLossResult {
   const { walls, openings, skylights, construction, indoorC, outdoorC } = input;
+  const context = input.floorContext;
   const { thermal } = construction;
   const deltaT = Math.max(0, indoorC - outdoorC);
+  if (context && !context.heated) return unheatedResult(input, deltaT);
   const height = construction.wallHeightMm;
   const exterior = exteriorWallIds(walls);
   const outsideWalls = walls.filter((wall) => exterior.has(wall.id));
@@ -195,30 +245,61 @@ export function calculateHeatLoss(input: HeatLossInput): HeatLossResult {
 
   // Floor on ground: tempered by the ground, whose temperature follows the yearly mean rather than the design cold.
   const building = buildingQuantities(walls, construction, openings);
-  const floorUValue = floorU(construction);
   const ground = groundFactor(indoorC, outdoorC, thermal.meanAnnualTempC);
   const floorArea = building.floorAreaM2;
+  // Each row's factor scales the full temperature difference to the one across it, so its thermal bridges lose heat the same way.
+  type Row = Omit<HeatLossElement, 'heatW' | 'hWK'> & { factor: number };
+  const surface = (key: HeatLossElementKey, areaM2: number, uValue: number, factor: number): Row[] =>
+    areaM2 > 0 ? [{ key, areaM2, uValue, factor, assumed: 0 }] : [];
 
-  // Ceiling under the roof space, less the roof windows in it.
-  const ceilingArea = Math.max(0, building.ceilingAreaM2 - roofWindows.areaM2);
-  const ceilingUValue = ceilingU(construction);
+  // What the floor and the ceiling face: the ground and the roof space for a single storey, else the floors around it.
+  const floorRows: Row[] = [];
+  const ceilingRows: Row[] = [];
+  const ceilingU0 = ceilingU(construction);
+  if (!context?.below) {
+    floorRows.push(...surface('floor', floorArea, floorU(construction), ground));
+  } else {
+    const split = splitAcrossRooms(walls, context.below);
+    const coveredM2 = context.below.heated ? 0 : split.coveredM2;
+    floorRows.push(...surface('floorOverUnheated', coveredM2, floorOverUnheatedU(construction), UNHEATED_SPACE_B));
+    floorRows.push(...surface('floorOverOutside', split.beyondM2, exposedFloorU(construction), 1));
+  }
+  if (!context?.above) {
+    // Under the roof space, less the roof windows in it.
+    ceilingRows.push(...surface('ceiling', Math.max(0, building.ceilingAreaM2 - roofWindows.areaM2), ceilingU0, ROOF_SPACE_B));
+  } else {
+    const split = splitAcrossRooms(walls, context.above);
+    // Past the floor above, the ceiling is under the roof — sloped with it.
+    ceilingRows.push(...surface('ceiling', Math.max(0, split.beyondM2 * ceilingSlopeFactor(construction) - roofWindows.areaM2), ceilingU0, ROOF_SPACE_B));
+    if (!context.above.heated) ceilingRows.push(...surface('ceilingUnderUnheated', split.coveredM2, ceilingUnderUnheatedU(construction), UNHEATED_SPACE_B));
+  }
 
-  const rows: Array<Omit<HeatLossElement, 'heatW'>> = [
-    { key: 'walls', areaM2: wallArea, uValue: wallArea > 0 ? wallH / wallArea : null, hWK: wallH, assumed: 0 },
-    ...(plinthArea > 0 ? [{ key: 'plinth' as const, areaM2: plinthArea, uValue: plinthH / plinthArea, hWK: plinthH, assumed: 0 }] : []),
-    ...(ringArea > 0 ? [{ key: 'ringBeam' as const, areaM2: ringArea, uValue: ringH / ringArea, hWK: ringH, assumed: 0 }] : []),
-    windows,
-    doors,
-    roofWindows,
-    { key: 'floor', areaM2: floorArea, uValue: floorUValue, hWK: floorArea * floorUValue * ground, assumed: 0 },
-    { key: 'ceiling', areaM2: ceilingArea, uValue: ceilingUValue, hWK: ceilingArea * ceilingUValue * ROOF_SPACE_B, assumed: 0 },
+  // Below ground the outside walls lose heat to the ground, tempered like a floor on it.
+  const wallFactor = context?.belowGround ? ground : 1;
+  const rows: Row[] = [
+    ...(wallArea > 0 ? [{ key: context?.belowGround ? ('groundWalls' as const) : ('walls' as const), areaM2: wallArea, uValue: wallH / wallArea, factor: wallFactor, assumed: 0 }] : []),
+    ...(plinthArea > 0 ? [{ key: 'plinth' as const, areaM2: plinthArea, uValue: plinthH / plinthArea, factor: wallFactor, assumed: 0 }] : []),
+    ...(ringArea > 0 ? [{ key: 'ringBeam' as const, areaM2: ringArea, uValue: ringH / ringArea, factor: wallFactor, assumed: 0 }] : []),
+    { ...windows, factor: 1 },
+    { ...doors, factor: 1 },
+    { ...roofWindows, factor: 1 },
+    ...floorRows,
+    ...ceilingRows,
   ];
+  const withH = rows.map(({ factor, ...row }) => ({ ...row, hWK: rowH(row) * factor, factor }));
   const envelopeArea = rows.reduce((sum, row) => sum + row.areaM2, 0);
   // The thermal-bridge allowance ΔU is added to every element's U (EN 12831), so it loses heat the way that element does:
   // the floor at the ground's reduced temperature difference, the ceiling at the roof space's — not the full one.
-  const bridgedArea = envelopeArea - floorArea * (1 - ground) - ceilingArea * (1 - ROOF_SPACE_B);
-  rows.push({ key: 'thermalBridges', areaM2: envelopeArea, uValue: null, hWK: bridgedArea * thermal.thermalBridgeU, assumed: 0 });
-  const elements: HeatLossElement[] = rows.filter((row) => row.areaM2 > 0).map((row) => ({ ...row, heatW: row.hWK * deltaT }));
+  const bridgedArea = rows.reduce((sum, row) => sum + row.areaM2 * row.factor, 0);
+  const elements: HeatLossElement[] = [
+    ...withH.map(({ factor: _factor, ...row }) => {
+      void _factor;
+      return row;
+    }),
+    { key: 'thermalBridges' as const, areaM2: envelopeArea, uValue: null, hWK: bridgedArea * thermal.thermalBridgeU, assumed: 0 },
+  ]
+    .filter((row) => row.areaM2 > 0)
+    .map((row) => ({ ...row, heatW: row.hWK * deltaT }));
   const transmissionW = elements.reduce((sum, element) => sum + element.heatW, 0);
 
   // Ventilation: infiltration through the envelope, plus the supply air that is not warmed by heat recovery.
@@ -240,5 +321,39 @@ export function calculateHeatLoss(input: HeatLossInput): HeatLossResult {
     totalW,
     floorAreaM2: floorArea,
     perFloorAreaWm2: floorArea > 0 ? totalW / floorArea : 0,
+    unheated: false,
+  };
+}
+
+/** A row's own heat transfer coefficient, before any temperature factor: the openings already carry theirs. */
+function rowH(row: { areaM2: number; uValue: number | null; hWK?: number }): number {
+  return row.hWK ?? row.areaM2 * (row.uValue ?? 0);
+}
+
+/** How much of the floor's rooms lie against the neighbouring floor (its rooms or walls) and how much past its outline, m². */
+function splitAcrossRooms(walls: readonly Wall[], neighbour: NonNullable<FloorContext['below']>): { coveredM2: number; beyondM2: number } {
+  let coveredM2 = 0;
+  let beyondM2 = 0;
+  for (const room of detectRooms(walls)) {
+    const split = splitSurface(room.polygon, room.areaM2, neighbour);
+    coveredM2 += room.areaM2 - split.beyondM2;
+    beyondM2 += split.beyondM2;
+  }
+  return { coveredM2, beyondM2 };
+}
+
+function unheatedResult(input: HeatLossInput, deltaT: number): HeatLossResult {
+  const floorArea = buildingQuantities(input.walls, input.construction, input.openings).floorAreaM2;
+  return {
+    indoorC: input.indoorC,
+    outdoorC: input.outdoorC,
+    deltaT,
+    elements: [],
+    transmissionW: 0,
+    ventilation: { volumeM3: floorArea * (input.construction.wallHeightMm / 1000), infiltrationM3h: 0, supplyM3h: 0, effectiveM3h: 0, heatW: 0 },
+    totalW: 0,
+    floorAreaM2: floorArea,
+    perFloorAreaWm2: 0,
+    unheated: true,
   };
 }
