@@ -14,26 +14,31 @@
     <meta name="theme-color" content="#b9573a" />
 
     <style>
-      /* Shown only until the app has loaded, which replaces it. */
-      .boot { max-width: 44rem; margin: 12vh auto 0; padding: 0 1.5rem; font: 15px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #334155; }
-      .boot h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; color: #0f172a; }
-      .boot h2 { font-size: 1rem; margin: 1.25rem 0 0.25rem; color: #0f172a; }
-      .boot ul { margin: 0; padding-left: 1.2rem; }
-      .boot a { color: #b9573a; }
-      .boot .loading { color: #64748b; font-size: 0.9rem; }
+      /* What shows while the app's script downloads: the app's own background and, after a
+         moment, a small spinner. React replaces #root's contents once it starts. */
+      html, body { margin: 0; height: 100%; background: #f1f5f9; }
+      .boot-spinner {
+        position: fixed; inset: 0; margin: auto; width: 28px; height: 28px;
+        border: 3px solid #e2e8f0; border-top-color: #b9573a; border-radius: 50%;
+        opacity: 0; animation: boot-in 0.2s ease 0.4s forwards, boot-spin 0.8s linear infinite;
+      }
+      @keyframes boot-in { to { opacity: 1; } }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .boot-spinner { animation: boot-in 0.2s ease 0.4s forwards; } }
+      .no-js { max-width: 32rem; margin: 18vh auto 0; padding: 0 1.5rem; font: 15px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #334155; }
+      .no-js h1 { font-size: 1.4rem; margin: 0 0 0.5rem; color: #0f172a; }
+      .no-js a { color: #b9573a; }
     </style>
+    <noscript><style>.boot-spinner { display: none; }</style></noscript>
   </head>
   <body>
-    <div id="root">
-      <main class="boot">
-        <h1>Comfort Draft</h1>
-        <p class="loading">Loading the designer…</p>
-        <p>
-          Design a house's underfloor heating, ventilation, plumbing, electrics, tiles and ceilings, and work out its
-          heat loss. The designer needs JavaScript. <a href="/">About Comfort Draft</a>
-        </p>
+    <div id="root"><div class="boot-spinner" role="status" aria-label="Loading"></div></div>
+    <noscript>
+      <main class="no-js">
+        <h1>Comfort Draft needs JavaScript</h1>
+        <p>The designer runs in your browser and can't start with JavaScript turned off. <a href="/">About Comfort Draft</a></p>
       </main>
-    </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
