@@ -258,13 +258,13 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highli
             points={previewShape.cutout.flatMap((point) => [point.x, point.y])}
             closed
             fill="rgba(59, 130, 246, 0.25)"
-            stroke={palette.blue500}
+            stroke={palette.brick500}
             strokeWidth={OUTLINE_LINE_PX + 1}
             strokeScaleEnabled={false}
             dash={[6, 3]}
           />
           {previewShape.symbol.map((part, index) => (
-            <Line key={index} points={symbolPoints(part)} stroke={palette.blue500} strokeWidth={OUTLINE_LINE_PX} strokeScaleEnabled={false} />
+            <Line key={index} points={symbolPoints(part)} stroke={palette.brick500} strokeWidth={OUTLINE_LINE_PX} strokeScaleEnabled={false} />
           ))}
         </Group>
       )}
@@ -304,7 +304,7 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highli
                 points={wallFootprint({ ...wall, a, b }).flatMap((point) => [point.x, point.y])}
                 closed
                 fill="rgba(59, 130, 246, 0.22)"
-                stroke={palette.blue500}
+                stroke={palette.brick500}
                 strokeWidth={2}
                 strokeScaleEnabled={false}
               />
@@ -339,7 +339,7 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highli
                     y={point.y}
                     radius={endpointHandleRadiusMm}
                     fill={canvas.vertexFill}
-                    stroke={palette.blue500}
+                    stroke={palette.brick500}
                     strokeWidth={2}
                     strokeScaleEnabled={false}
                     draggable
@@ -422,7 +422,7 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highli
             ]}
             // The symbol drawn above shows the opening; this marker is its grab handle,
             // visible only while selected.
-            stroke={isSelected ? palette.blue500 : 'transparent'}
+            stroke={isSelected ? palette.brick500 : 'transparent'}
             strokeWidth={isSelected ? 4 : 3}
             hitStrokeWidth={14 / pxPerMm}
             draggable

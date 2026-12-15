@@ -39,7 +39,7 @@ function RoomsLayer({ pxPerMm }: Props) {
               points={room.polygon.flatMap((point) => [point.x, point.y])}
               closed
               fill={isSelected ? 'rgba(59, 130, 246, 0.22)' : 'rgba(148, 163, 184, 0.12)'}
-              stroke={isSelected ? palette.blue500 : undefined}
+              stroke={isSelected ? palette.brick500 : undefined}
               strokeWidth={isSelected ? 2 : 0}
               strokeScaleEnabled={false}
             />
@@ -51,7 +51,7 @@ function RoomsLayer({ pxPerMm }: Props) {
             >
               <Tag
                 fill="rgba(255, 255, 255, 0.92)"
-                stroke={isSelected ? palette.blue500 : canvas.planLine}
+                stroke={isSelected ? palette.brick500 : canvas.planLine}
                 strokeWidth={1}
                 strokeScaleEnabled={false}
                 cornerRadius={px(4)}

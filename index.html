@@ -11,7 +11,7 @@
     <link rel="canonical" href="https://co-draft.eu/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#e7e9f1" />
+    <meta name="theme-color" content="#f3f2ef" />
 
     <!-- Link previews (Facebook, LinkedIn, Slack, messengers, X). -->
     <meta property="og:type" content="website" />
@@ -22,10 +22,11 @@
       property="og:description"
       content="Draw your house and design its underfloor heating, ventilation, plumbing, electrics, tiles and ceilings, with real pipe lengths, flows and heat loss. Free, in the browser."
     />
-    <meta property="og:image" content="https://co-draft.eu/og-image.png" />
+    <meta property="og:image" content="https://co-draft.eu/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Comfort Draft logo: a house with underfloor heating pipes and air flow" />
+    <meta property="og:image:alt" content="Cut-away of a brick house with underfloor heating pipes in its floors" />
     <meta property="og:locale" content="en_GB" />
     <meta property="og:locale:alternate" content="de_DE" />
     <meta property="og:locale:alternate" content="cs_CZ" />
@@ -38,7 +39,7 @@
         "@type": "WebApplication",
         "name": "Comfort Draft",
         "url": "https://co-draft.eu/app/",
-        "image": "https://co-draft.eu/og-image.png",
+        "image": "https://co-draft.eu/og-image.jpg",
         "description": "A free, open-source browser app for designing a house's building services: underfloor heating loops and manifolds, ventilation ducts, plumbing, electrical circuits, floor tiles and Knauf drywall ceilings, over several floors, with a design heat-loss calculation after EN 12831.",
         "applicationCategory": "DesignApplication",
         "applicationSubCategory": "HVAC design",
@@ -64,16 +65,17 @@
 
     <style>
       :root {
-        --page: #f4f5f9;
-        --panel: #e7e9f1;
-        --ink: #1e2330;
-        --text: #4b5263;
-        --muted: #7c8399;
-        --rule: #c9cddb;
+        --page: #f3f2ef;
+        --panel: #e7e5e0;
+        --ink: #1f1d1a;
+        --text: #4b4843;
+        --muted: #7b7770;
+        --rule: #d0cdc6;
         --card: #ffffff;
-        --accent: #2563eb;
+        --accent: #b9573a;
         --accent-ink: #ffffff;
-        --marker: #2a2f3c;
+        --accent-hover: #9f4630;
+        --marker: #2b2925;
         --sans: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
       }
       * { box-sizing: border-box; }
@@ -87,28 +89,35 @@
       .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; font-size: 17px; text-decoration: none; letter-spacing: -0.01em; }
       .brand img { width: 28px; height: 28px; }
       .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 15px; text-decoration: none; transition: background 0.15s ease, transform 0.15s ease; }
-      .btn:hover { background: #1d4ed8; }
+      .btn:hover { background: var(--accent-hover); }
       .btn:active { transform: translateY(1px); }
-      .btn:focus-visible { outline: 3px solid #93b4f8; outline-offset: 2px; }
+      .btn:focus-visible { outline: 3px solid #f0b8a2; outline-offset: 2px; }
       .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); }
       .btn.ghost:hover { background: #fff; }
       .btn svg { width: 16px; height: 16px; }
 
+      .bar-end { display: flex; align-items: center; gap: 14px; }
+      .lang { position: relative; display: inline-flex; align-items: center; color: var(--muted); }
+      .lang svg { position: absolute; left: 10px; width: 16px; height: 16px; pointer-events: none; }
+      .lang select { appearance: none; -webkit-appearance: none; font: 500 14px/1 var(--sans); color: var(--ink); background: transparent; border: 0; box-shadow: inset 0 0 0 1px var(--rule); border-radius: 4px; padding: 11px 14px 11px 34px; cursor: pointer; }
+      .lang select:hover { background: #fff; }
+      .lang select:focus-visible { outline: 3px solid #f0b8a2; outline-offset: 2px; }
+
       /* Hero: one tinted panel, the title top left, the drawing filling the right, facts along the bottom */
-      .hero { position: relative; background: var(--panel); border-radius: 2px; overflow: hidden; display: grid; grid-template-columns: minmax(280px, 4fr) 7fr; grid-template-rows: auto 1fr auto; min-height: 640px; }
+      .hero { position: relative; background: radial-gradient(ellipse 60% 60% at 62% 52%, #fbfaf8, transparent 72%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .28 0 0 0 0 .25 0 0 0 .32 -.1'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23g)'/%3E%3C/svg%3E"), #e9e6e0; border-radius: 2px; overflow: hidden; display: grid; grid-template-columns: minmax(280px, 4fr) 7fr; grid-template-rows: auto 1fr auto; min-height: 640px; }
       .hero-title { grid-column: 1; grid-row: 1; padding: 64px 0 0 56px; position: relative; z-index: 1; }
       .hero h1 { margin: 0; color: var(--ink); font-size: clamp(30px, 3.4vw, 46px); line-height: 1.12; letter-spacing: -0.02em; font-weight: 700; }
-      .hero-lede { margin: 18px 0 28px; max-width: 30ch; font-size: 17px; }
-      .hero-figure { grid-column: 1 / -1; grid-row: 1 / span 2; position: relative; margin: 0; padding: 48px 40px 0 34%; }
+      .hero-lede { margin: 18px 0 28px; max-width: 30ch; font-size: 17px; color: rgba(31, 29, 26, 0.86); }
+      .hero-figure { grid-column: 1 / -1; grid-row: 1 / span 2; position: relative; margin: 0; padding: 20px 20px 0 27%; }
       .hero-drawing { position: relative; }
       .hero-figure img { display: block; width: 100%; height: auto; }
       .hero-facts { grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: 4fr 3.5fr 3.5fr; gap: 40px; padding: 8px 56px 52px; position: relative; z-index: 1; }
-      .hero-about { margin: 0; font-size: 13.5px; line-height: 1.55; max-width: 34ch; align-self: end; }
+      .hero-about { margin: 0; font-size: 13.5px; line-height: 1.55; max-width: 34ch; align-self: end; color: rgba(31, 29, 26, 0.86); }
       .fact h2 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--ink); letter-spacing: 0.01em; }
-      .fact strong { display: block; color: var(--ink); font-size: 30px; line-height: 1.2; letter-spacing: -0.02em; padding-bottom: 10px; border-bottom: 1px solid var(--rule); margin-bottom: 8px; }
-      .fact ul { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+      .fact strong { display: block; color: var(--ink); font-size: 30px; line-height: 1.2; letter-spacing: -0.02em; padding-bottom: 10px; border-bottom: 1px solid rgba(31, 29, 26, 0.32); margin-bottom: 8px; }
+      .fact ul { list-style: none; margin: 0; padding: 0; font-size: 13.5px; color: rgba(31, 29, 26, 0.86); }
       .fact li { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; }
-      .fact li span:last-child { color: var(--muted); }
+      .fact li span:last-child { color: rgba(31, 29, 26, 0.7); }
 
       /* Markers on the drawing: a square with a plus; hovering or focusing shows what is there. */
       .marker { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0; border: 0; border-radius: 2px; background: var(--marker); color: #fff; cursor: default; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(30, 35, 48, 0.25); }
@@ -116,7 +125,7 @@
       .marker span { position: absolute; left: 30px; top: 50%; transform: translateY(-50%); white-space: nowrap; background: #fff; color: var(--ink); font: 500 13px/1.3 var(--sans); padding: 6px 10px; border-radius: 3px; box-shadow: 0 4px 14px rgba(30, 35, 48, 0.14); opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
       .marker.flip span { left: auto; right: 30px; }
       .marker:hover span, .marker:focus-visible span { opacity: 1; }
-      .marker:focus-visible { outline: 3px solid #93b4f8; outline-offset: 2px; }
+      .marker:focus-visible { outline: 3px solid #f0b8a2; outline-offset: 2px; }
 
       /* Sections below the hero */
       section { padding: 88px 0 0; }
@@ -158,6 +167,9 @@
       }
       @media (max-width: 560px) {
         .bar .btn { padding: 10px 14px; font-size: 14px; }
+        .bar-end { gap: 8px; }
+        .lang select { padding: 10px 10px 10px 30px; font-size: 13px; }
+        .lang svg { left: 8px; }
         .hero-facts { grid-template-columns: 1fr; }
         .cards { grid-template-columns: 1fr; }
         .marker span { display: none; }
@@ -169,7 +181,17 @@
     <div class="wrap">
       <header class="bar">
         <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28" />Comfort Draft</a>
-        <a class="btn" href="/app/">Open the designer</a>
+        <div class="bar-end">
+          <label class="lang">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6" /></svg>
+            <select id="lang" aria-label="Language">
+              <option value="en">English</option>
+              <option value="de">Deutsch</option>
+              <option value="cs">Čeština</option>
+            </select>
+          </label>
+          <a class="btn" href="/app/">Open the designer</a>
+        </div>
       </header>
 
       <main>
@@ -188,13 +210,13 @@
 
           <figure class="hero-figure">
             <div class="hero-drawing">
-            <img src="/hero-house.svg" alt="Axonometric drawing of a single-storey house designed in Comfort Draft" width="1727" height="1310" />
-            <!-- Marker positions are fractions of the drawing (public/hero-house.svg, from scripts/render-hero.ts). -->
-            <button class="marker flip" type="button" style="left: 77%; top: 50%" aria-label="Underfloor heating"><span>Underfloor heating loops in every room</span></button>
-            <button class="marker" type="button" style="left: 38%; top: 21%" aria-label="Windows"><span>Windows and doors with their Uw</span></button>
-            <button class="marker flip" type="button" style="left: 70%; top: 74%" aria-label="Insulated walls"><span>Insulated walls: Porotherm with grey EPS</span></button>
-            <button class="marker" type="button" style="left: 55%; top: 57%" aria-label="Ventilation"><span>Ventilation supply and extract</span></button>
-            <button class="marker" type="button" style="left: 22%; top: 53%" aria-label="Heat loss"><span>Heat loss for every room</span></button>
+              <img src="/hero-house.webp" alt="Cut-away view of a house: brick walls, white interior walls and underfloor heating pipes laid in spirals and serpentines across the floors" width="1800" height="1350" fetchpriority="high" />
+              <!-- Marker positions are fractions of the picture. -->
+              <button class="marker flip" type="button" style="left: 67%; top: 60%" aria-label="Underfloor heating"><span>Underfloor heating loops in every room</span></button>
+              <button class="marker" type="button" style="left: 40%; top: 26%" aria-label="Windows"><span>Windows and doors with their Uw</span></button>
+              <button class="marker flip" type="button" style="left: 71%; top: 72%" aria-label="Walls"><span>Masonry walls with insulation layers</span></button>
+              <button class="marker" type="button" style="left: 50%; top: 35%" aria-label="Heat loss"><span>Required flow from each room's heat loss</span></button>
+              <button class="marker" type="button" style="left: 43%; top: 52%" aria-label="Leaders"><span>Leaders routed round walls to the manifold</span></button>
             </div>
           </figure>
 
@@ -268,8 +290,194 @@
 
       <footer>
         <span>Comfort Draft · free and open source (Apache 2.0)</span>
-        <span>English · Deutsch · Čeština</span>
       </footer>
     </div>
+    <script>
+      /* Language: the one the visitor picked before (shared with the designer), else the browser's, else English.
+         The page is written in English; this swaps in the German or Czech text, so without JavaScript it still reads. */
+      (function () {
+        var KEY = 'ufh-designer-language';
+        var SUPPORTED = ['en', 'de', 'cs'];
+        var T = {
+          "de": {
+            "__title": "Comfort Draft — kostenloser Planer für Fußbodenheizung, Lüftung und Wärmeverlust",
+            "__desc": "Planen Sie Fußbodenheizung, Lüftung, Sanitär, Elektrik, Fliesen und Trockenbaudecken für ein ganzes Haus im Browser und berechnen Sie seinen Wärmeverlust (EN 12831). Kostenlos, Open Source, ohne Konto.",
+            "Open the designer": "Designer öffnen",
+            "Design the heating and services of your house": "Planen Sie Heizung und Haustechnik Ihres Hauses",
+            "Draw the walls, then lay out underfloor heating, ventilation, plumbing and electrics, with real pipe lengths, flows and heat loss.": "Zeichnen Sie die Wände und planen Sie dann Fußbodenheizung, Lüftung, Sanitär und Elektrik, mit echten Rohrlängen, Durchflüssen und Wärmeverlusten.",
+            "Start designing": "Jetzt planen",
+            "Underfloor heating loops in every room": "Heizkreise der Fußbodenheizung in jedem Raum",
+            "Windows and doors with their Uw": "Fenster und Türen mit ihren Uw-Werten",
+            "Masonry walls with insulation layers": "Mauerwerk mit Dämmschichten",
+            "Required flow from each room's heat loss": "Erforderlicher Durchfluss aus dem Wärmeverlust jedes Raums",
+            "Leaders routed round walls to the manifold": "Anschlussleitungen um Wände herum zum Verteiler",
+            "Comfort Draft is a free, open-source web app. It runs in your browser with no account, keeps your project on your computer, and speaks English, German and Czech.": "Comfort Draft ist eine kostenlose Open-Source-Web-App. Sie läuft in Ihrem Browser ohne Konto, speichert Ihr Projekt auf Ihrem Computer und spricht Englisch, Deutsch und Tschechisch.",
+            "Underfloor heating": "Fußbodenheizung",
+            "Loops to manifold": "Heizkreise zum Verteiler",
+            "Loop length and flow": "Kreislänge und Durchfluss",
+            "per loop": "je Kreis",
+            "Heat output": "Wärmeleistung",
+            "Heat loss": "Wärmeverlust",
+            "Per room and building": "Je Raum und Gebäude",
+            "Every floor counted": "Jedes Geschoss berücksichtigt",
+            "basement to roof": "vom Keller bis zum Dach",
+            "One drawing, every system": "Eine Zeichnung, alle Gewerke",
+            "Eight workspaces share the same walls and floor plan, so the heating, the ducts and the cables are designed around the same house, floor by floor.": "Acht Bereiche teilen sich dieselben Wände und denselben Grundriss, sodass Heizung, Kanäle und Kabel um dasselbe Haus geplant werden, Geschoss für Geschoss.",
+            "Heating": "Heizung",
+            "Counter-flow spirals that follow each room, several manifolds, leaders routed around walls, required flow from the room's heat loss.": "Gegenläufige Spiralen, die jedem Raum folgen, mehrere Verteiler, um Wände geführte Anschlussleitungen und der erforderliche Durchfluss aus dem Wärmeverlust des Raums.",
+            "Construction": "Konstruktion",
+            "Walls and heat loss": "Wände und Wärmeverlust",
+            "Masonry and insulation, windows with Uw, rooms found from the walls, and the design heat loss per room and floor.": "Mauerwerk und Dämmung, Fenster mit Uw, aus den Wänden erkannte Räume und die Heizlast je Raum und Geschoss.",
+            "Ventilation": "Lüftung",
+            "Ducts and valves": "Kanäle und Ventile",
+            "Supply and extract valves, distribution boxes and duct routes, balanced against the unit's airflow.": "Zu- und Abluftventile, Verteilerkästen und Kanalführung, abgeglichen mit dem Luftvolumenstrom des Geräts.",
+            "Plumbing": "Sanitär",
+            "Water and drains": "Wasser und Abwasser",
+            "Cold, hot, circulation and drain pipes routed from every fixture, with their lengths.": "Kalt-, Warm-, Zirkulations- und Abwasserleitungen von jeder Armatur aus verlegt, mit ihren Längen.",
+            "Electrical": "Elektro",
+            "Circuits": "Stromkreise",
+            "Lights, switches, sockets and boards in circuits, wired automatically, with a circuits table to export.": "Leuchten, Schalter, Steckdosen und Verteiler in Stromkreisen, automatisch verdrahtet, mit einer Stromkreistabelle zum Export.",
+            "Tiles": "Fliesen",
+            "Tile layouts": "Fliesenmuster",
+            "Grid or brick patterns with tile and grout size; move the grid to decide where the cuts fall.": "Raster- oder Ziegelverband mit Fliesen- und Fugengröße; verschieben Sie das Raster, um zu entscheiden, wo die Schnitte liegen.",
+            "Ceiling": "Decke",
+            "Drywall ceilings": "Trockenbaudecken",
+            "Knauf grids with hanger and profile checks, the board layout, and a shopping list of what to buy.": "Knauf-Unterkonstruktionen mit Abhänger- und Profilprüfung, dem Plattenplan und einer Einkaufsliste.",
+            "Drawings": "Zeichnungen",
+            "Plans to print": "Pläne zum Drucken",
+            "Heating, ventilation and electrical plans, an axonometric view and a schedule, to scale on A3 or A4.": "Heizungs-, Lüftungs- und Elektropläne, eine axonometrische Ansicht und ein Bauteilverzeichnis, maßstäblich auf A3 oder A4.",
+            "From an empty plan to loops in minutes": "Vom leeren Plan zu Heizkreisen in Minuten",
+            "Start from a generated sample house to see everything in place, or from your own floor plan.": "Starten Sie mit einem erzeugten Beispielhaus, um alles an seinem Platz zu sehen, oder mit Ihrem eigenen Grundriss.",
+            "Draw the house": "Haus zeichnen",
+            "Trace walls, doors and windows over an imported plan, by hand or with AI, and add floors.": "Zeichnen Sie Wände, Türen und Fenster über einem importierten Plan, von Hand oder mit KI, und fügen Sie Geschosse hinzu.",
+            "Lay out the systems": "Gewerke planen",
+            "Draw heating zones, place manifolds, valves and sockets, and route pipes, ducts and wires.": "Zeichnen Sie Heizzonen, setzen Sie Verteiler, Ventile und Steckdosen und verlegen Sie Rohre, Kanäle und Leitungen.",
+            "Check and export": "Prüfen und exportieren",
+            "Read lengths, flows and heat loss, set each loop's flow, and print the drawings.": "Lesen Sie Längen, Durchflüsse und Wärmeverlust ab, stellen Sie den Durchfluss jedes Kreises ein und drucken Sie die Zeichnungen.",
+            "Free, in your browser, nothing to install": "Kostenlos, im Browser, nichts zu installieren",
+            "Open the designer and generate the sample house to try every workspace on a finished design.": "Öffnen Sie den Designer und erzeugen Sie das Beispielhaus, um jeden Bereich an einem fertigen Entwurf auszuprobieren.",
+            "Comfort Draft · free and open source (Apache 2.0)": "Comfort Draft · kostenlos und Open Source (Apache 2.0)",
+            "Cut-away view of a house: brick walls, white interior walls and underfloor heating pipes laid in spirals and serpentines across the floors": "Schnittansicht eines Hauses: Ziegelwände, weiße Innenwände und Rohre der Fußbodenheizung, in Spiralen und Schlangen über die Böden verlegt",
+            "Windows": "Fenster",
+            "Walls": "Wände",
+            "Leaders": "Anschlussleitungen",
+            "Language": "Sprache"
+          },
+          "cs": {
+            "__title": "Comfort Draft — bezplatný návrh podlahového vytápění, větrání a tepelných ztrát",
+            "__desc": "Navrhněte podlahové vytápění, větrání, rozvody vody, elektroinstalaci, dlažbu a sádrokartonové podhledy celého domu v prohlížeči a spočítejte jeho tepelnou ztrátu (EN 12831). Zdarma, open source, bez účtu.",
+            "Open the designer": "Otevřít designer",
+            "Design the heating and services of your house": "Navrhněte vytápění a technická zařízení svého domu",
+            "Draw the walls, then lay out underfloor heating, ventilation, plumbing and electrics, with real pipe lengths, flows and heat loss.": "Nakreslete stěny a pak navrhněte podlahové vytápění, větrání, rozvody vody a elektroinstalaci, se skutečnými délkami trubek, průtoky a tepelnou ztrátou.",
+            "Start designing": "Začít navrhovat",
+            "Underfloor heating loops in every room": "Smyčky podlahového vytápění v každé místnosti",
+            "Windows and doors with their Uw": "Okna a dveře s jejich hodnotami Uw",
+            "Masonry walls with insulation layers": "Zděné stěny s izolačními vrstvami",
+            "Required flow from each room's heat loss": "Potřebný průtok z tepelné ztráty každé místnosti",
+            "Leaders routed round walls to the manifold": "Přípojky vedené kolem stěn k rozdělovači",
+            "Comfort Draft is a free, open-source web app. It runs in your browser with no account, keeps your project on your computer, and speaks English, German and Czech.": "Comfort Draft je bezplatná webová aplikace s otevřeným zdrojovým kódem. Běží ve vašem prohlížeči bez účtu, projekt uchovává ve vašem počítači a mluví anglicky, německy a česky.",
+            "Underfloor heating": "Podlahové vytápění",
+            "Loops to manifold": "Smyčky k rozdělovači",
+            "Loop length and flow": "Délka smyčky a průtok",
+            "per loop": "na smyčku",
+            "Heat output": "Tepelný výkon",
+            "Heat loss": "Tepelná ztráta",
+            "Per room and building": "Na místnost a budovu",
+            "Every floor counted": "Počítá se každé podlaží",
+            "basement to roof": "od suterénu po střechu",
+            "One drawing, every system": "Jeden výkres, všechny systémy",
+            "Eight workspaces share the same walls and floor plan, so the heating, the ducts and the cables are designed around the same house, floor by floor.": "Osm sekcí sdílí stejné stěny a půdorys, takže vytápění, potrubí i kabely se navrhují kolem téhož domu, podlaží po podlaží.",
+            "Heating": "Vytápění",
+            "Counter-flow spirals that follow each room, several manifolds, leaders routed around walls, required flow from the room's heat loss.": "Protiproudé spirály, které sledují každou místnost, více rozdělovačů, přípojky vedené kolem stěn a potřebný průtok z tepelné ztráty místnosti.",
+            "Construction": "Konstrukce",
+            "Walls and heat loss": "Stěny a tepelná ztráta",
+            "Masonry and insulation, windows with Uw, rooms found from the walls, and the design heat loss per room and floor.": "Zdivo a izolace, okna s Uw, místnosti nalezené ze stěn a výpočtová tepelná ztráta na místnost a podlaží.",
+            "Ventilation": "Větrání",
+            "Ducts and valves": "Potrubí a ventily",
+            "Supply and extract valves, distribution boxes and duct routes, balanced against the unit's airflow.": "Přívodní a odvodní ventily, rozvodné boxy a trasy potrubí, vyvážené podle průtoku vzduchu jednotky.",
+            "Plumbing": "Sanitární",
+            "Water and drains": "Voda a odpady",
+            "Cold, hot, circulation and drain pipes routed from every fixture, with their lengths.": "Studená, teplá, cirkulační a odpadní potrubí vedené od každého zařizovacího předmětu, s jejich délkami.",
+            "Electrical": "Elektro",
+            "Circuits": "Okruhy",
+            "Lights, switches, sockets and boards in circuits, wired automatically, with a circuits table to export.": "Svítidla, vypínače, zásuvky a rozvaděče v okruzích, automaticky propojené, s tabulkou okruhů k exportu.",
+            "Tiles": "Dlažba",
+            "Tile layouts": "Rozvržení dlažby",
+            "Grid or brick patterns with tile and grout size; move the grid to decide where the cuts fall.": "Rastr nebo cihlová vazba s velikostí dlaždic a spár; posunutím rastru určíte, kde budou řezy.",
+            "Ceiling": "Podhled",
+            "Drywall ceilings": "Sádrokartonové podhledy",
+            "Knauf grids with hanger and profile checks, the board layout, and a shopping list of what to buy.": "Konstrukce Knauf s kontrolou závěsů a profilů, rozvržení desek a nákupní seznam.",
+            "Drawings": "Výkresy",
+            "Plans to print": "Plány k tisku",
+            "Heating, ventilation and electrical plans, an axonometric view and a schedule, to scale on A3 or A4.": "Plány vytápění, větrání a elektro, axonometrický pohled a výpis, v měřítku na A3 nebo A4.",
+            "From an empty plan to loops in minutes": "Od prázdného plánu ke smyčkám za pár minut",
+            "Start from a generated sample house to see everything in place, or from your own floor plan.": "Začněte vygenerovaným ukázkovým domem, abyste viděli vše na svém místě, nebo vlastním půdorysem.",
+            "Draw the house": "Nakreslete dům",
+            "Trace walls, doors and windows over an imported plan, by hand or with AI, and add floors.": "Obkreslete stěny, dveře a okna přes importovaný plán, ručně nebo pomocí AI, a přidejte podlaží.",
+            "Lay out the systems": "Navrhněte systémy",
+            "Draw heating zones, place manifolds, valves and sockets, and route pipes, ducts and wires.": "Nakreslete topné zóny, umístěte rozdělovače, ventily a zásuvky a veďte trubky, potrubí a vodiče.",
+            "Check and export": "Zkontrolujte a exportujte",
+            "Read lengths, flows and heat loss, set each loop's flow, and print the drawings.": "Odečtěte délky, průtoky a tepelnou ztrátu, nastavte průtok každé smyčky a vytiskněte výkresy.",
+            "Free, in your browser, nothing to install": "Zdarma, v prohlížeči, bez instalace",
+            "Open the designer and generate the sample house to try every workspace on a finished design.": "Otevřete designer a vygenerujte ukázkový dům, abyste si vyzkoušeli každou sekci na hotovém návrhu.",
+            "Comfort Draft · free and open source (Apache 2.0)": "Comfort Draft · zdarma a s otevřeným kódem (Apache 2.0)",
+            "Cut-away view of a house: brick walls, white interior walls and underfloor heating pipes laid in spirals and serpentines across the floors": "Řez domem: cihlové stěny, bílé vnitřní stěny a trubky podlahového vytápění položené ve spirálách a hadech přes podlahy",
+            "Windows": "Okna",
+            "Walls": "Stěny",
+            "Leaders": "Přípojky",
+            "Language": "Jazyk"
+          }
+        };
+        var EN_TITLE = document.title;
+        var descMeta = document.querySelector('meta[name="description"]');
+        var EN_DESC = descMeta ? descMeta.getAttribute('content') : '';
+        var select = document.getElementById('lang');
+        var norm = function (text) { return text.replace(/\s+/g, ' ').trim(); };
+
+        function initial() {
+          try {
+            var stored = localStorage.getItem(KEY);
+            if (stored && SUPPORTED.indexOf(stored) > -1) return stored;
+          } catch (e) {}
+          var wanted = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+          for (var i = 0; i < wanted.length; i++) {
+            var code = String(wanted[i]).slice(0, 2).toLowerCase();
+            if (SUPPORTED.indexOf(code) > -1) return code;
+          }
+          return 'en';
+        }
+
+        var texts = [];
+        var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+          acceptNode: function (node) {
+            var tag = node.parentNode.nodeName;
+            return tag === 'SCRIPT' || tag === 'STYLE' || tag === 'OPTION' || !norm(node.nodeValue) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+          }
+        });
+        while (walker.nextNode()) texts.push({ node: walker.currentNode, raw: walker.currentNode.nodeValue, key: norm(walker.currentNode.nodeValue) });
+        var attrs = [];
+        Array.prototype.forEach.call(document.querySelectorAll('[alt],[aria-label],[title]'), function (el) {
+          ['alt', 'aria-label', 'title'].forEach(function (name) {
+            if (el.hasAttribute(name)) attrs.push({ el: el, name: name, raw: el.getAttribute(name), key: norm(el.getAttribute(name)) });
+          });
+        });
+
+        function apply(lang) {
+          var dict = T[lang] || {};
+          texts.forEach(function (t) { t.node.nodeValue = dict[t.key] !== undefined ? dict[t.key] : t.raw; });
+          attrs.forEach(function (a) { a.el.setAttribute(a.name, dict[a.key] !== undefined ? dict[a.key] : a.raw); });
+          document.documentElement.lang = lang;
+          document.title = dict.__title || EN_TITLE;
+          if (descMeta) descMeta.setAttribute('content', dict.__desc || EN_DESC);
+          select.value = lang;
+        }
+
+        select.addEventListener('change', function () {
+          try { localStorage.setItem(KEY, select.value); } catch (e) {}
+          apply(select.value);
+        });
+        apply(initial());
+      })();
+    </script>
   </body>
 </html>

@@ -17,8 +17,13 @@ function detectInitialLanguage(): SupportedLanguage {
   const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
   if (stored && isSupportedLanguage(stored)) return stored;
 
-  const browserLanguage = navigator.language.slice(0, 2);
-  return isSupportedLanguage(browserLanguage) ? browserLanguage : 'en';
+  // The first of the browser's preferred languages that the app has, in the order they're preferred.
+  const preferred = navigator.languages?.length ? navigator.languages : [navigator.language];
+  for (const tag of preferred) {
+    const code = tag.slice(0, 2).toLowerCase();
+    if (isSupportedLanguage(code)) return code;
+  }
+  return 'en';
 }
 
 i18n.use(initReactI18next).init({

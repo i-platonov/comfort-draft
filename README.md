@@ -257,7 +257,6 @@ npm run lint     # ESLint
 index.html                — Landing page at / (static HTML, no JavaScript)
 app/index.html            — The design app at /app/
 public/                   — Served as-is: robots.txt, sitemap.xml, llms.txt, 404 page, images
-scripts/render-hero.ts    — Renders the landing page's axonometric drawing from the sample house
 deploy/Caddyfile          — The production web server
 src/
   types.ts                — Core types (walls, openings, zones, manifolds, deflectors, fixtures, devices, floors…)
