@@ -2,12 +2,271 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Comfort Draft</title>
+    <title>Comfort Draft — free underfloor heating, ventilation &amp; heat-loss designer</title>
+    <meta
+      name="description"
+      content="Design underfloor heating loops, ventilation ducts, plumbing, electrics, tiles and drywall ceilings for a whole house in your browser, and calculate its heat loss (EN 12831). Free, open source, no account."
+    />
+    <link rel="canonical" href="https://co-draft.eu/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#e7e9f1" />
+
+    <!-- Link previews (Facebook, LinkedIn, Slack, messengers, X). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Comfort Draft" />
+    <meta property="og:url" content="https://co-draft.eu/" />
+    <meta property="og:title" content="Comfort Draft — free underfloor heating, ventilation &amp; heat-loss designer" />
+    <meta
+      property="og:description"
+      content="Draw your house and design its underfloor heating, ventilation, plumbing, electrics, tiles and ceilings, with real pipe lengths, flows and heat loss. Free, in the browser."
+    />
+    <meta property="og:image" content="https://co-draft.eu/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Comfort Draft logo: a house with underfloor heating pipes and air flow" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:locale:alternate" content="de_DE" />
+    <meta property="og:locale:alternate" content="cs_CZ" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- What the page is, for search engines and AI assistants. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Comfort Draft",
+        "url": "https://co-draft.eu/app/",
+        "image": "https://co-draft.eu/og-image.png",
+        "description": "A free, open-source browser app for designing a house's building services: underfloor heating loops and manifolds, ventilation ducts, plumbing, electrical circuits, floor tiles and Knauf drywall ceilings, over several floors, with a design heat-loss calculation after EN 12831.",
+        "applicationCategory": "DesignApplication",
+        "applicationSubCategory": "HVAC design",
+        "operatingSystem": "Any (runs in a web browser)",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": ["en", "de", "cs"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "license": "https://www.apache.org/licenses/LICENSE-2.0",
+        "sameAs": ["https://github.com/i-platonov/comfort-draft"],
+        "featureList": [
+          "Underfloor heating loop layout with counter-flow spirals, multiple manifolds, loop length, flow and heat output",
+          "Design heat loss per room and for the whole building, simplified after EN 12831, over several floors",
+          "Ventilation (MVHR) duct routing with supply and extract airflow balancing",
+          "Plumbing: cold, hot, circulation and drain pipes",
+          "Electrical: lights, switches, sockets, circuits and auto-wiring",
+          "Floor tile layouts and Knauf drywall ceiling grids with a shopping list",
+          "Walls, doors and windows drawn by hand or traced from a floor plan with AI",
+          "Printable drawings: plans, axonometric view and construction schedule"
+        ]
+      }
+    </script>
+
+    <style>
+      :root {
+        --page: #f4f5f9;
+        --panel: #e7e9f1;
+        --ink: #1e2330;
+        --text: #4b5263;
+        --muted: #7c8399;
+        --rule: #c9cddb;
+        --card: #ffffff;
+        --accent: #2563eb;
+        --accent-ink: #ffffff;
+        --marker: #2a2f3c;
+        --sans: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.6 var(--sans); }
+      a { color: inherit; }
+      .wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+
+      /* Top bar */
+      .bar { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+      .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; font-size: 17px; text-decoration: none; letter-spacing: -0.01em; }
+      .brand img { width: 28px; height: 28px; }
+      .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 15px; text-decoration: none; transition: background 0.15s ease, transform 0.15s ease; }
+      .btn:hover { background: #1d4ed8; }
+      .btn:active { transform: translateY(1px); }
+      .btn:focus-visible { outline: 3px solid #93b4f8; outline-offset: 2px; }
+      .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); }
+      .btn.ghost:hover { background: #fff; }
+      .btn svg { width: 16px; height: 16px; }
+
+      /* Hero: one tinted panel, the title top left, the drawing filling the right, facts along the bottom */
+      .hero { position: relative; background: var(--panel); border-radius: 2px; overflow: hidden; display: grid; grid-template-columns: minmax(280px, 4fr) 7fr; grid-template-rows: auto 1fr auto; min-height: 640px; }
+      .hero-title { grid-column: 1; grid-row: 1; padding: 64px 0 0 56px; position: relative; z-index: 1; }
+      .hero h1 { margin: 0; color: var(--ink); font-size: clamp(30px, 3.4vw, 46px); line-height: 1.12; letter-spacing: -0.02em; font-weight: 700; }
+      .hero-lede { margin: 18px 0 28px; max-width: 30ch; font-size: 17px; }
+      .hero-figure { grid-column: 1 / -1; grid-row: 1 / span 2; position: relative; margin: 0; padding: 48px 40px 0 34%; }
+      .hero-drawing { position: relative; }
+      .hero-figure img { display: block; width: 100%; height: auto; }
+      .hero-facts { grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: 4fr 3.5fr 3.5fr; gap: 40px; padding: 8px 56px 52px; position: relative; z-index: 1; }
+      .hero-about { margin: 0; font-size: 13.5px; line-height: 1.55; max-width: 34ch; align-self: end; }
+      .fact h2 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--ink); letter-spacing: 0.01em; }
+      .fact strong { display: block; color: var(--ink); font-size: 30px; line-height: 1.2; letter-spacing: -0.02em; padding-bottom: 10px; border-bottom: 1px solid var(--rule); margin-bottom: 8px; }
+      .fact ul { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+      .fact li { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; }
+      .fact li span:last-child { color: var(--muted); }
+
+      /* Markers on the drawing: a square with a plus; hovering or focusing shows what is there. */
+      .marker { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0; border: 0; border-radius: 2px; background: var(--marker); color: #fff; cursor: default; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(30, 35, 48, 0.25); }
+      .marker::before { content: '+'; font: 600 15px/1 var(--sans); }
+      .marker span { position: absolute; left: 30px; top: 50%; transform: translateY(-50%); white-space: nowrap; background: #fff; color: var(--ink); font: 500 13px/1.3 var(--sans); padding: 6px 10px; border-radius: 3px; box-shadow: 0 4px 14px rgba(30, 35, 48, 0.14); opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
+      .marker.flip span { left: auto; right: 30px; }
+      .marker:hover span, .marker:focus-visible span { opacity: 1; }
+      .marker:focus-visible { outline: 3px solid #93b4f8; outline-offset: 2px; }
+
+      /* Sections below the hero */
+      section { padding: 88px 0 0; }
+      .section-head { display: grid; grid-template-columns: 4fr 7fr; gap: 40px; margin-bottom: 32px; }
+      .section-head h2 { margin: 0; color: var(--ink); font-size: 30px; line-height: 1.2; letter-spacing: -0.02em; }
+      .section-head p { margin: 4px 0 0; max-width: 58ch; }
+      .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; list-style: none; margin: 0; padding: 0; }
+      .card { background: var(--card); padding: 24px 22px 26px; border-radius: 2px; }
+      .card h3 { margin: 0 0 8px; color: var(--ink); font-size: 16px; letter-spacing: -0.01em; }
+      .card p { margin: 0; font-size: 14px; line-height: 1.55; }
+      .card .tag { display: block; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 14px; }
+      .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; list-style: none; margin: 0; padding: 0; counter-reset: step; }
+      .steps li { background: var(--panel); padding: 26px 24px 28px; border-radius: 2px; counter-increment: step; }
+      .steps li::before { content: counter(step, decimal-leading-zero); display: block; color: var(--muted); font-size: 13px; font-weight: 600; margin-bottom: 18px; }
+      .steps h3 { margin: 0 0 6px; color: var(--ink); font-size: 17px; }
+      .steps p { margin: 0; font-size: 14.5px; }
+
+      .closing { margin: 88px 0 0; background: var(--panel); border-radius: 2px; padding: 56px; display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+      .closing h2 { margin: 0 0 6px; color: var(--ink); font-size: 28px; letter-spacing: -0.02em; line-height: 1.2; }
+      .closing p { margin: 0; max-width: 56ch; }
+      footer { padding: 36px 0 48px; font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+      /* Narrower screens: the drawing goes under the title, everything stacks */
+      @media (max-width: 960px) {
+        .wrap { padding: 0 20px; }
+        .hero { display: block; min-height: 0; }
+        .hero-title { padding: 40px 28px 0; }
+        .hero-figure { padding: 8px 16px 0; }
+        .hero-facts { grid-template-columns: 1fr 1fr; gap: 28px; padding: 24px 28px 36px; }
+        .hero-about { grid-column: 1 / -1; max-width: none; }
+        .section-head { grid-template-columns: 1fr; gap: 10px; }
+        .cards { grid-template-columns: 1fr 1fr; }
+        .steps { grid-template-columns: 1fr; }
+        .closing { flex-direction: column; align-items: flex-start; padding: 36px 28px; }
+        section { padding-top: 64px; }
+      }
+      @media (max-width: 560px) {
+        .bar .btn { padding: 10px 14px; font-size: 14px; }
+        .hero-facts { grid-template-columns: 1fr; }
+        .cards { grid-template-columns: 1fr; }
+        .marker span { display: none; }
+      }
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <div class="wrap">
+      <header class="bar">
+        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28" />Comfort Draft</a>
+        <a class="btn" href="/app/">Open the designer</a>
+      </header>
+
+      <main>
+        <div class="hero">
+          <div class="hero-title">
+            <h1>Design the heating and services of your house</h1>
+            <p class="hero-lede">
+              Draw the walls, then lay out underfloor heating, ventilation, plumbing and electrics, with real pipe
+              lengths, flows and heat loss.
+            </p>
+            <a class="btn" href="/app/">
+              Start designing
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </a>
+          </div>
+
+          <figure class="hero-figure">
+            <div class="hero-drawing">
+            <img src="/hero-house.svg" alt="Axonometric drawing of a single-storey house designed in Comfort Draft" width="1727" height="1310" />
+            <!-- Marker positions are fractions of the drawing (public/hero-house.svg, from scripts/render-hero.ts). -->
+            <button class="marker flip" type="button" style="left: 77%; top: 50%" aria-label="Underfloor heating"><span>Underfloor heating loops in every room</span></button>
+            <button class="marker" type="button" style="left: 38%; top: 21%" aria-label="Windows"><span>Windows and doors with their Uw</span></button>
+            <button class="marker flip" type="button" style="left: 70%; top: 74%" aria-label="Insulated walls"><span>Insulated walls: Porotherm with grey EPS</span></button>
+            <button class="marker" type="button" style="left: 55%; top: 57%" aria-label="Ventilation"><span>Ventilation supply and extract</span></button>
+            <button class="marker" type="button" style="left: 22%; top: 53%" aria-label="Heat loss"><span>Heat loss for every room</span></button>
+            </div>
+          </figure>
+
+          <div class="hero-facts">
+            <p class="hero-about">
+              Comfort Draft is a free, open-source web app. It runs in your browser with no account, keeps your project
+              on your computer, and speaks English, German and Czech.
+            </p>
+            <div class="fact">
+              <h2>Underfloor heating</h2>
+              <strong>Loops to manifold</strong>
+              <ul>
+                <li><span>Loop length and flow</span><span>per loop</span></li>
+                <li><span>Heat output</span><span>W, W/m²</span></li>
+              </ul>
+            </div>
+            <div class="fact">
+              <h2>Heat loss</h2>
+              <strong>EN 12831</strong>
+              <ul>
+                <li><span>Per room and building</span><span>W</span></li>
+                <li><span>Every floor counted</span><span>basement to roof</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <section aria-labelledby="inside">
+          <div class="section-head">
+            <h2 id="inside">One drawing, every system</h2>
+            <p>
+              Eight workspaces share the same walls and floor plan, so the heating, the ducts and the cables are
+              designed around the same house, floor by floor.
+            </p>
+          </div>
+          <ul class="cards">
+            <li class="card"><span class="tag">Heating</span><h3>Underfloor heating</h3><p>Counter-flow spirals that follow each room, several manifolds, leaders routed around walls, required flow from the room's heat loss.</p></li>
+            <li class="card"><span class="tag">Construction</span><h3>Walls and heat loss</h3><p>Masonry and insulation, windows with Uw, rooms found from the walls, and the design heat loss per room and floor.</p></li>
+            <li class="card"><span class="tag">Ventilation</span><h3>Ducts and valves</h3><p>Supply and extract valves, distribution boxes and duct routes, balanced against the unit's airflow.</p></li>
+            <li class="card"><span class="tag">Plumbing</span><h3>Water and drains</h3><p>Cold, hot, circulation and drain pipes routed from every fixture, with their lengths.</p></li>
+            <li class="card"><span class="tag">Electrical</span><h3>Circuits</h3><p>Lights, switches, sockets and boards in circuits, wired automatically, with a circuits table to export.</p></li>
+            <li class="card"><span class="tag">Tiles</span><h3>Tile layouts</h3><p>Grid or brick patterns with tile and grout size; move the grid to decide where the cuts fall.</p></li>
+            <li class="card"><span class="tag">Ceiling</span><h3>Drywall ceilings</h3><p>Knauf grids with hanger and profile checks, the board layout, and a shopping list of what to buy.</p></li>
+            <li class="card"><span class="tag">Drawings</span><h3>Plans to print</h3><p>Heating, ventilation and electrical plans, an axonometric view and a schedule, to scale on A3 or A4.</p></li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="how">
+          <div class="section-head">
+            <h2 id="how">From an empty plan to loops in minutes</h2>
+            <p>Start from a generated sample house to see everything in place, or from your own floor plan.</p>
+          </div>
+          <ol class="steps">
+            <li><h3>Draw the house</h3><p>Trace walls, doors and windows over an imported plan, by hand or with AI, and add floors.</p></li>
+            <li><h3>Lay out the systems</h3><p>Draw heating zones, place manifolds, valves and sockets, and route pipes, ducts and wires.</p></li>
+            <li><h3>Check and export</h3><p>Read lengths, flows and heat loss, set each loop's flow, and print the drawings.</p></li>
+          </ol>
+        </section>
+
+        <div class="closing">
+          <div>
+            <h2>Free, in your browser, nothing to install</h2>
+            <p>Open the designer and generate the sample house to try every workspace on a finished design.</p>
+          </div>
+          <a class="btn" href="/app/">
+            Open the designer
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </a>
+        </div>
+      </main>
+
+      <footer>
+        <span>Comfort Draft · free and open source (Apache 2.0)</span>
+        <span>English · Deutsch · Čeština</span>
+      </footer>
+    </div>
   </body>
 </html>

@@ -7,7 +7,7 @@
   <img alt="Comfort Draft — draw your rooms and ducts, get real pipe and duct routing" src=".github/banner-light.png">
 </picture>
 
-### [**Try it out**](https://co-draft.eu)
+### [**Try it out**](https://co-draft.eu/app/)
 
 [![Licence](https://img.shields.io/badge/licence-Apache%202.0-blue)](LICENSE)
 [![Built with](https://img.shields.io/badge/React%20·%20TypeScript%20·%20Vite-black)](#tech-stack)
@@ -23,7 +23,7 @@ plan, over as many floors as the building has. Every system gives real lengths a
 quantities you can build and order from, and the building's design heat loss is
 worked out from its walls, openings and insulation.
 
-**No install, no account** — try it on [co-draft.eu](https://co-draft.eu). Your project
+**No install, no account** — open the designer at [co-draft.eu/app](https://co-draft.eu/app/). Your project
 stays in your browser. Only two optional features send anything out: AI wall
 extraction sends the floor-plan image to the model provider you pick, with your own API
 key, and the climate lookup sends a place name to Open-Meteo.
@@ -223,7 +223,7 @@ and the floor plan underneath.
 
 ```bash
 npm install
-npm run dev      # Start development server
+npm run dev      # Start development server: landing page at /, the app at /app/
 npm run build    # Production build
 npm test         # Run unit tests
 npm run lint     # ESLint
@@ -254,6 +254,11 @@ npm run lint     # ESLint
 ## Architecture
 
 ```text
+index.html                — Landing page at / (static HTML, no JavaScript)
+app/index.html            — The design app at /app/
+public/                   — Served as-is: robots.txt, sitemap.xml, llms.txt, 404 page, images
+scripts/render-hero.ts    — Renders the landing page's axonometric drawing from the sample house
+deploy/Caddyfile          — The production web server
 src/
   types.ts                — Core types (walls, openings, zones, manifolds, deflectors, fixtures, devices, floors…)
   i18n/                   — i18next setup and en/de/cs translations

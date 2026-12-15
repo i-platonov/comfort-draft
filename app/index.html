@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Comfort Draft — designer</title>
+    <meta
+      name="description"
+      content="Design underfloor heating loops, ventilation ducts, plumbing, electrics, tiles and drywall ceilings for a whole house in your browser, and calculate its heat loss (EN 12831). Free, open source, no account."
+    />
+    <link rel="canonical" href="https://co-draft.eu/app/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#2563eb" />
+
+    <style>
+      /* Shown only until the app has loaded, which replaces it. */
+      .boot { max-width: 44rem; margin: 12vh auto 0; padding: 0 1.5rem; font: 15px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #334155; }
+      .boot h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 0.5rem; color: #0f172a; }
+      .boot h2 { font-size: 1rem; margin: 1.25rem 0 0.25rem; color: #0f172a; }
+      .boot ul { margin: 0; padding-left: 1.2rem; }
+      .boot a { color: #2563eb; }
+      .boot .loading { color: #64748b; font-size: 0.9rem; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <main class="boot">
+        <h1>Comfort Draft</h1>
+        <p class="loading">Loading the designer…</p>
+        <p>
+          Design a house's underfloor heating, ventilation, plumbing, electrics, tiles and ceilings, and work out its
+          heat loss. The designer needs JavaScript. <a href="/">About Comfort Draft</a>
+        </p>
+      </main>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
