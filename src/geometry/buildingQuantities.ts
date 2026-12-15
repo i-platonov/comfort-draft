@@ -1,3 +1,4 @@
+import { ceilingSlopeFactor } from '../state/construction';
 import { cutWallRegions } from '../export/drawing/walls';
 import type { ConstructionSettings, InsulationBoard, Opening, Wall } from '../types';
 import { plinthInsulatedWalls, wallPlinthAreaMm2 } from './plinthInsulation';
@@ -55,7 +56,8 @@ export function buildingQuantities(walls: readonly Wall[], construction: Constru
   const floor = floorAreaM2(walls);
   const plinthAreaM2 =
     plinthInsulatedWalls(walls, construction).reduce((sum, wall) => sum + wallPlinthAreaMm2(wall, openings, construction.soklHeightMm, construction.wallHeightMm), 0) / 1e6;
-  const ceilingAreaM2 = construction.ceiling.areaSqM ?? floor.areaM2;
+  // A sloped ceiling follows the roof, so it is larger than the floor under it.
+  const ceilingAreaM2 = construction.ceiling.areaSqM ?? floor.areaM2 * ceilingSlopeFactor(construction);
   return {
     floorAreaM2: floor.areaM2,
     enclosed: floor.enclosed,

@@ -16,11 +16,17 @@
 
 # Comfort Draft
 
-Design underfloor (radiant floor) heating circuits **and** ventilation duct layouts in
-the browser, in one tool: import a floor plan, draw your rooms, and get real pipe or
-duct routing with length, heat-output and airflow numbers you can actually build from.
+Design a house's building services in the browser, in one tool: underfloor heating
+loops, ventilation ducts, plumbing, electrical circuits, floor tiles and drywall
+ceilings — on top of walls, doors and windows you draw yourself or trace from a floor
+plan, over as many floors as the building has. Every system gives real lengths and
+quantities you can build and order from, and the building's design heat loss is
+worked out from its walls, openings and insulation.
 
-**No install, no account, nothing uploaded** — You can try it out on [co-draft.eu](https://co-draft.eu).
+**No install, no account** — try it on [co-draft.eu](https://co-draft.eu). Your project
+stays in your browser. Only two optional features send anything out: AI wall
+extraction sends the floor-plan image to the model provider you pick, with your own API
+key, and the climate lookup sends a place name to Open-Meteo.
 
 Free and open source, built on top of [Arend Jan Kramer's Underfloor Heating
 Designer](https://github.com/ArendJanKramer/underfloor-heating-designer) (see
@@ -49,50 +55,159 @@ distribution box, with per-deflector airflow shown right on the plan.
 </tr>
 </table>
 
-## Two workspaces
+## Getting a project going
 
-The side panel switches between two independent design modes — each with its own
-zones, tools, and totals, sharing only the floor plan and calibration underneath.
+- **Generate a sample project** — an empty project shows a button in the viewport that
+  builds a complete single-storey house: insulated Porotherm walls, doors and windows,
+  named rooms, heating loops routed to a manifold, ventilation, wired electrics and
+  furniture. A quick way to see every workspace in use.
+- **Start from scratch** (Project section) clears the current project.
+- **Save / Load project** — the whole design, every floor included, to a JSON file and
+  back. The project is also kept in the browser between visits.
+- **Floor plan underlay** — import a raster image (PNG, JPG, WEBP, GIF) or a DXF,
+  move it into place, and calibrate its scale by clicking two points a known distance
+  apart.
+- **AI wall extraction** (optional) — trace walls, doors and windows from an imported
+  image with a vision model (Gemini Flash, Claude Haiku or GPT-4o mini) using your own
+  API key, which stays in your browser.
+
+## Floors
+
+A project starts as a single storey with no basement. The floor switcher above the
+workspace dropdown lists the building's floors top to bottom and adds a floor above
+it or a basement below. Each floor has its own plan underlay, walls, rooms and every
+system; settings, construction details and the drawing title block are shared.
+
+- Floors are named by level (1st floor, 2nd floor…, Basement, Basement 2) unless you
+  name them yourself, in the Floors section of the Setup tab.
+- The walls of the floor below show faintly under the current one, to draw over.
+- Each floor is heated or unheated (basements default to unheated), which the heat
+  loss takes into account — see [Construction](#-construction).
+- Deleting a floor closes the gap: the floors above it (or below, for a basement) move
+  one level.
+
+## Workspaces
+
+The workspace dropdown at the top of the side panel switches between eight design
+modes. Each has its own tools, side-panel tabs and totals; all of them share the walls
+and the floor plan underneath.
 
 ### 🔥 Heating
 
-- **Multi-manifold support** — place any number of manifolds; a zone connects to
-  whichever one its leaders are routed to
-- **Zone creation** — freeform polygon (click vertices, double-click to close) or
-  axis-aligned rectangle (click two opposite corners)
-- **Boundary editing** — drag zone vertices in place after the fact
-- **Per-zone spacing, padding, connection corner and start direction** — pick which
-  corner the supply/return connect near, and whether the spiral leaves the manifold
-  running horizontally or vertically
-- **Rectilinear serpentine spirals**, auto-generated inside each zone from
-  horizontal/vertical runs joined by rounded, pipe-radius-aware U-turns; drag individual
-  spiral corners to nudge the auto-generated fill, with a one-click reset back to it
-- **Manual leader routing** — click-to-route the supply/return pipe from a zone back to
-  a manifold, snapped to horizontal/vertical runs, or let it end open with no manifold
-- **Length, flow and heat output per zone** — with over-length circuit warnings, total
-  system water volume, and a pipe-size picker (16/17/18/20 mm)
+- **Several manifolds** — a zone belongs to whichever one its leader is routed to.
+- **Zones** — drawn as a polygon (click the corners, double-click to close) or a
+  rectangle; drag their corners afterwards.
+- **Per-zone settings** — pipe spacing, padding to the walls (0 by default), flow rate,
+  which corner the supply and return connect at, and whether the spiral leaves running
+  horizontally or vertically.
+- **Counter-flow spirals**, generated inside each zone: supply winds inward, return
+  winds back out between it, so warm and cool runs alternate. Runs stay horizontal and
+  vertical and follow the room's real outline, notches and L-shapes included, with
+  bends no tighter than the pipe allows. Zones with diagonal walls get a contour-
+  following spiral instead. Individual spiral corners can be dragged, and reset.
+- **Leader routing** — click from a zone's spiral to a manifold port. Leaders steer
+  round walls (through door openings, never windows) and keep clear of other leaders;
+  ending a leader on another zone's leader **merges** the two zones into one circuit on
+  one manifold port.
+- **Numbers per zone and in total** — loop and leader length with an over-length
+  warning, flow, heat output (W and W/m²), water volume, pipe size (16/17/18/20 mm).
+- **Required flow** — from each room's heat loss (or a whole-house figure spread over
+  the zones), with a one-click "apply flow rate" per zone or for all.
 
 ### 🌬️ Ventilation
 
-- **Vent zones** — the same polygon/rectangle drawing tools, used to outline rooms so
-  deflectors placed inside are counted automatically
-- **Supply and extract deflectors** — placed as points, each with its own airflow
-  (m³/h) and a configurable label position
-- **Distribution boxes** and **manual duct routing** — click-to-route ducts from a
-  deflector back to a box, rendered as a flexible-duct zigzag symbol
-- **Balancing** — set the ventilation unit's own rated total exchange, and get warned
-  if the supply or extract side drifts too far from it
-- **Duct diameter picker** (75/90 mm)
+- **Vent zones** outline rooms; deflectors inside them are counted per room.
+- **Supply and extract deflectors** with their own airflow (m³/h) and label position.
+- **Distribution boxes** and **duct routing** from each deflector, drawn as flexible
+  duct.
+- **Balancing** against the ventilation unit's rated exchange, with warnings when the
+  supply or extract total drifts; duct diameter 75 or 90 mm.
 
-### Shared across both
+### 💧 Plumbing
 
-- **Background import** — raster image (PNG, JPG, WEBP, GIF) or DXF as the floor-plan
-  reference layer, with pan/zoom and scale calibration (click two points, enter the
-  real-world distance)
-- **Save / load project** — exports the full design to a JSON file and back
-- **Tape measure** tool for one-off distance checks
-- **Language selector** — English, German, and Czech, switchable at any time from the
-  side panel header
+- **Water sources** and **sewer connections**, placed and dragged on the plan.
+- **Fixtures**, each with its own cold, hot, hot-return (circulation) and drain pipe,
+  routed to a source or the sewer connection, with per-pipe diameters.
+- Total length per pipe kind.
+
+### ⚡ Electrical
+
+- **Lights, switches, sockets** (single or multiple) and **distribution boards**, with
+  mounting height, rotation and room name.
+- **Circuits** grouping the devices; master/slave switches and which switch controls
+  which light.
+- **Auto-wire** connects switches to their lights, master switches to their slaves, and
+  sockets on the same circuit; wires can be shown or hidden.
+- **CSV export** of the circuits table: rooms, circuits, devices and sockets.
+
+### 🔲 Tiles
+
+- Tile zones drawn as polygon or rectangle, laid as a **grid** or **brick** pattern
+  with tile size, grout width and brick offset.
+- Drag the grid on the plan to move where the cuts fall.
+
+### ⬜ Ceiling (drywall)
+
+- Ceiling zones laid out after Knauf systems: **CD/UD on direct hangers** (D112),
+  a **single CD grid**, or **self-supporting CW/UW** with free-span checks.
+- Profile, hanger and board spacing, board size and type (GKB, or impregnated GKBI for
+  wet rooms), joint stagger — with warnings past the manufacturer's limits.
+- Plasterboard layout on the plan, with cut boards marked.
+- **Shopping list**: profile bars picked from the stock lengths you allow (or your own
+  quantities), joints, hangers, anchors, connectors, fixings, screws, and boards with
+  offcuts reused.
+
+### 🧱 Construction
+
+- **Walls** — drawn by clicking, snapping to other walls' ends, with optional
+  orthogonal snap; select several to change them together.
+  - **Materials** (Porotherm 30/38/44, Heluz Family 30/38, Ytong 30, solid brick,
+    sand-lime, concrete) with their λ and thickness, or your own λ.
+  - **Insulation layers** (EPS, grey EPS, stone wool, glass wool), the first placed on
+    the outer side automatically.
+- **Doors and windows** in the walls, with width, height, sill, door type and swing
+  side, and their **Uw**; **roof windows** placed on the plan.
+- **Building** — wall and plinth height, plinth insulation, concrete ring beam with its
+  own insulation, floor insulation, ceiling insulation and **ceiling slope** (a sloped
+  ceiling's area is its plan area ÷ cos(slope)), and which way north is.
+- **Rooms** — the spaces the walls enclose, detected automatically; give them a name
+  and temperature, or let them take those of the heating zone inside.
+- **Heat loss**, simplified after EN 12831:
+  - **Transmission** through outside walls, plinth, ring beam, windows, doors, roof
+    windows, floor and ceiling, plus a thermal-bridge allowance.
+  - **Ventilation** loss: infiltration (n50), and natural air change or mechanical
+    supply after heat recovery.
+  - **Per room**, with heat passing between rooms at different temperatures, and shown
+    on the plan.
+  - **Over several floors**: only the lowest floor loses heat to the ground and only the
+    top one to the roof space, except where a floor reaches past the one above or
+    below it; nothing is lost to a heated floor except between rooms at different
+    temperatures; an unheated floor (a cellar) takes half the temperature difference;
+    basement walls lose heat to the ground.
+  - **Whole-building total**, which can be handed to the heating design.
+  - **Climate lookup** — search a place to fill in its design outdoor temperature and
+    yearly mean from Open-Meteo data.
+
+### 🛋️ Furniture
+
+- A catalogue of 34 pieces — sofas, beds, tables, wardrobes, kitchen units and
+  appliances, sanitary ware, installation walls, heat pumps, an MVHR unit, a chimney,
+  PV battery and inverter, a rug — drawn to scale in grey.
+- A ghost preview follows the cursor while placing; rotate, mirror, resize, rename or
+  duplicate them.
+- Optionally shown faintly in the other workspaces, to plan around.
+
+## Around the canvas
+
+- **Grid** under the plan, its spacing following the zoom.
+- **Fit view** to frame the whole drawing; **tape measure** for one-off distances.
+- **Drawing export** — print-ready sheets on A3 or A4 at a chosen scale, as SVG or
+  through the browser's Print / PDF:
+  - heating, ventilation and electrical plans;
+  - an **axonometric** view, isometric or perspective, with an optional cutaway;
+  - a **construction schedule**: openings, building data and the heat-loss table;
+  - colour or black-and-white, with a title block saved in the project.
+- **Languages** — English, German and Czech, switchable at any time.
 
 ## Tech Stack
 
@@ -101,7 +216,7 @@ zones, tools, and totals, sharing only the floor plan and calibration underneath
 - **zustand** — State management, persisted to `localStorage`
 - **i18next** / **react-i18next** — Translations (English, German, Czech)
 - **dxf-parser** — DXF file parsing
-- **clipper-lib** — Polygon offset/clipping
+- **clipper-lib** — Polygon offsetting and clipping
 - **Vitest** — Unit tests
 
 ## Getting Started
@@ -111,103 +226,83 @@ npm install
 npm run dev      # Start development server
 npm run build    # Production build
 npm test         # Run unit tests
+npm run lint     # ESLint
 ```
 
 ## Usage
 
-1. **Import background**: click "Import DXF or Image" to load a floor plan (image
-   preferred; DXF also supported). The background auto-fits to the viewport.
-2. **Calibrate scale**: click "Calibrate Scale", click two known points on the plan,
-   then enter the real-world distance between them in millimetres.
-3. **Pick a workspace**: **Heating** or **Ventilation**, from the buttons under the app
-   title.
-4. **Draw zones**: *Polygon zone* (click vertices, double-click to close) or *Rect
-   zone* (click two opposite corners).
-5. **Place hardware**: add a manifold (Heating) or a distribution box (Ventilation),
-   then drag it into place.
-6. **Route pipes/ducts**: select the routing tool, click the zone or deflector to start,
-   click through waypoints, and finish on the manifold/box — or press Enter to leave the
-   run open.
-7. **Read the numbers**: the side panel's Heat or Vent tab totals length, flow, heat
-   output, or airflow, live, as you draw.
+1. **Start** from the sample project, or import a floor plan and calibrate its scale.
+2. **Draw the building** in **Construction**: walls, doors and windows (by hand or with
+   AI extraction), then the building's heights and insulation. Add floors from the
+   floor switcher.
+3. **Design each system** in its workspace: draw zones, place hardware (manifolds,
+   distribution boxes, water sources, boards), and route pipes, ducts and wires by
+   clicking from the zone or device to the hardware.
+4. **Check the heat loss** in Construction → Heat loss, hand the total to the heating
+   design, and apply the required flow to the loops.
+5. **Read the numbers** in each workspace's tabs, and **export drawings** or the
+   circuits table.
 
-## Image Import (recommended)
+## Floor plan import
 
-Raster images are the primary background workflow:
-
-- Accepted formats: **PNG, JPG/JPEG, WEBP, GIF**
-- The image is loaded via `URL.createObjectURL`, displayed on a dedicated Konva layer,
-  and auto-fitted (centered + scaled to fill the viewport).
-- Pan, zoom, and scale calibration all work on top of the image exactly as for DXF.
-
-### DXF import
-
-DXF import is retained for compatibility. Supported entity types: `LINE`,
-`LWPOLYLINE`, `POLYLINE`, `CIRCLE`, `ARC`. Some DXF exporters produce entities not
-covered by these types, or put all geometry at Y=0 (invisible after the Y-flip). If a
-DXF renders nothing, use image import instead.
-
-## Serpentine / Rounded-Corner Algorithm
-
-The heating pipe fill is a **rectilinear boustrophedon** ("even-N serpentine with
-U-turn arcs"):
-
-1. **Bounding box** of the zone polygon is computed.
-2. **Orientation** (vertical or horizontal passes) is chosen from which edge of the
-   bounding box is nearest the manifold.
-3. **Even pass count** is enforced, so the path starts and ends on the same side of the
-   bounding box, near the manifold-facing edge.
-4. **Rounded U-turns** at each pass end use a pipe-bend-radius-aware semicircular arc,
-   keeping all geometry rectilinear-plus-arcs — no diagonals.
-5. Both endpoints connect back to the manifold (or another zone's endpoint) via leader
-   routing, manual or auto-snapped.
-6. **Length accuracy**: path length is computed over the full polyline including arc
-   segments.
-
-Ventilation ducts use a related but separate rectilinear router
-(`geometry/ductRouting.ts`), rendered with a zigzag "flex duct" symbol
-(`geometry/zigzag.ts`) rather than a solid line.
+- **Images** (PNG, JPG/JPEG, WEBP, GIF) are the primary workflow: auto-fitted to the
+  viewport, movable, and calibrated to scale. They're also what AI extraction works on.
+- **DXF** is supported for `LINE`, `LWPOLYLINE`, `POLYLINE`, `CIRCLE` and `ARC`
+  entities. Some exporters produce other entity types or put all geometry at Y = 0; if a
+  DXF renders nothing, export it as an image instead.
 
 ## Architecture
 
 ```text
 src/
-  types.ts                    — Core types (Point, Zone, Manifold, VentZone, VentDeflector, ...)
-  i18n/                       — i18next setup + en/de/cs translation resources
+  types.ts                — Core types (walls, openings, zones, manifolds, deflectors, fixtures, devices, floors…)
+  i18n/                   — i18next setup and en/de/cs translations
   geometry/
-    spiral.ts                 — Rectilinear serpentine generation (generateSerpentine)
-    spiralEditing.ts          — Dragging individual auto-generated spiral corners
-    manualRouting.ts          — Manual leader-pipe routing between zones and manifolds
-    manifoldRouting.ts        — Manifold layout and per-zone port assignment
-    ductRouting.ts            — Manual duct routing between deflectors and distribution boxes
-    zigzag.ts                 — Flex-duct zigzag rendering path
-    ventZones.ts              — Point-in-polygon test used to auto-count deflectors per zone
-    heat.ts                   — Flow, heat output and water-volume calculations
-    offset.ts, length.ts, dxfHelpers.ts, rect.ts — Supporting geometry helpers
-  pipeSpec.ts                  — Physical pipe constants (bend radius, etc.)
+    spiral.ts, contourSpiral.ts, spiralEditing.ts — Heating spirals and their editing
+    manualRouting.ts, manifoldRouting.ts, zoneMerge.ts — Leaders, manifold ports, merged circuits
+    wallAvoidance.ts      — Routing leaders round walls and other leaders
+    ductRouting.ts, zigzag.ts, ventZones.ts — Ventilation
+    plumbingRouting.ts    — Plumbing pipes
+    tileGrid.ts           — Tile layouts
+    drywallCeiling.ts     — Knauf ceiling grids, boards and shopping list
+    rooms.ts, exteriorWalls.ts, wallSnap.ts, masonry.ts, wallInsulation.ts — Walls and rooms
+    heatLoss.ts, roomHeatLoss.ts, floorStack.ts, zoneHeatDemand.ts, heat.ts — Heat loss and heat output
+    furniture.ts, grid.ts, floorPlanExtraction.ts — Furniture, grid, AI extraction format
+  llm/floorPlanVision.ts  — Calls to the vision model providers
+  climate/openMeteo.ts    — Place search and climate data
   state/
-    store.ts                  — Zustand store: all app state and actions, persisted to localStorage
+    store.ts              — Zustand store: all state and actions, persisted to localStorage
+    floors.ts             — Floors, switching between them, building-wide heat loss
+    construction.ts, sampleProject.ts — Building parameters, the sample house
+  export/
+    drawing/              — Drawing sheets (plans, axonometry, schedule) as SVG
+    electricalCircuitsTable.ts — Circuits CSV
   components/
-    Canvas/                   — Konva stage and layers (background, zones, manifold, leaders, vent zones, deflectors/ducts, measure)
-    SidePanel/                — Setup, zone/manifold/deflector/distribution-box cards, Heat and Vent tabs, language selector
-    Toolbar/, TopToolbar/      — Tool mode buttons and contextual hints
+    Canvas/               — Konva stage and its layers, one per system
+    SidePanel/            — Workspace and floor pickers, tabs and cards for every system
+    TopToolbar/, Toolbar/ — Tools and hints
+    ExportDrawingDialog/  — Drawing export
 ```
 
 ## Known Limitations
 
-- **Polygon clipping**: the serpentine uses the zone's axis-aligned bounding box for
-  pass extents rather than clipping to the actual polygon boundary. Accurate for
-  rectangular zones; irregular polygons may see pass ends protrude slightly.
-- **Concave polygons**: vertex editing and spiral generation work best for convex or
-  mildly concave zones.
-- **Large DXF files**: very complex DXF files may be slow to render.
+- **Heat loss** is a simplified EN 12831 estimate: slabs between floors and the ground
+  use fixed build-ups, floor and ceiling insulation and the ceiling slope are one
+  setting for the whole building, and ventilated volume assumes a flat ceiling.
+- **Floors** aren't connected yet: no risers carry pipes, ducts or cables between
+  them, and quantities and drawings cover one floor at a time.
+- **Spirals**: padding insets the zone's bounding rectangle rather than each concave
+  edge, and a room that a single pass would cross twice (an hourglass shape) has its
+  isolated pocket skipped.
+- **Large DXF files** may be slow to render.
 
 ## Origin
 
 Comfort Draft started as a fork of [Underfloor Heating
 Designer](https://github.com/ArendJanKramer/underfloor-heating-designer) by Arend Jan
-Kramer, and builds on it with multi-manifold support, a full ventilation/duct-routing
-workspace, manual spiral and duct editing, and English/German/Czech translations.
+Kramer, and builds on it with multi-manifold support, ventilation, plumbing, electrical, tile,
+drywall-ceiling, construction and furniture workspaces, multiple floors, a heat-loss
+calculation, drawing export, and English/German/Czech translations.
 
 ## License
 

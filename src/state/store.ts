@@ -4,7 +4,10 @@ import type { DoorType, Floor } from '../types';
 import {
   DEFAULT_FLOORS,
   emptyFloorData,
+  floorContextFor,
+  floorDrawings,
   GROUND_FLOOR_ID,
+  otherFloorsZoneWeightM2,
   hydrateFloors,
   hydrateOtherFloorData,
   pickFloorData,
@@ -822,6 +825,8 @@ export interface StoreState {
   renameFloor: (floorId: string, name: string) => void;
   /** Delete a floor and everything drawn on it; the last floor can't be. The ones above or below close up. */
   deleteFloor: (floorId: string) => void;
+  /** Mark a floor heated or not: an unheated one (a cellar) has no heat loss, and the floors against it lose heat to it. */
+  setFloorHeated: (floorId: string, heated: boolean) => void;
   /** Pick a piece from the catalog and arm the place tool with it. */
   startPlacingFurniture: (kind: FurnitureKind) => void;
   placeFurnitureAt: (position: Point) => void;
@@ -3325,7 +3330,12 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   applyRequiredFlow: (ids) =>
     set((state) => {
       // The demand is worked out for *all* zones (from the rooms' heat loss, or the house figure shared out), not just the ones being applied.
-      const required = zoneHeatDemand(state).requiredW;
+      const drawings = floorDrawings(state);
+      const required = zoneHeatDemand({
+        ...state,
+        floorContext: floorContextFor(drawings, state.activeFloorId, state.designIndoorTempC),
+        otherFloorsZoneWeightM2: otherFloorsZoneWeightM2(state),
+      }).requiredW;
       return {
       zones: state.zones.map((zone, index) => {
         if (ids && !ids.includes(zone.id)) return zone;
@@ -5189,6 +5199,9 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
         return name.trim() ? { ...rest, name } : rest;
       }),
     }),
+
+  setFloorHeated: (floorId, heated) =>
+    set({ floors: get().floors.map((floor) => (floor.id === floorId ? { ...floor, heated } : floor)) }),
 
   deleteFloor: (floorId) => {
     const { floors, activeFloorId } = get();

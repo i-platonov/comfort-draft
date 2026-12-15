@@ -157,6 +157,7 @@ export function heatLossSchedule(ctx: DrawContext, source: DrawingSource, widthM
     construction: source.construction,
     indoorC: source.designIndoorTempC,
     outdoorC: source.outdoorDesignTempC,
+    floorContext: source.floorContext,
   });
   const base = [44, 16, 18, 22];
   const sum = base.reduce((a, b) => a + b, 0);

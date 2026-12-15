@@ -1,3 +1,4 @@
+import type { FloorContext } from '../../geometry/floorStack';
 import type {
   Background,
   ConstructionSettings,
@@ -60,6 +61,8 @@ export interface DrawingSource {
   /** Design temperatures, for the heat-loss table. */
   designIndoorTempC: number;
   outdoorDesignTempC: number;
+  /** What lies under and over the floor drawn, for the heat-loss table; left out, a single storey. */
+  floorContext?: FloorContext;
 }
 
 export const EMPTY_TITLE_BLOCK: TitleBlockFields = {

@@ -65,7 +65,7 @@ describe('transmission heat loss', () => {
     const insulatedWalls = room.map((w) => ({ ...w, insulation: { side: -1 as const, layers: [{ id: `${w.id}-i`, material: 'greyEps' as const, thicknessMm: 160 }] } }));
     const better = run({
       walls: insulatedWalls,
-      construction: { ...plain, floorInsulation: { material: 'eps', thicknessMm: 150 }, ceiling: { areaSqM: null, insulation: { material: 'glassWool', thicknessMm: 300 } } },
+      construction: { ...plain, floorInsulation: { material: 'eps', thicknessMm: 150 }, ceiling: { areaSqM: null, slopeDeg: 0, insulation: { material: 'glassWool', thicknessMm: 300 } } },
     });
     expect(better.transmissionW).toBeLessThan(base / 3);
     expect(element(better, 'ceiling')!.uValue).toBeCloseTo(1 / (0.1 + 0.0125 / 0.22 + 0.3 / INSULATION_LAMBDA.glassWool + 0.04), 9);

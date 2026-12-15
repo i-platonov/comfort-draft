@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Group, Label, Layer, Line, Tag, Text } from 'react-konva';
 import { useStore } from '../../state/store';
+import { useFloorContext } from '../../state/useFloorContext';
 import { calculateRoomHeatLoss } from '../../geometry/roomHeatLoss';
 import { canvas } from '../../theme';
 
@@ -41,6 +42,7 @@ function RoomHeatLossLayer({ pxPerMm }: Props) {
   const roomDefinitions = useStore((state) => state.roomDefinitions);
   const indoorC = useStore((state) => state.designIndoorTempC);
   const outdoorC = useStore((state) => state.outdoorDesignTempC);
+  const floorContext = useFloorContext();
   const rooms = useMemo(
     () =>
       calculateRoomHeatLoss({
@@ -54,8 +56,9 @@ function RoomHeatLossLayer({ pxPerMm }: Props) {
         zones,
         ventZones,
         roomDefinitions,
+        floorContext,
       }),
-    [walls, openings, skylights, deflectors, construction, indoorC, outdoorC, zones, ventZones, roomDefinitions],
+    [walls, openings, skylights, deflectors, construction, indoorC, outdoorC, zones, ventZones, roomDefinitions, floorContext],
   );
   const fmt = (value: number, digits: number) =>
     new Intl.NumberFormat(i18n.resolvedLanguage ?? 'en', {

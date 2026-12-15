@@ -1,14 +1,20 @@
 import type { Opening, Point, RoomDefinition, VentZone, Wall, Zone } from '../types';
 import { detectRooms, resolveRoom } from './rooms';
 import { buildingQuantities } from './buildingQuantities';
+import { ceilingSlopeFactor } from '../state/construction';
 import { exteriorWallIds, isExteriorOpening } from './exteriorWalls';
 import {
   AIR_HEAT_CAPACITY,
   ASSUMED_U,
   ROOF_SPACE_B,
   SHIELDING_E,
+  UNHEATED_SPACE_B,
   ceilingU,
+  ceilingUnderUnheatedU,
+  exposedFloorU,
+  floorOverUnheatedU,
   floorU,
+  interFloorU,
   groundFactor,
   partitionU,
   ringBeamU,
@@ -18,6 +24,7 @@ import type { HeatLossInput } from './heatLoss';
 import { openingExtentMm } from './openingDimensions';
 import { plinthZoneAreaMm2, ringBeamZoneAreaMm2 } from './plinthInsulation';
 import { isPointInPolygon } from './ventZones';
+import { splitSurface } from './floorStack';
 
 /**
  * The design heat loss room by room. The rooms are the spaces the walls enclose. Each takes its
@@ -44,7 +51,7 @@ export interface RoomHeatLoss {
   /** Through the outside walls, openings, floor, ceiling and thermal bridges, W. */
   transmissionW: number;
   ventilationW: number;
-  /** To (positive) or from (negative) neighbouring rooms at another temperature, W. */
+  /** To (positive) or from (negative) neighbouring rooms at another temperature — beside it, above or below — W. */
   internalW: number;
   totalW: number;
   perAreaWm2: number;
@@ -99,6 +106,9 @@ function faceStretches(room: number, ring: readonly Point[], walls: readonly Wal
 
 export function calculateRoomHeatLoss(input: RoomHeatLossInput): RoomHeatLoss[] {
   const { walls, openings, skylights, deflectors, construction, indoorC, outdoorC, zones, ventZones } = input;
+  const context = input.floorContext;
+  // An unheated floor (a cellar) has no heat loss to cover.
+  if (context && !context.heated) return [];
   const { thermal } = construction;
   const height = construction.wallHeightMm;
   const plinthBoard = construction.soklHeightMm > 0 ? construction.plinthInsulation : null;
@@ -123,7 +133,13 @@ export function calculateRoomHeatLoss(input: RoomHeatLossInput): RoomHeatLoss[] 
       areaM2: room.areaM2,
       temperatureC: resolved.temperatureC,
       hOutside: 0,
+      /** Outside walls below ground: they lose heat to the ground, tempered like a floor on it. */
+      hGround: 0,
       envelopeM2: 0,
+      groundEnvelopeM2: 0,
+      /** Floor and ceiling against other floors, the outside air or the roof space, already scaled to the full temperature difference. */
+      hStack: 0,
+      stackEnvelopeM2: 0,
       ventilationW: 0,
       internalW: 0,
     };
@@ -159,11 +175,18 @@ export function calculateRoomHeatLoss(input: RoomHeatLossInput): RoomHeatLoss[] 
       }
       const plinthMm2 = plinthBoard ? plinthZoneAreaMm2(wall, inStretch, construction.soklHeightMm, height, { start: stretch.from, end: stretch.to, alongMm }) : 0;
       const ringMm2 = ringBeamZoneAreaMm2(wall, inStretch, construction, { start: stretch.from, end: stretch.to, alongMm });
-      if (construction.ringBeam) room.hOutside += (ringMm2 / 1e6) * ringBeamU(wall, construction.ringBeam);
       const wallMm2 = alongMm * height - openingsMm2 - plinthMm2 - ringMm2;
-      room.hOutside += (wallMm2 / 1e6) * wallU(wall, thermal.masonryLambda);
-      if (plinthBoard) room.hOutside += (plinthMm2 / 1e6) * wallU(wall, thermal.masonryLambda, plinthBoard);
-      room.envelopeM2 += (alongMm * height) / 1e6;
+      let hWall = (wallMm2 / 1e6) * wallU(wall, thermal.masonryLambda);
+      if (construction.ringBeam) hWall += (ringMm2 / 1e6) * ringBeamU(wall, construction.ringBeam);
+      if (plinthBoard) hWall += (plinthMm2 / 1e6) * wallU(wall, thermal.masonryLambda, plinthBoard);
+      if (context?.belowGround) {
+        room.hGround += hWall;
+        room.groundEnvelopeM2 += (alongMm * height - openingsMm2) / 1e6;
+        room.envelopeM2 += openingsMm2 / 1e6;
+      } else {
+        room.hOutside += hWall;
+        room.envelopeM2 += (alongMm * height) / 1e6;
+      }
     }
   }
 
@@ -176,15 +199,44 @@ export function calculateRoomHeatLoss(input: RoomHeatLossInput): RoomHeatLoss[] 
   const ceilingUValue = ceilingU(construction);
   const floorUValue = floorU(construction);
 
+  const between = interFloorU();
   rooms.forEach((room, index) => {
     const share = totalAreaMm2 > 0 ? areasMm2[index] / totalAreaMm2 : 0;
     const over = skylights.filter((s) => s.position && !unplaced.includes(s) && isPointInPolygon(s.position, { points: room.polygon }));
     const roofArea = over.reduce((sum, s) => sum + skylightArea(s), 0) + unplacedArea * share;
     room.hOutside += over.reduce((sum, s) => sum + skylightArea(s) * (s.uw ?? ASSUMED_U.roofWindow), 0) + unplacedH * share;
-    const ceilingArea = Math.max(0, building.ceilingAreaM2 * share - roofArea);
-    room.hOutside += ceilingArea * ceilingUValue * ROOF_SPACE_B;
-    // The ceiling's bridges lose heat to the roof space, at its reduced temperature difference; the floor's are added below.
-    room.envelopeM2 += roofArea + ceilingArea * ROOF_SPACE_B;
+    room.envelopeM2 += roofArea;
+    // The ceiling: under the roof space, or under the floor above — its rooms, or past its outline the roof space again.
+    let roofCeilingArea: number;
+    if (!context?.above) {
+      roofCeilingArea = Math.max(0, building.ceilingAreaM2 * share - roofArea);
+    } else {
+      const split = splitSurface(room.polygon, room.areaM2, context.above);
+      roofCeilingArea = Math.max(0, split.beyondM2 * ceilingSlopeFactor(construction) - roofArea);
+      const coveredM2 = room.areaM2 - split.beyondM2;
+      if (context.above.heated) {
+        for (const neighbour of split.rooms) room.internalW += neighbour.areaM2 * between * (room.temperatureC - neighbour.temperatureC);
+      } else {
+        room.hStack += coveredM2 * ceilingUnderUnheatedU(construction) * UNHEATED_SPACE_B;
+        room.stackEnvelopeM2 += coveredM2 * UNHEATED_SPACE_B;
+      }
+    }
+    room.hOutside += roofCeilingArea * ceilingUValue * ROOF_SPACE_B;
+    // The ceiling's bridges lose heat to the roof space, at its reduced temperature difference.
+    room.envelopeM2 += roofCeilingArea * ROOF_SPACE_B;
+    // The floor, when another floor is under it: its rooms, an unheated cellar, or past its outline the outside air.
+    if (context?.below) {
+      const split = splitSurface(room.polygon, room.areaM2, context.below);
+      const coveredM2 = room.areaM2 - split.beyondM2;
+      if (context.below.heated) {
+        for (const neighbour of split.rooms) room.internalW += neighbour.areaM2 * between * (room.temperatureC - neighbour.temperatureC);
+      } else {
+        room.hStack += coveredM2 * floorOverUnheatedU(construction) * UNHEATED_SPACE_B;
+        room.stackEnvelopeM2 += coveredM2 * UNHEATED_SPACE_B;
+      }
+      room.hStack += split.beyondM2 * exposedFloorU(construction);
+      room.stackEnvelopeM2 += split.beyondM2;
+    }
   });
 
   // Partitions: heat passes between rooms on the two faces of a wall where they overlap.
@@ -206,10 +258,13 @@ export function calculateRoomHeatLoss(input: RoomHeatLossInput): RoomHeatLoss[] 
   return rooms.map((room, index) => {
     const deltaT = Math.max(0, room.temperatureC - outdoorC);
     const ground = groundFactor(room.temperatureC, outdoorC, thermal.meanAnnualTempC);
-    // The floor, its thermal-bridge allowance included, loses heat to the ground at the ground's reduced temperature difference.
+    // On the ground, the floor (its thermal-bridge allowance included) loses heat at the ground's reduced temperature difference;
+    // so do outside walls below ground.
+    const groundFloorM2 = context?.below ? 0 : room.areaM2;
     const transmissionW =
       (room.hOutside + room.envelopeM2 * thermal.thermalBridgeU) * deltaT +
-      room.areaM2 * (floorUValue + thermal.thermalBridgeU) * ground * deltaT;
+      (room.hStack + room.stackEnvelopeM2 * thermal.thermalBridgeU) * deltaT +
+      (groundFloorM2 * (floorUValue + thermal.thermalBridgeU) + room.hGround + room.groundEnvelopeM2 * thermal.thermalBridgeU) * ground * deltaT;
     const volume = room.areaM2 * (height / 1000);
     const infiltration = 2 * volume * thermal.n50 * SHIELDING_E;
     let effective: number;

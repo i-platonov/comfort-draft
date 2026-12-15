@@ -28,6 +28,8 @@ export interface Floor {
   id: string;
   level: number;
   name?: string;
+  /** Whether the floor is heated; left out, floors from the ground up are and basements aren't. */
+  heated?: boolean;
 }
 
 export type ZoneConnectionCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
@@ -514,8 +516,13 @@ export interface ConstructionSettings {
   /** The concrete ring beam at the top of the outside walls, or null for none. */
   ringBeam: RingBeam | null;
   ceiling: {
-    /** Area of the ceiling, m²; null takes the floor area. */
+    /** Area of the ceiling, m²; null takes the floor area, enlarged by the slope. */
     areaSqM: number | null;
+    /**
+     * Pitch of the ceiling, degrees from level: 0 for a flat ceiling, more for one that follows
+     * the roof. A sloped ceiling covers more than the floor under it: its plan area / cos(slope).
+     */
+    slopeDeg: number;
     /** Insulation on the ceiling, or null for none. */
     insulation: InsulationBoard | null;
   };

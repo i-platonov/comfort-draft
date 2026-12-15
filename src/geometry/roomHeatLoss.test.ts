@@ -22,7 +22,7 @@ const settings: ConstructionSettings = {
   soklHeightMm: 300,
   plinthInsulation: { material: 'xps', thicknessMm: 100 },
   floorInsulation: { material: 'eps', thicknessMm: 120 },
-  ceiling: { areaSqM: null, insulation: { material: 'glassWool', thicknessMm: 250 } },
+  ceiling: { areaSqM: null, slopeDeg: 0, insulation: { material: 'glassWool', thicknessMm: 250 } },
   thermal: { ...DEFAULT_CONSTRUCTION.thermal, ventilation: 'natural' },
 };
 const openings: Opening[] = [

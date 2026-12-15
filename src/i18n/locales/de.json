@@ -831,7 +831,7 @@
     "notEnclosed": "Die Wände umschließen keinen Raum, daher ist dies die Fläche innerhalb ihres Umrisses.",
     "volume": "Dämmvolumen",
     "ceiling": "Decke",
-    "ceilingAreaAuto": "Wie die Bodenfläche",
+    "ceilingAreaAuto": "Aus Grundfläche und Neigung",
     "ceilingArea": "Deckenfläche",
     "orientation": "Ausrichtung",
     "northOffset": "Nordabweichung",
@@ -843,7 +843,10 @@
     "ringBeamOn": "Betonringanker oben in den Außenwänden",
     "ringBeamHeight": "Höhe",
     "ringBeamInsulation": "Dämmung auf der Außenseite",
-    "ringBeamNote": "Stahlbeton (λ {{lambda}} W/mK) über die Wanddicke oben in den Außenwänden. Seine Dämmung sitzt außen in der Wandflucht und nimmt dem Beton so viel Platz; die Dämmschichten der Wand laufen darüber weiter. In der Heizlast wird sein Streifen getrennt von den Wänden gerechnet."
+    "ringBeamNote": "Stahlbeton (λ {{lambda}} W/mK) über die Wanddicke oben in den Außenwänden. Seine Dämmung sitzt außen in der Wandflucht und nimmt dem Beton so viel Platz; die Dämmschichten der Wand laufen darüber weiter. In der Heizlast wird sein Streifen getrennt von den Wänden gerechnet.",
+    "ceilingSlope": "Neigung",
+    "ceilingSlopeNote": "Eine der Dachneigung folgende Decke ist {{factor}}× so groß wie ihre Grundfläche: {{plan}} m² Boden, {{area}} m² Decke. Wärmeverlust und Dämmung rechnen mit der größeren Fläche.",
+    "ceilingSlopeManual": "Die Fläche ist von Hand gesetzt und gilt daher als die tatsächliche (geneigte) Deckenfläche. Unter einem Geschoss darüber ist nur der überstehende Teil geneigt."
   },
   "openingsTab": {
     "window": "Fenster",
@@ -905,7 +908,11 @@
       "floor": "Boden gegen Erdreich",
       "ceiling": "Decke",
       "thermalBridges": "Wärmebrücken",
-      "ringBeam": "Ringanker"
+      "ringBeam": "Ringanker",
+      "groundWalls": "Erdberührte Wände",
+      "floorOverUnheated": "Decke über unbeheiztem Geschoss",
+      "floorOverOutside": "Boden über Außenluft",
+      "ceilingUnderUnheated": "Decke unter unbeheiztem Geschoss"
     },
     "transmission": "Transmission",
     "ventilationLoss": "Lüftung ({{airflow}} m³/h erwärmt)",
@@ -937,7 +944,25 @@
     "wallNumber": "Wand {{number}}",
     "masonry": "Mauerwerk",
     "insulatedInside": "{{walls}}: gedämmt, aber nicht auf dem Gebäudeumriss, daher als Innenwand gezählt und beim Verlust nach außen nicht berücksichtigt. Prüfen Sie, ob sich die Außenwände an den Ecken treffen.",
-    "thermalBridgesNote": "Wärmebrücken addieren ΔU zum U jedes Hüllbauteils (Wände, Öffnungen, Boden und Decke), daher umfasst die Zeile die ganze Hüllfläche; bei Boden und Decke zählt sie mit deren reduzierter Temperaturdifferenz. 0,05 passt für sorgfältig geplante Details, 0,10 für übliche, 0,15 ohne Wärmebrückenplanung. In einem gut gedämmten Haus kann dieser Zuschlag so groß sein wie der Verlust der Wände selbst."
+    "thermalBridgesNote": "Wärmebrücken addieren ΔU zum U jedes Hüllbauteils (Wände, Öffnungen, Boden und Decke), daher umfasst die Zeile die ganze Hüllfläche; bei Boden und Decke zählt sie mit deren reduzierter Temperaturdifferenz. 0,05 passt für sorgfältig geplante Details, 0,10 für übliche, 0,15 ohne Wärmebrückenplanung. In einem gut gedämmten Haus kann dieser Zuschlag so groß sein wie der Verlust der Wände selbst.",
+    "floorPosition": "{{floor}}: darunter {{below}}, darüber {{above}}.",
+    "below": {
+      "ground": "das Erdreich",
+      "heated": "ein beheiztes Geschoss",
+      "unheated": "ein unbeheiztes Geschoss"
+    },
+    "above": {
+      "roof": "der Dachraum",
+      "heated": "ein beheiztes Geschoss",
+      "unheated": "ein unbeheiztes Geschoss"
+    },
+    "floorHeated": "Dieses Geschoss ist beheizt",
+    "floorUnheated": "Dieses Geschoss ist unbeheizt und hat daher keinen eigenen Wärmeverlust. Die angrenzenden Geschosse verlieren Wärme an es, bei verringerter Temperaturdifferenz.",
+    "floorTotal": "Summe {{floor}}",
+    "building": "Gesamtes Gebäude",
+    "buildingTotal": "Gebäude",
+    "unheated": "unbeheizt",
+    "buildingNote": "Jedes Geschoss berücksichtigt die Geschosse um es herum. An ein beheiztes Geschoss darüber oder darunter geht keine Wärme verloren, außer an Räume mit anderer Temperatur. Bei einem unbeheizten gilt die halbe Temperaturdifferenz (b = 0,5). Nur das unterste Geschoss liegt auf dem Erdreich, und nur das oberste hat den Dachraum über sich, außer wo ein Geschoss über das darüber hinausragt. Kellerwände verlieren Wärme an das Erdreich."
   },
   "masonry": {
     "porotherm30": "Porotherm 30 Profi",
@@ -1043,6 +1068,9 @@
     "delete": "Geschoss löschen",
     "confirmDelete": "{{name}} und alles darauf Gezeichnete löschen?",
     "count_one": "{{count}} Geschoss",
-    "count_other": "{{count}} Geschosse"
+    "count_other": "{{count}} Geschosse",
+    "heated": "Beheizt",
+    "unheated": "Unbeheizt",
+    "heatedLabel": "{{name}} ist beheizt"
   }
 }
