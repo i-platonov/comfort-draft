@@ -23,9 +23,9 @@
   --text-muted: #64748b; /* slate-500 */
   --text-inverse: #ffffff;
 
-  --accent: #2563eb; /* blue-600 */
-  --accent-hover: #1d4ed8; /* blue-700 */
-  --accent-soft: #eff6ff; /* blue-50 — selected rows, tinted fills */
+  --accent: #b9573a; /* brick */
+  --accent-hover: #9f4630; /* darker brick */
+  --accent-soft: #fbf1ec; /* pale brick — selected rows, tinted fills */
 
   --danger: #dc2626; /* red-600 */
   --danger-soft: #fef2f2; /* red-50 */

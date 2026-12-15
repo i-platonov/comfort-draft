@@ -23,6 +23,11 @@ export const palette = {
   slate700: '#334155',
   slate800: '#1e293b',
   slate900: '#0f172a',
+  brick50: '#fbf1ec',
+  brick100: '#f5ddd1',
+  brick500: '#d0714a',
+  brick600: '#b9573a',
+  brick700: '#9f4630',
   blue50: '#eff6ff',
   blue100: '#dbeafe',
   blue400: '#60a5fa',
@@ -67,8 +72,8 @@ export const canvas = {
 
   /** The manifold body stays dark — it's hardware sitting on the plan, not part of it. */
   manifoldFill: palette.slate700,
-  manifoldStroke: palette.blue600,
-  manifoldHandleFill: palette.blue600,
+  manifoldStroke: palette.brick600,
+  manifoldHandleFill: palette.brick600,
   manifoldHandleStroke: palette.white,
   manifoldLabel: palette.white,
   /** Ring around a draggable manifold port dot. */
