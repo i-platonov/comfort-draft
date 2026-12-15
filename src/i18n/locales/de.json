@@ -112,7 +112,9 @@
       "invalidFile": "Keine gültige UFH Designer-Projektdatei.",
       "confirmReplace": "Das Laden eines Projekts ersetzt die aktuelle Arbeit. Fortfahren?",
       "loadFailed": "Projektdatei konnte nicht geladen werden. Stellen Sie sicher, dass es sich um eine gültig exportierte UFH Designer-Datei handelt.",
-      "readFailed": "Datei konnte nicht gelesen werden."
+      "readFailed": "Datei konnte nicht gelesen werden.",
+      "new": "Neu beginnen",
+      "confirmNew": "Neu beginnen? Dadurch wird das aktuelle Projekt entfernt – Wände, Heizung, Lüftung, Elektrik, Möbel und der importierte Plan. Speichern Sie es vorher, wenn Sie es behalten möchten."
     },
     "floorPlan": {
       "title": "Grundriss",
@@ -1019,5 +1021,10 @@
     "grid": "Raster",
     "gridOff": "Raster anzeigen",
     "gridOn": "Raster: {{spacing}} Kästchen (Klick zum Ausblenden)"
+  },
+  "sampleProject": {
+    "title": "Mit einem Beispielhaus beginnen",
+    "text": "Der Plan ist leer. Erzeugen Sie ein eingeschossiges Beispielhaus mit Wänden, Türen und Fenstern, Fußbodenheizung, Lüftung, Elektrik und Möbeln, um zu sehen, wie alles zusammenspielt.",
+    "generate": "Beispielprojekt erzeugen"
   }
 }

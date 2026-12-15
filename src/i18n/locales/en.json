@@ -112,7 +112,9 @@
       "invalidFile": "Not a valid UFH Designer project file.",
       "confirmReplace": "Loading a project replaces your current work. Continue?",
       "loadFailed": "Failed to load project file. Make sure it is a valid exported UFH Designer file.",
-      "readFailed": "Failed to read file."
+      "readFailed": "Failed to read file.",
+      "new": "Start from scratch",
+      "confirmNew": "Start from scratch? This removes the current project — walls, heating, ventilation, electrics, furniture and the imported plan. Save it first if you want to keep it."
     },
     "floorPlan": {
       "title": "Floor Plan",
@@ -1019,5 +1021,10 @@
     "grid": "Grid",
     "gridOff": "Show the grid",
     "gridOn": "Grid: {{spacing}} squares (click to hide)"
+  },
+  "sampleProject": {
+    "title": "Start from a sample house",
+    "text": "The plan is empty. Generate a sample single-storey house with walls, doors and windows, underfloor heating, ventilation, electrics and furniture to see how everything fits together.",
+    "generate": "Generate sample project"
   }
 }

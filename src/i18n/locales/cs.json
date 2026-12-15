@@ -120,7 +120,9 @@
       "invalidFile": "Toto není platný soubor projektu UFH Designer.",
       "confirmReplace": "Načtení projektu nahradí vaši aktuální práci. Pokračovat?",
       "loadFailed": "Soubor projektu se nepodařilo načíst. Ujistěte se, že jde o platně exportovaný soubor UFH Designer.",
-      "readFailed": "Soubor se nepodařilo přečíst."
+      "readFailed": "Soubor se nepodařilo přečíst.",
+      "new": "Začít znovu",
+      "confirmNew": "Začít znovu? Tím se odstraní aktuální projekt – stěny, topení, větrání, elektroinstalace, nábytek i importovaný plán. Pokud si ho chcete ponechat, nejdříve ho uložte."
     },
     "floorPlan": {
       "title": "Půdorys",
@@ -1048,5 +1050,10 @@
     "grid": "Mřížka",
     "gridOff": "Zobrazit mřížku",
     "gridOn": "Mřížka: čtverce {{spacing}} (kliknutím skryjete)"
+  },
+  "sampleProject": {
+    "title": "Začít ukázkovým domem",
+    "text": "Plán je prázdný. Vygenerujte ukázkový přízemní dům se stěnami, dveřmi a okny, podlahovým topením, větráním, elektroinstalací a nábytkem a podívejte se, jak vše funguje dohromady.",
+    "generate": "Vygenerovat ukázkový projekt"
   }
 }
