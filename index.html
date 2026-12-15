@@ -65,156 +65,132 @@
 
     <style>
       :root {
-        --page: #f5f4f1;
-        --panel: #ecebe6;
+        --page: #f3f2ef;
+        --panel: #e7e5e0;
         --ink: #1f1d1a;
         --text: #4b4843;
         --muted: #7b7770;
-        --rule: #dedbd4;
+        --rule: #d0cdc6;
         --card: #ffffff;
         --accent: #b9573a;
         --accent-ink: #ffffff;
         --accent-hover: #9f4630;
-        --focus: #f0b8a2;
         --marker: #2b2925;
         --sans: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
       }
       * { box-sizing: border-box; }
-      html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
-      body { margin: 0; background: linear-gradient(180deg, #f8f7f4 0, var(--page) 900px); color: var(--text); font: 16px/1.6 var(--sans); }
+      html { -webkit-text-size-adjust: 100%; }
+      body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.6 var(--sans); }
       a { color: inherit; }
       .wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
-      :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-      /* Top bar: brand on the left, section links in the middle, language and the main button on the right */
-      .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; padding: 20px 0; border-bottom: 1px solid var(--rule); }
-      .brand { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; justify-self: start; }
-      .brand img { width: 34px; height: 34px; flex: none; }
-      .brand b { display: block; white-space: nowrap; font-size: 18px; line-height: 1.2; letter-spacing: -0.01em; }
-      .nav { display: flex; align-items: center; gap: 32px; }
-      .nav a { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); font-size: 15px; font-weight: 500; text-decoration: none; border-radius: 4px; transition: color 0.15s ease; }
-      .nav a:hover { color: var(--accent); }
-      .nav svg { width: 18px; height: 18px; }
-      .bar-end { display: flex; align-items: center; gap: 12px; justify-self: end; }
-      .lang { position: relative; display: inline-flex; align-items: center; color: var(--muted); }
-      .lang svg { position: absolute; left: 10px; width: 16px; height: 16px; pointer-events: none; }
-      .lang select { appearance: none; -webkit-appearance: none; font: 500 14px/1 var(--sans); color: var(--ink); background: transparent; border: 0; border-radius: 8px; padding: 12px 12px 12px 32px; cursor: pointer; }
-      .lang select:hover { background: #fff; }
-
-      .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 15px; text-decoration: none; white-space: nowrap; transition: background 0.15s ease, transform 0.15s ease; }
+      /* Top bar */
+      .bar { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+      .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; font-size: 17px; text-decoration: none; letter-spacing: -0.01em; }
+      .brand img { width: 28px; height: 28px; }
+      .gh { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; font-size: 15px; text-decoration: none; padding: 8px 4px; border-radius: 4px; transition: color 0.15s ease; }
+      .gh:hover { color: var(--accent); }
+      .gh:focus-visible { outline: 3px solid #f0b8a2; outline-offset: 2px; }
+      .gh svg { width: 22px; height: 22px; flex: none; }
+      .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 15px; text-decoration: none; transition: background 0.15s ease, transform 0.15s ease; }
       .btn:hover { background: var(--accent-hover); }
       .btn:active { transform: translateY(1px); }
+      .btn:focus-visible { outline: 3px solid #f0b8a2; outline-offset: 2px; }
+      .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); }
+      .btn.ghost:hover { background: #fff; }
       .btn svg { width: 16px; height: 16px; }
-      .btn.large { padding: 16px 28px; font-size: 17px; }
-      .link { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 500; font-size: 17px; text-decoration: none; border-radius: 4px; transition: color 0.15s ease; }
-      .link:hover { color: var(--accent); }
-      .link svg { width: 16px; height: 16px; }
 
-      /* Hero: the title on the left, the drawing in a framed card on the right */
-      .hero { display: grid; grid-template-columns: 5fr 7fr; gap: 56px; align-items: center; padding: 56px 0 64px; }
-      .hero h1 { margin: 0; color: var(--ink); font-size: clamp(36px, 4.4vw, 58px); line-height: 1.06; letter-spacing: -0.03em; font-weight: 700; }
-      .hero-lede { margin: 24px 0 36px; max-width: 34ch; font-size: 18px; line-height: 1.55; }
-      .hero-actions { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+      .bar-end { display: flex; align-items: center; gap: 14px; }
+      .lang { position: relative; display: inline-flex; align-items: center; color: var(--muted); }
+      .lang svg { position: absolute; left: 10px; width: 16px; height: 16px; pointer-events: none; }
+      .lang select { appearance: none; -webkit-appearance: none; font: 500 14px/1 var(--sans); color: var(--ink); background: transparent; border: 0; box-shadow: inset 0 0 0 1px var(--rule); border-radius: 4px; padding: 11px 14px 11px 34px; cursor: pointer; }
+      .lang select:hover { background: #fff; }
+      .lang select:focus-visible { outline: 3px solid #f0b8a2; outline-offset: 2px; }
 
-      .frame { margin: 0; background: var(--card); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgba(31, 29, 26, 0.04), 0 12px 32px -12px rgba(31, 29, 26, 0.12); }
-      .frame-bar { display: flex; padding: 12px 16px 0; background: #faf9f7; border-bottom: 1px solid var(--rule); }
-      .frame-tab { margin-bottom: -1px; padding: 8px 18px; background: var(--card); border: 1px solid var(--rule); border-bottom-color: var(--card); border-radius: 8px 8px 0 0; color: var(--ink); font-size: 14px; font-weight: 600; }
-      .hero-drawing { position: relative; margin: 8px 24px 16px; }
-      .hero-drawing img { display: block; width: 100%; height: auto; }
+      /* Hero: one tinted panel, the title top left, the drawing filling the right, facts along the bottom */
+      .hero { position: relative; background: radial-gradient(ellipse 60% 60% at 62% 52%, #fbfaf8, transparent 72%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .28 0 0 0 0 .25 0 0 0 .32 -.1'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23g)'/%3E%3C/svg%3E"), #e9e6e0; border-radius: 2px; overflow: hidden; display: grid; grid-template-columns: minmax(280px, 4fr) 7fr; grid-template-rows: auto 1fr auto; min-height: 640px; }
+      .hero-title { grid-column: 1; grid-row: 1; padding: 64px 0 0 56px; position: relative; z-index: 1; }
+      .hero h1 { margin: 0; color: var(--ink); font-size: clamp(30px, 3.4vw, 46px); line-height: 1.12; letter-spacing: -0.02em; font-weight: 700; }
+      .hero-lede { margin: 18px 0 28px; max-width: 30ch; font-size: 17px; color: rgba(31, 29, 26, 0.86); }
+      .hero-figure { grid-column: 1 / -1; grid-row: 1 / span 2; position: relative; margin: 0; padding: 20px 20px 0 27%; }
+      .hero-drawing { position: relative; }
+      .hero-figure img { display: block; width: 100%; height: auto; }
+      .hero-facts { grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: 4fr 3.5fr 3.5fr; gap: 40px; padding: 8px 56px 52px; position: relative; z-index: 1; }
+      .hero-about { margin: 0; font-size: 13.5px; line-height: 1.55; max-width: 34ch; align-self: end; color: rgba(31, 29, 26, 0.86); }
+      .fact h2 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--ink); letter-spacing: 0.01em; }
+      .fact strong { display: block; color: var(--ink); font-size: 30px; line-height: 1.2; letter-spacing: -0.02em; padding-bottom: 10px; border-bottom: 1px solid rgba(31, 29, 26, 0.32); margin-bottom: 8px; }
+      .fact ul { list-style: none; margin: 0; padding: 0; font-size: 13.5px; color: rgba(31, 29, 26, 0.86); }
+      .fact li { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; }
+      .fact li span:last-child { color: rgba(31, 29, 26, 0.7); }
 
-      /* Markers on the drawing: a small square with a plus; hovering or focusing shows what is there. */
-      .marker { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0; border: 2px solid #fff; border-radius: 6px; background: var(--marker); color: #fff; cursor: default; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(31, 29, 26, 0.25); }
-      .marker::before { content: '+'; font: 600 14px/1 var(--sans); }
-      .marker span { position: absolute; left: 28px; top: 50%; transform: translateY(-50%); white-space: nowrap; background: #fff; color: var(--ink); font: 500 13px/1.3 var(--sans); padding: 7px 12px; border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 6px 18px rgba(31, 29, 26, 0.12); opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
-      .marker.flip span { left: auto; right: 28px; }
+      /* Markers on the drawing: a square with a plus; hovering or focusing shows what is there. */
+      .marker { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0; border: 0; border-radius: 2px; background: var(--marker); color: #fff; cursor: default; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(30, 35, 48, 0.25); }
+      .marker::before { content: '+'; font: 600 15px/1 var(--sans); }
+      .marker span { position: absolute; left: 30px; top: 50%; transform: translateY(-50%); white-space: nowrap; background: #fff; color: var(--ink); font: 500 13px/1.3 var(--sans); padding: 6px 10px; border-radius: 3px; box-shadow: 0 4px 14px rgba(30, 35, 48, 0.14); opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
+      .marker.flip span { left: auto; right: 30px; }
       .marker:hover span, .marker:focus-visible span { opacity: 1; }
-
-      /* Three facts under the hero, divided by thin rules */
-      .strip { display: grid; grid-template-columns: repeat(3, 1fr); list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-      .strip li { padding: 28px 32px; }
-      .strip li + li { border-left: 1px solid var(--rule); }
-      .strip li:first-child { padding-left: 0; }
-      .strip h2 { margin: 0 0 4px; color: var(--ink); font-size: 17px; letter-spacing: -0.01em; }
-      .strip p { margin: 0; font-size: 15px; color: var(--muted); }
+      .marker:focus-visible { outline: 3px solid #f0b8a2; outline-offset: 2px; }
 
       /* Sections below the hero */
-      section { padding: 96px 0 0; scroll-margin-top: 24px; }
-      .section-head { display: grid; grid-template-columns: 5fr 7fr; gap: 56px; margin-bottom: 36px; }
-      .section-head h2 { margin: 0; color: var(--ink); font-size: 32px; line-height: 1.15; letter-spacing: -0.025em; }
+      section { padding: 88px 0 0; }
+      .section-head { display: grid; grid-template-columns: 4fr 7fr; gap: 40px; margin-bottom: 32px; }
+      .section-head h2 { margin: 0; color: var(--ink); font-size: 30px; line-height: 1.2; letter-spacing: -0.02em; }
       .section-head p { margin: 4px 0 0; max-width: 58ch; }
       .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; list-style: none; margin: 0; padding: 0; }
-      .card { background: var(--card); padding: 24px 22px 26px; border: 1px solid var(--rule); border-radius: 12px; transition: border-color 0.15s ease; }
-      .card:hover { border-color: #cfcbc2; }
+      .card { background: var(--card); padding: 24px 22px 26px; border-radius: 2px; }
       .card h3 { margin: 0 0 8px; color: var(--ink); font-size: 16px; letter-spacing: -0.01em; }
       .card p { margin: 0; font-size: 14px; line-height: 1.55; }
-      .card .icon { display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 18px; border-radius: 10px; background: #f6ece8; color: var(--accent); transition: background 0.15s ease, color 0.15s ease; }
+      .card .icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 18px; border-radius: 4px; background: var(--panel); color: var(--accent); transition: background 0.15s ease, color 0.15s ease; }
       .card:hover .icon { background: var(--accent); color: var(--accent-ink); }
-      .card .icon svg { width: 21px; height: 21px; }
+      .card .icon svg { width: 22px; height: 22px; }
       .card .tag { display: block; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; }
       .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; list-style: none; margin: 0; padding: 0; counter-reset: step; }
-      .steps li { padding: 26px 24px 28px; border: 1px solid var(--rule); border-radius: 12px; counter-increment: step; }
-      .steps li::before { content: counter(step, decimal-leading-zero); display: block; color: var(--accent); font-size: 13px; font-weight: 700; margin-bottom: 18px; }
+      .steps li { background: var(--panel); padding: 26px 24px 28px; border-radius: 2px; counter-increment: step; }
+      .steps li::before { content: counter(step, decimal-leading-zero); display: block; color: var(--muted); font-size: 13px; font-weight: 600; margin-bottom: 18px; }
       .steps h3 { margin: 0 0 6px; color: var(--ink); font-size: 17px; }
       .steps p { margin: 0; font-size: 14.5px; }
 
-      .closing { margin: 96px 0 0; background: var(--card); border: 1px solid var(--rule); border-radius: 16px; padding: 48px 56px; display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+      .closing { margin: 88px 0 0; background: var(--panel); border-radius: 2px; padding: 56px; display: flex; align-items: center; justify-content: space-between; gap: 32px; }
       .closing h2 { margin: 0 0 6px; color: var(--ink); font-size: 28px; letter-spacing: -0.02em; line-height: 1.2; }
       .closing p { margin: 0; max-width: 56ch; }
-      footer { margin-top: 64px; padding: 28px 0 48px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-      footer a { text-decoration: none; }
-      footer a:hover { color: var(--accent); }
+      footer { padding: 36px 0 48px; font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 
-      /* Narrower screens: the section links go, the drawing goes under the title, everything stacks */
-      @media (max-width: 1024px) {
-        .nav { gap: 22px; }
-        .nav a.nav-section { display: none; }
-      }
+      /* Narrower screens: the drawing goes under the title, everything stacks */
       @media (max-width: 960px) {
         .wrap { padding: 0 20px; }
-        .bar { grid-template-columns: 1fr auto; }
-        .nav { display: none; }
-        .hero { grid-template-columns: 1fr; gap: 40px; padding: 40px 0 48px; }
-        .hero-drawing { margin: 4px 12px 8px; }
-        .strip { grid-template-columns: 1fr; }
-        .strip li { padding: 20px 0; }
-        .strip li + li { border-left: 0; border-top: 1px solid var(--rule); }
+        .hero { display: block; min-height: 0; }
+        .hero-title { padding: 40px 28px 0; }
+        .hero-figure { padding: 8px 16px 0; }
+        .hero-facts { grid-template-columns: 1fr 1fr; gap: 28px; padding: 24px 28px 36px; }
+        .hero-about { grid-column: 1 / -1; max-width: none; }
         .section-head { grid-template-columns: 1fr; gap: 10px; }
         .cards { grid-template-columns: 1fr 1fr; }
         .steps { grid-template-columns: 1fr; }
         .closing { flex-direction: column; align-items: flex-start; padding: 36px 28px; }
-        section { padding-top: 72px; }
+        section { padding-top: 64px; }
       }
       @media (max-width: 560px) {
-        .bar-end { gap: 6px; }
         .bar .btn { padding: 10px 14px; font-size: 14px; }
-        .lang select { padding: 10px 8px 10px 30px; font-size: 13px; }
+        .bar-end { gap: 8px; }
+        .lang select { padding: 10px 10px 10px 30px; font-size: 13px; }
         .lang svg { left: 8px; }
-        .btn.large { padding: 14px 22px; font-size: 16px; }
+        .gh span { display: none; }
+        .hero-facts { grid-template-columns: 1fr; }
         .cards { grid-template-columns: 1fr; }
         .marker span { display: none; }
       }
-      @media (max-width: 480px) {
-        .bar .btn { display: none; }
-      }
-      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } html { scroll-behavior: auto; } }
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
     </style>
   </head>
   <body>
     <div class="wrap">
       <header class="bar">
-        <a class="brand" href="/">
-          <img src="/favicon.svg" alt="" width="34" height="34" />
-          <b>Comfort Draft</b>
-        </a>
-        <nav class="nav">
-          <a class="nav-section" href="#how-it-works">How it works</a>
-          <a class="nav-section" href="#features">Features</a>
-          <a href="https://github.com/i-platonov/comfort-draft" target="_blank" rel="noopener" title="Source code on GitHub">
-            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>
-            GitHub
-          </a>
-        </nav>
+        <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28" />Comfort Draft</a>
         <div class="bar-end">
+          <a class="gh" href="https://github.com/i-platonov/comfort-draft" target="_blank" rel="noopener" aria-label="Comfort Draft on GitHub" title="Source code on GitHub">
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>
+            <span>GitHub</span>
+          </a>
           <label class="lang">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6" /></svg>
             <select id="lang" aria-label="Language">
@@ -235,20 +211,13 @@
               Draw the walls, then lay out underfloor heating, ventilation, plumbing and electrics, with real pipe
               lengths, flows and heat loss.
             </p>
-            <div class="hero-actions">
-              <a class="btn large" href="/app/">
-                Start designing
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </a>
-              <a class="link" href="#how-it-works">
-                See how it works
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </a>
-            </div>
+            <a class="btn" href="/app/">
+              Start designing
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </a>
           </div>
 
-          <figure class="frame">
-            <div class="frame-bar"><span class="frame-tab">Loops to manifold</span></div>
+          <figure class="hero-figure">
             <div class="hero-drawing">
               <img src="/hero-house.webp" alt="Cut-away view of a house: brick walls, white interior walls and underfloor heating pipes laid in spirals and serpentines across the floors" width="1800" height="1350" fetchpriority="high" />
               <!-- Marker positions are fractions of the picture. -->
@@ -259,15 +228,32 @@
               <button class="marker" type="button" style="left: 43%; top: 52%" aria-label="Leaders"><span>Leaders routed round walls to the manifold</span></button>
             </div>
           </figure>
+
+          <div class="hero-facts">
+            <p class="hero-about">
+              Comfort Draft is a free, open-source web app. It runs in your browser with no account, keeps your project
+              on your computer, and speaks English, German and Czech.
+            </p>
+            <div class="fact">
+              <h2>Underfloor heating</h2>
+              <strong>Loops to manifold</strong>
+              <ul>
+                <li><span>Loop length and flow</span><span>per loop</span></li>
+                <li><span>Heat output</span><span>W, W/m²</span></li>
+              </ul>
+            </div>
+            <div class="fact">
+              <h2>Heat loss</h2>
+              <strong>EN 12831</strong>
+              <ul>
+                <li><span>Per room and building</span><span>W</span></li>
+                <li><span>Every floor counted</span><span>basement to roof</span></li>
+              </ul>
+            </div>
+          </div>
         </div>
 
-        <ul class="strip">
-          <li><h2>Wall layout</h2><p>Draw walls or trace an imported floor plan, by hand or with AI</p></li>
-          <li><h2>Underfloor heating</h2><p>Loops to the manifold with real lengths and flows</p></li>
-          <li><h2>Heat loss</h2><p>Per room and for the building, after EN 12831</p></li>
-        </ul>
-
-        <section id="features" aria-labelledby="inside">
+        <section aria-labelledby="inside">
           <div class="section-head">
             <h2 id="inside">One drawing, every system</h2>
             <p>
@@ -287,7 +273,7 @@
           </ul>
         </section>
 
-        <section id="how-it-works" aria-labelledby="how">
+        <section aria-labelledby="how">
           <div class="section-head">
             <h2 id="how">From an empty plan to loops in minutes</h2>
             <p>Start from a generated sample house to see everything in place, or from your own floor plan.</p>
@@ -313,7 +299,6 @@
 
       <footer>
         <span>Comfort Draft · free and open source (Apache 2.0)</span>
-        <a href="https://github.com/i-platonov/comfort-draft" target="_blank" rel="noopener">GitHub</a>
       </footer>
     </div>
     <script>
@@ -335,9 +320,16 @@
             "Masonry walls with insulation layers": "Mauerwerk mit Dämmschichten",
             "Required flow from each room's heat loss": "Erforderlicher Durchfluss aus dem Wärmeverlust jedes Raums",
             "Leaders routed round walls to the manifold": "Anschlussleitungen um Wände herum zum Verteiler",
+            "Comfort Draft is a free, open-source web app. It runs in your browser with no account, keeps your project on your computer, and speaks English, German and Czech.": "Comfort Draft ist eine kostenlose Open-Source-Web-App. Sie läuft in Ihrem Browser ohne Konto, speichert Ihr Projekt auf Ihrem Computer und spricht Englisch, Deutsch und Tschechisch.",
             "Underfloor heating": "Fußbodenheizung",
             "Loops to manifold": "Heizkreise zum Verteiler",
+            "Loop length and flow": "Kreislänge und Durchfluss",
+            "per loop": "je Kreis",
+            "Heat output": "Wärmeleistung",
             "Heat loss": "Wärmeverlust",
+            "Per room and building": "Je Raum und Gebäude",
+            "Every floor counted": "Jedes Geschoss berücksichtigt",
+            "basement to roof": "vom Keller bis zum Dach",
             "One drawing, every system": "Eine Zeichnung, alle Gewerke",
             "Eight workspaces share the same walls and floor plan, so the heating, the ducts and the cables are designed around the same house, floor by floor.": "Acht Bereiche teilen sich dieselben Wände und denselben Grundriss, sodass Heizung, Kanäle und Kabel um dasselbe Haus geplant werden, Geschoss für Geschoss.",
             "Heating": "Heizung",
@@ -379,14 +371,8 @@
             "Walls": "Wände",
             "Leaders": "Anschlussleitungen",
             "Language": "Sprache",
-            "Source code on GitHub": "Quellcode auf GitHub",
-            "How it works": "So funktioniert es",
-            "Features": "Funktionen",
-            "See how it works": "Ablauf ansehen",
-            "Wall layout": "Wände und Grundriss",
-            "Draw walls or trace an imported floor plan, by hand or with AI": "Wände zeichnen oder einen importierten Grundriss nachzeichnen, von Hand oder mit KI",
-            "Loops to the manifold with real lengths and flows": "Heizkreise zum Verteiler mit echten Längen und Durchflüssen",
-            "Per room and for the building, after EN 12831": "Je Raum und für das Gebäude, nach EN 12831"
+            "Comfort Draft on GitHub": "Comfort Draft auf GitHub",
+            "Source code on GitHub": "Quellcode auf GitHub"
           },
           "cs": {
             "__title": "Comfort Draft — bezplatný návrh podlahového vytápění, větrání a tepelných ztrát",
@@ -400,9 +386,16 @@
             "Masonry walls with insulation layers": "Zděné stěny s izolačními vrstvami",
             "Required flow from each room's heat loss": "Potřebný průtok z tepelné ztráty každé místnosti",
             "Leaders routed round walls to the manifold": "Přípojky vedené kolem stěn k rozdělovači",
+            "Comfort Draft is a free, open-source web app. It runs in your browser with no account, keeps your project on your computer, and speaks English, German and Czech.": "Comfort Draft je bezplatná webová aplikace s otevřeným zdrojovým kódem. Běží ve vašem prohlížeči bez účtu, projekt uchovává ve vašem počítači a mluví anglicky, německy a česky.",
             "Underfloor heating": "Podlahové vytápění",
             "Loops to manifold": "Smyčky k rozdělovači",
+            "Loop length and flow": "Délka smyčky a průtok",
+            "per loop": "na smyčku",
+            "Heat output": "Tepelný výkon",
             "Heat loss": "Tepelná ztráta",
+            "Per room and building": "Na místnost a budovu",
+            "Every floor counted": "Počítá se každé podlaží",
+            "basement to roof": "od suterénu po střechu",
             "One drawing, every system": "Jeden výkres, všechny systémy",
             "Eight workspaces share the same walls and floor plan, so the heating, the ducts and the cables are designed around the same house, floor by floor.": "Osm sekcí sdílí stejné stěny a půdorys, takže vytápění, potrubí i kabely se navrhují kolem téhož domu, podlaží po podlaží.",
             "Heating": "Vytápění",
@@ -444,14 +437,8 @@
             "Walls": "Stěny",
             "Leaders": "Přípojky",
             "Language": "Jazyk",
-            "Source code on GitHub": "Zdrojový kód na GitHubu",
-            "How it works": "Jak to funguje",
-            "Features": "Funkce",
-            "See how it works": "Podívejte se, jak to funguje",
-            "Wall layout": "Stěny a půdorys",
-            "Draw walls or trace an imported floor plan, by hand or with AI": "Nakreslete stěny nebo obkreslete importovaný půdorys, ručně nebo pomocí AI",
-            "Loops to the manifold with real lengths and flows": "Smyčky k rozdělovači se skutečnými délkami a průtoky",
-            "Per room and for the building, after EN 12831": "Pro každou místnost i celou budovu, podle EN 12831"
+            "Comfort Draft on GitHub": "Comfort Draft na GitHubu",
+            "Source code on GitHub": "Zdrojový kód na GitHubu"
           }
         };
         var EN_TITLE = document.title;
