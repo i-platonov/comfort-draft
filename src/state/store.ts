@@ -789,6 +789,9 @@ interface StoreState {
   /** Whether furniture is drawn in the other workspaces too (faintly, under their systems). Saved with the project. */
   showFurniture: boolean;
   setShowFurniture: (show: boolean) => void;
+  /** Whether the millimetre grid is drawn under the plan. Saved with the project. */
+  showGrid: boolean;
+  setShowGrid: (show: boolean) => void;
   /** Pick a piece from the catalog and arm the place tool with it. */
   startPlacingFurniture: (kind: FurnitureKind) => void;
   placeFurnitureAt: (position: Point) => void;
@@ -897,6 +900,7 @@ export interface PersistedStoreState {
   /** Optional: projects saved before furniture have none. */
   furniture?: FurnitureItem[];
   showFurniture?: boolean;
+  showGrid?: boolean;
 }
 
 export type CeilingZonePatch = Partial<Omit<CeilingZone, 'id' | 'polygon'>>;
@@ -2368,6 +2372,7 @@ export function partializeStoreState(state: StoreState): PersistedStoreState {
     wallOrthoSnap: state.wallOrthoSnap,
     furniture: state.furniture,
     showFurniture: state.showFurniture,
+    showGrid: state.showGrid,
   };
 }
 
@@ -2488,6 +2493,7 @@ export function mergePersistedStoreState(
     wallOrthoSnap: typeof persisted.wallOrthoSnap === 'boolean' ? persisted.wallOrthoSnap : true,
     furniture: hydrateFurniture(persisted.furniture),
     showFurniture: typeof persisted.showFurniture === 'boolean' ? persisted.showFurniture : true,
+    showGrid: typeof persisted.showGrid === 'boolean' ? persisted.showGrid : false,
   };
   const zones = recomputeZones(merged.zones, merged.manifolds);
   const deflectors = recomputeDeflectors(merged.deflectors, merged.distributionBoxes);
@@ -2659,6 +2665,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   wallOrthoSnap: true,
   furniture: [],
   showFurniture: true,
+  showGrid: false,
   defaultColdDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotReturnDiameterMm: DEFAULT_HOT_RETURN_DIAMETER_MM,
@@ -5014,6 +5021,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   },
 
   setShowFurniture: (show) => set({ showFurniture: show }),
+  setShowGrid: (show) => set({ showGrid: show }),
 
   startPlacingFurniture: (kind) =>
     set({

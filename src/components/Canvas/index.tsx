@@ -31,6 +31,7 @@ import TileLayer from './TileLayer';
 import CeilingLayer from './CeilingLayer';
 import WallLayer from './WallLayer';
 import FurnitureLayer, { FurnitureHandlesLayer } from './FurnitureLayer';
+import GridLayer from './GridLayer';
 import { FURNITURE_KINDS, type FurnitureKind } from '../../types';
 import { canvas } from '../../theme';
 import { getDuctIncomingDirection, snapFirstDuctPoint } from '../../geometry/ductRouting';
@@ -171,6 +172,7 @@ export default function Canvas() {
     furniture,
     selectedFurnitureId,
     furnitureKindToPlace,
+    showGrid,
     showFurniture,
     placeFurnitureAt,
     selectFurniture,
@@ -885,6 +887,10 @@ export default function Canvas() {
           naturalWidth={background.naturalWidth}
           naturalHeight={background.naturalHeight}
         />
+      )}
+
+      {showGrid && (
+        <GridLayer pxPerMm={pxPerMm} stageX={stageX} stageY={stageY} width={viewport.width} height={viewport.height} />
       )}
 
       {/* Under every system, so a piece never hides a wall, pipe or duct drawn over it. */}

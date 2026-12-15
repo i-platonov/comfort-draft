@@ -1043,5 +1043,10 @@
       "rug": "Koberec"
     },
     "mirror": "Zrcadlit"
+  },
+  "viewport": {
+    "grid": "Mřížka",
+    "gridOff": "Zobrazit mřížku",
+    "gridOn": "Mřížka: čtverce {{spacing}} (kliknutím skryjete)"
   }
 }

@@ -1014,5 +1014,10 @@
       "rug": "Rug"
     },
     "mirror": "Mirror"
+  },
+  "viewport": {
+    "grid": "Grid",
+    "gridOff": "Show the grid",
+    "gridOn": "Grid: {{spacing}} squares (click to hide)"
   }
 }
