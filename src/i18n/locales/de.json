@@ -1014,5 +1014,10 @@
       "rug": "Teppich"
     },
     "mirror": "Spiegeln"
+  },
+  "viewport": {
+    "grid": "Raster",
+    "gridOff": "Raster anzeigen",
+    "gridOn": "Raster: {{spacing}} Kästchen (Klick zum Ausblenden)"
   }
 }
