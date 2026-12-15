@@ -209,6 +209,66 @@ and the floor plan underneath.
   - colour or black-and-white, with a title block saved in the project.
 - **Languages** — English, German and Czech, switchable at any time.
 
+## MCP server — let an AI agent build the model
+
+Comfort Draft ships a [Model Context Protocol](https://modelcontextprotocol.io) server, so an
+agent (Claude Code, Claude Desktop, or any MCP client) can design a building for you: walls,
+doors and windows, underfloor heating, ventilation, plumbing, electrical, tiles, drywall
+ceilings and furniture, over several floors. It drives the **same store the app uses**, so every
+number — spiral and leader lengths, duct lengths, room detection, heat loss — is exactly what the
+app would work out. The result is a project file you open in the app with **Load project**.
+
+It runs on your machine and sends nothing anywhere.
+
+```bash
+npm install
+# Claude Code — use the absolute path of this checkout:
+claude mcp add comfort-draft -- node /path/to/comfort-draft/scripts/mcp.mjs --project /path/to/house.json
+```
+
+Or in any client's MCP config:
+
+```json
+{
+  "mcpServers": {
+    "comfort-draft": {
+      "command": "node",
+      "args": ["/path/to/comfort-draft/scripts/mcp.mjs", "--project", "/path/to/house.json"]
+    }
+  }
+}
+```
+
+`scripts/mcp.mjs` works from any directory. (Don't point a client at `npm run mcp`: npm prints a
+banner on stdout, which carries the protocol. `npm run --silent mcp` is fine, from the repository.)
+
+With `--project` (or `COMFORT_DRAFT_PROJECT`) the file is opened if it exists and **rewritten after
+every change**, so you can watch it grow and load it in the app at any point. Without it the
+agent can still call `project_save`. `project_new` detaches the file instead of overwriting it.
+
+Then ask the agent something like *"Design a 9 × 7 m single-storey house with a living room,
+kitchen, two bedrooms and a bathroom: underfloor heating, MVHR, plumbing and electrics. Save it
+to /path/to/house.json."*
+
+**Tools** (everything is millimetres, +x right, +y down; each takes an optional `floor`):
+
+| Area | Tools |
+| --- | --- |
+| Project and floors | `project_overview`, `project_new` (optionally the sample house), `project_open`, `project_save`, `project_undo`, `project_export_json`, `project_import_json`, `floor_list`, `floor_add`, `floor_update`, `floor_delete` |
+| Construction | `walls_add`, `walls_add_outline`, `walls_update`, `openings_add`, `openings_update`, `rooms_list`, `rooms_set`, `skylights_add`, `building_set` |
+| Heating | `heating_manifolds_add`, `heating_zones_add`, `heating_zone_update`, `heating_zone_route`, `heating_settings_set`, `heating_apply_required_flow`, `heating_summary` |
+| Ventilation | `vent_zones_add`, `vent_boxes_add`, `vent_deflectors_add`, `vent_duct_route`, `vent_settings_set`, `vent_summary` |
+| Plumbing | `plumbing_hardware_add`, `plumbing_fixtures_add`, `plumbing_route`, `plumbing_settings_set`, `plumbing_summary` |
+| Electrical | `electrical_circuits_add`, `electrical_devices_add`, `electrical_assign`, `electrical_autowire`, `electrical_summary`, `electrical_circuits_csv` |
+| Tiles, ceilings, furniture | `tile_zones_add`, `ceiling_zones_add`, `ceiling_zone_update`, `ceiling_materials`, `furniture_add` |
+| Any element | `list_elements`, `delete_elements`, `move_element` |
+| Results | `heat_loss_report`, `building_quantities`, `design_check`, `drawing_render` (SVG sheets), `drawing_titleblock_set` |
+
+A call that fails changes nothing and says what to fix; `project_undo` steps back through the last
+30 changes. Heating leaders find their own way round walls, but ventilation ducts and plumbing
+pipes are drawn through the points the agent gives them. The server's built-in instructions tell
+the agent the conventions and the order to work in.
+
 ## Tech Stack
 
 - **Vite** + **React** + **TypeScript**
@@ -218,6 +278,7 @@ and the floor plan underneath.
 - **dxf-parser** — DXF file parsing
 - **clipper-lib** — Polygon offsetting and clipping
 - **Vitest** — Unit tests
+- **@modelcontextprotocol/sdk** + **zod** — The MCP server (`src/mcp/`)
 
 ## Getting Started
 
@@ -281,6 +342,7 @@ src/
   export/
     drawing/              — Drawing sheets (plans, axonometry, schedule) as SVG
     electricalCircuitsTable.ts — Circuits CSV
+  mcp/                    — MCP server (launched by scripts/mcp.mjs): session (project file, undo), tools per system, stdio entry (server.ts)
   components/
     Canvas/               — Konva stage and its layers, one per system
     SidePanel/            — Workspace and floor pickers, tabs and cards for every system
