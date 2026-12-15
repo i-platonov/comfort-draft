@@ -88,6 +88,10 @@
       .bar { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
       .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; font-size: 17px; text-decoration: none; letter-spacing: -0.01em; }
       .brand img { width: 28px; height: 28px; }
+      .gh { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; font-size: 15px; text-decoration: none; padding: 8px 4px; border-radius: 4px; transition: color 0.15s ease; }
+      .gh:hover { color: var(--accent); }
+      .gh:focus-visible { outline: 3px solid #f0b8a2; outline-offset: 2px; }
+      .gh svg { width: 22px; height: 22px; flex: none; }
       .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 4px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 15px; text-decoration: none; transition: background 0.15s ease, transform 0.15s ease; }
       .btn:hover { background: var(--accent-hover); }
       .btn:active { transform: translateY(1px); }
@@ -170,6 +174,7 @@
         .bar-end { gap: 8px; }
         .lang select { padding: 10px 10px 10px 30px; font-size: 13px; }
         .lang svg { left: 8px; }
+        .gh span { display: none; }
         .hero-facts { grid-template-columns: 1fr; }
         .cards { grid-template-columns: 1fr; }
         .marker span { display: none; }
@@ -182,6 +187,10 @@
       <header class="bar">
         <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28" />Comfort Draft</a>
         <div class="bar-end">
+          <a class="gh" href="https://github.com/i-platonov/comfort-draft" target="_blank" rel="noopener" aria-label="Comfort Draft on GitHub" title="Source code on GitHub">
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>
+            <span>GitHub</span>
+          </a>
           <label class="lang">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6" /></svg>
             <select id="lang" aria-label="Language">
@@ -204,8 +213,8 @@
             </p>
             <a class="btn" href="/app/">
               Start designing
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </a>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </a>
           </div>
 
           <figure class="hero-figure">
@@ -361,7 +370,9 @@
             "Windows": "Fenster",
             "Walls": "Wände",
             "Leaders": "Anschlussleitungen",
-            "Language": "Sprache"
+            "Language": "Sprache",
+            "Comfort Draft on GitHub": "Comfort Draft auf GitHub",
+            "Source code on GitHub": "Quellcode auf GitHub"
           },
           "cs": {
             "__title": "Comfort Draft — bezplatný návrh podlahového vytápění, větrání a tepelných ztrát",
@@ -425,7 +436,9 @@
             "Windows": "Okna",
             "Walls": "Stěny",
             "Leaders": "Přípojky",
-            "Language": "Jazyk"
+            "Language": "Jazyk",
+            "Comfort Draft on GitHub": "Comfort Draft na GitHubu",
+            "Source code on GitHub": "Zdrojový kód na GitHubu"
           }
         };
         var EN_TITLE = document.title;
