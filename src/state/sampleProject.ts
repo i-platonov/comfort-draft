@@ -1,5 +1,5 @@
 import type { StoreApi } from 'zustand';
-import type { FurnitureKind, Point, ZoneConnectionCorner } from '../types';
+import type { FurnitureKind, Point, SpiralStartDirection, ZoneConnectionCorner } from '../types';
 import { placeOpeningOnWall } from '../geometry/openingPlacement';
 import { getManifoldLayout } from '../geometry/manifoldRouting';
 import { midpoint } from '../geometry/manualRouting';
@@ -22,10 +22,25 @@ import type { StoreState } from './store';
  *   └────────┴─────────┴────────┴─────────┘ 9000
  */
 
-const EXTERIOR_MM = 400;
+/** Outside walls: Porotherm 30 Profi blocks, which are 300 mm, with 200 mm of grey EPS outside. */
+const EXTERIOR_MM = 300;
+const EXTERIOR_INSULATION_MM = 200;
 const INTERIOR_MM = 150;
-/** Clearance between a room's walls and its heating loop's outline; a new loop has no padding of its own, so this is all of it. */
-const ZONE_CLEARANCE_MM = 250;
+/**
+ * How close a heating loop's outline comes to the walls: as close as the edge insulation
+ * strip allows. A new loop has no padding of its own, so this is all there is.
+ */
+const LOOP_EDGE_MM = 50;
+/**
+ * Along the wall with the room's door the loop stays back further, leaving a strip for the
+ * leaders to run in from the loop's outlet to the door: room for the first leg out of the
+ * loop (the leader tool's minimum, 150 mm) and the leader pair beyond it.
+ */
+const LEADER_STRIP_MM = 300;
+/** How far the kitchen units stand out from the wall; the floor under them isn't heated. */
+const KITCHEN_UNIT_DEPTH_MM = 600;
+/** The gap between two loops sharing a room. */
+const LOOP_SPLIT_GAP_MM = 100;
 
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 
@@ -115,7 +130,10 @@ function buildWalls(s: () => StoreState) {
     segments.forEach(([a, b]) => s().addWall(a, b));
     return s().walls.filter((wall) => !before.has(wall.id)).map((wall) => wall.id);
   };
-  s().updateWallsThickness(add(exterior), EXTERIOR_MM);
+  const outside = add(exterior);
+  s().updateWallsMaterial(outside, 'porotherm30');
+  s().updateWallsThickness(outside, EXTERIOR_MM);
+  s().addWallInsulationLayer(outside, 'greyEps', EXTERIOR_INSULATION_MM);
   s().updateWallsThickness(add(interior), INTERIOR_MM);
   s().selectWall(null);
 }
@@ -162,22 +180,35 @@ function nameRooms(s: () => StoreState) {
 /** One underfloor heating loop per room (two each in the big living room and bedroom), all fed from one manifold in the hall. */
 function buildHeating(s: () => StoreState) {
   s().setDesignMode('heating');
-  const loops: { key: RoomKey; name: string; rect: Rect; corner?: ZoneConnectionCorner }[] = [];
-  const living = clearRect('living', ZONE_CLEARANCE_MM);
-  // A little left of the middle: the living room's leader to the manifold is the longer, so its loop is kept the smaller.
-  const livingSplit = (living.x0 + living.x1) / 2 - 75;
-  loops.push({ key: 'living', name: 'Living room', rect: { ...living, x1: livingSplit - ZONE_CLEARANCE_MM / 2 }, corner: 'bottom-right' });
-  loops.push({ key: 'living', name: 'Kitchen', rect: { ...living, x0: livingSplit + ZONE_CLEARANCE_MM / 2 }, corner: 'bottom-right' });
-  // The bedroom is large too: two loops keep each under the usual 100 m circuit length.
-  const bedroom = clearRect('bedroom', ZONE_CLEARANCE_MM);
-  const bedroomSplit = (bedroom.x0 + bedroom.x1) / 2;
-  loops.push({ key: 'bedroom', name: 'Bedroom (west)', rect: { ...bedroom, x1: bedroomSplit - ZONE_CLEARANCE_MM / 2 } });
-  loops.push({ key: 'bedroom', name: 'Bedroom (east)', rect: { ...bedroom, x0: bedroomSplit + ZONE_CLEARANCE_MM / 2 } });
-  // Each loop's pipes leave it from the corner nearest its door, so its leader is short.
-  const outletCorner: Partial<Record<RoomKey, ZoneConnectionCorner>> = { entry: 'top-right', kidsRoom: 'top-right', bathroom: 'top-left', tech: 'top-left' };
-  (['entry', 'hall', 'kidsRoom', 'bathroom', 'tech'] as RoomKey[]).forEach((key) => {
-    loops.push({ key, name: ROOMS[key].name, rect: clearRect(key, ZONE_CLEARANCE_MM), corner: outletCorner[key] });
-  });
+  type Side = 'left' | 'top' | 'right' | 'bottom';
+  /** A room's floor less the edge gap all round, and the leader strip along its door's wall. */
+  const loopArea = (key: RoomKey, doorSide: Side): Rect => {
+    const room = clearRect(key);
+    const inset = (side: Side) => (side === doorSide ? LEADER_STRIP_MM : LOOP_EDGE_MM);
+    return { x0: room.x0 + inset('left'), y0: room.y0 + inset('top'), x1: room.x1 - inset('right'), y1: room.y1 - inset('bottom') };
+  };
+  const loops: { key: RoomKey; name: string; rect: Rect; corner: ZoneConnectionCorner; startDirection?: SpiralStartDirection }[] = [];
+  // Every loop's pipes leave it from the corner nearest its door, heading into the leader strip.
+  const living = loopArea('living', 'bottom');
+  // Split a little left of the middle, so the two loops come out about the same length: the
+  // living room's leader to the manifold is the longer, and the kitchen loop stops at the
+  // front of the worktop (no pipe goes under fitted units).
+  const livingSplit = (living.x0 + living.x1) / 2 - 200;
+  const kitchenFront = clearRect('living').y0 + KITCHEN_UNIT_DEPTH_MM;
+  loops.push({ key: 'living', name: 'Living room', rect: { ...living, x1: livingSplit - LOOP_SPLIT_GAP_MM / 2 }, corner: 'bottom-right' });
+  loops.push({ key: 'living', name: 'Kitchen', rect: { ...living, x0: livingSplit + LOOP_SPLIT_GAP_MM / 2, y0: kitchenFront }, corner: 'bottom-right' });
+  // The bedroom is large too: two loops keep each under the usual 100 m circuit length. The
+  // split is at the door, so both loops' outlets sit right by it.
+  const bedroom = loopArea('bedroom', 'bottom');
+  const bedroomSplit = 9500;
+  loops.push({ key: 'bedroom', name: 'Bedroom (west)', rect: { ...bedroom, x1: bedroomSplit - LOOP_SPLIT_GAP_MM / 2 }, corner: 'bottom-right' });
+  loops.push({ key: 'bedroom', name: 'Bedroom (east)', rect: { ...bedroom, x0: bedroomSplit + LOOP_SPLIT_GAP_MM / 2 }, corner: 'bottom-left' });
+  // The entry's door to the hall is in its right-hand wall, so its pipes leave sideways.
+  loops.push({ key: 'entry', name: ROOMS.entry.name, rect: loopArea('entry', 'right'), corner: 'top-right', startDirection: 'horizontal' });
+  loops.push({ key: 'hall', name: ROOMS.hall.name, rect: loopArea('hall', 'bottom'), corner: 'bottom-left' });
+  loops.push({ key: 'kidsRoom', name: ROOMS.kidsRoom.name, rect: loopArea('kidsRoom', 'top'), corner: 'top-right' });
+  loops.push({ key: 'bathroom', name: ROOMS.bathroom.name, rect: loopArea('bathroom', 'top'), corner: 'top-left' });
+  loops.push({ key: 'tech', name: ROOMS.tech.name, rect: loopArea('tech', 'top'), corner: 'top-left' });
 
   for (const loop of loops) {
     const before = new Set(s().zones.map((zone) => zone.id));
@@ -188,7 +219,8 @@ function buildHeating(s: () => StoreState) {
     if (!zone) continue;
     s().updateZoneName(zone.id, loop.name);
     s().updateZoneHeatDemand(zone.id, { targetRoomTempC: ROOMS[loop.key].temperatureC });
-    if (loop.corner) s().updateZoneConnectionCorner(zone.id, loop.corner);
+    s().updateZoneConnectionCorner(zone.id, loop.corner);
+    if (loop.startDirection) s().updateZoneStartDirection(zone.id, loop.startDirection);
   }
   s().setToolMode('select');
 
@@ -211,14 +243,14 @@ function buildHeating(s: () => StoreState) {
     // Left of the manifold, ports left to right = lanes top to bottom.
     { name: 'Kitchen', elbows: (o, x) => [{ x: o.x, y: o.y + 150 }, { x: 4700, y: o.y + 150 }, { x: 4700, y: lane(0) }, { x, y: lane(0) }] },
     { name: 'Living room', elbows: (o, x) => [{ x: o.x, y: o.y + 150 }, { x: 4100, y: o.y + 150 }, { x: 4100, y: lane(1) }, { x, y: lane(1) }] },
-    { name: 'Entry', elbows: (o, x) => [{ x: o.x, y: o.y - 150 }, { x: 2300, y: o.y - 150 }, { x: 2300, y: lane(2) }, { x, y: lane(2) }] },
+    { name: 'Entry', elbows: (o, x) => [{ x: o.x + 150, y: o.y }, { x: o.x + 150, y: lane(2) }, { x, y: lane(2) }] },
     { name: 'Hall', elbows: (o, x) => [{ x: o.x, y: o.y + 150 }, { x: o.x + 225, y: o.y + 150 }, { x: o.x + 225, y: lane(3) }, { x, y: lane(3) }] },
     { name: "Children's room", elbows: (o, x) => [{ x: o.x, y: o.y - 150 }, { x: 5900, y: o.y - 150 }, { x: 5900, y: lane(4) }, { x, y: lane(4) }] },
     // Right of the manifold, ports left to right = lanes bottom to top.
     { name: 'Bathroom', elbows: (o, x) => [{ x: o.x, y: o.y - 150 }, { x: 8000, y: o.y - 150 }, { x: 8000, y: lane(3) }, { x, y: lane(3) }] },
     { name: 'Technical room', elbows: (o, x) => [{ x: o.x, y: o.y - 150 }, { x: 10500, y: o.y - 150 }, { x: 10500, y: lane(2) }, { x, y: lane(2) }] },
     { name: 'Bedroom (east)', elbows: (o, x) => [{ x: o.x, y: lane(1) }, { x, y: lane(1) }] },
-    { name: 'Bedroom (west)', elbows: (o, x) => [{ x: o.x, y: o.y + 150 }, { x: 9250, y: o.y + 150 }, { x: 9250, y: lane(0) }, { x, y: lane(0) }] },
+    { name: 'Bedroom (west)', elbows: (o, x) => [{ x: o.x, y: lane(0) }, { x, y: lane(0) }] },
   ];
   const halfSpan = Math.max(0, getManifoldLayout(manifold, s().zones).lengthMm / 2 - MANIFOLD_PORT_PADDING_MM);
   // Each bundle is drawn from its outer end inwards, so every elbow clicked next to the
@@ -410,7 +442,7 @@ function buildFurniture(s: () => StoreState) {
     { kind: 'heatPumpIndoor', at: { x: tech.x0 + 300, y: tech.y1 - 340 }, rotationDeg: 180 },
     { kind: 'mvhrUnit', at: { x: tech.x0 + 1075, y: tech.y1 - 300 }, rotationDeg: 180 },
     { kind: 'washingMachine', at: { x: tech.x1 - 300, y: tech.y0 + 1225 }, rotationDeg: 90 },
-    { kind: 'heatPumpOutdoor', at: { x: 12000 + EXTERIOR_MM / 2 + 600, y: 7700 }, rotationDeg: 270 },
+    { kind: 'heatPumpOutdoor', at: { x: 12000 + EXTERIOR_MM / 2 + EXTERIOR_INSULATION_MM + 500, y: 7700 }, rotationDeg: 270 },
     // Entry: a coat wardrobe on the wall opposite the front door, clear of the hall door.
     { kind: 'wardrobe', at: { x: entry.x1 - 300, y: 6800 }, rotationDeg: 90, widthMm: 1200 },
   ];
