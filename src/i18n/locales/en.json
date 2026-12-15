@@ -6,13 +6,15 @@
     "cs": "Czech"
   },
   "designMode": {
+    "label": "Section",
     "heating": "Heating",
     "ventilation": "Ventilation",
     "plumbing": "Plumbing",
     "electrical": "Electrical",
     "tiles": "Tiles",
     "ceiling": "Ceiling",
-    "construction": "Construction"
+    "construction": "Construction",
+    "furniture": "Furniture"
   },
   "tabs": {
     "setup": "Setup",
@@ -28,7 +30,8 @@
     "building": "Building",
     "openings": "Openings",
     "heatLoss": "Heat loss",
-    "rooms": "Rooms"
+    "rooms": "Rooms",
+    "furniture": "Furniture"
   },
   "toolbar": {
     "select": "Select",
@@ -53,7 +56,8 @@
     "drawWall": "Draw wall",
     "placeDoor": "Place door",
     "placeWindow": "Place window",
-    "placeSkylight": "Place roof window"
+    "placeSkylight": "Place roof window",
+    "placeFurniture": "Place furniture"
   },
   "toolHints": {
     "drawZone": "Click to add points. Double-click or Enter to close.",
@@ -78,7 +82,8 @@
     "placeLight": "Click to place a light fixture. Stays active, so you can place several in a row.",
     "placeSwitch": "Click to place a switch. Stays active, so you can place several in a row.",
     "placeSocket": "Click to place a socket. Stays active, so you can place several in a row.",
-    "placeMainUnit": "Click to place the main electrical unit (breaker box)."
+    "placeMainUnit": "Click to place the main electrical unit (breaker box).",
+    "placeFurniture": "Click the plan to place the piece chosen in the Furniture tab. Stays active, so you can place several in a row; Esc goes back to Select, where you can drag a piece, resize it with its handles and rotate it."
   },
   "topToolbar": {
     "manifoldsPlaced_one": "{{count}} manifold placed",
@@ -958,5 +963,56 @@
     "orphansTitle": "Settings with no room",
     "orphansNote": "These names and temperatures were pinned inside rooms that are no longer there after the walls changed.",
     "delete": "Delete"
+  },
+  "furniture": {
+    "catalogTitle": "Catalog",
+    "catalogHint": "Pick a piece, then click the plan to place it. Pieces are drawn see-through under walls, pipes and ducts.",
+    "showInOtherWorkspaces": "Show furniture in other workspaces",
+    "placedTitle": "Placed ({{count}})",
+    "empty": "No furniture yet.",
+    "name": "Name",
+    "width": "Width",
+    "depth": "Depth",
+    "rotation": "Rotation",
+    "rotate": "Rotate 90°",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "kinds": {
+      "sofa": "Sofa",
+      "sofaBed": "Sofa bed (foldable)",
+      "cornerSofa": "L-shaped sofa",
+      "armchair": "Armchair",
+      "tv": "TV",
+      "tvStand": "TV stand",
+      "coffeeTable": "Coffee table",
+      "diningTable": "Dining table",
+      "chair": "Chair",
+      "bed": "Double bed",
+      "singleBed": "Single bed",
+      "nightstand": "Nightstand",
+      "wardrobe": "Wardrobe",
+      "desk": "Desk",
+      "kitchenCounter": "Kitchen counter",
+      "kitchenSink": "Kitchen sink",
+      "oven": "Oven / hob",
+      "fridge": "Fridge",
+      "dishwasher": "Dishwasher",
+      "washingMachine": "Washing machine",
+      "bathtub": "Bathtub",
+      "shower": "Shower",
+      "toilet": "Toilet",
+      "urinal": "Urinal",
+      "washbasin": "Washbasin",
+      "installationWall": "Installation wall (drywall)",
+      "heatPumpIndoor": "Heat pump (indoor unit)",
+      "heatPumpOutdoor": "Heat pump (outdoor unit)",
+      "mvhrUnit": "Heat recovery unit (MVHR)",
+      "chimney": "Chimney (built-in)",
+      "pvBattery": "PV battery",
+      "inverter": "Inverter",
+      "distributionBoard": "Main distribution board",
+      "rug": "Rug"
+    },
+    "mirror": "Mirror"
   }
 }

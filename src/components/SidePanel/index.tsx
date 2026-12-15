@@ -28,6 +28,7 @@ import {
     DoorOpen,
     LayoutGrid,
     Thermometer,
+    Sofa,
 } from 'lucide-react';
 import { parseDxfEntities, placeDxfInDrawing } from '../../geometry/dxfHelpers';
 import { zonePipeLengthM } from '../../geometry/quantities';
@@ -48,6 +49,8 @@ import BuildingTab from './BuildingTab';
 import OpeningsTab from './OpeningsTab';
 import RoomsTab from './RoomsTab';
 import HeatLossTab from './HeatLossTab';
+import FurnitureTab from './FurnitureTab';
+import DesignModeSelect from './DesignModeSelect';
 import FloorPlanExtractionCard from './FloorPlanExtractionCard';
 import ManifoldCard from './ManifoldCard';
 import LanguageSelector from './LanguageSelector';
@@ -71,7 +74,6 @@ export default function SidePanel() {
         manifolds,
         selectedManifoldId,
         designMode,
-        setDesignMode,
         selectedDeflectorId,
         deflectorFocusNonce,
         ventZones,
@@ -129,13 +131,13 @@ export default function SidePanel() {
     const [importError, setImportError] = useState<string | null>(null);
     const [projectError, setProjectError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<
-        'setup' | 'walls' | 'building' | 'rooms' | 'openings' | 'heatLoss' | 'zones' | 'heat' | 'vent' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling' | 'ceilingMaterials'
+        'setup' | 'walls' | 'building' | 'rooms' | 'openings' | 'heatLoss' | 'zones' | 'heat' | 'vent' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling' | 'ceilingMaterials' | 'furniture'
     >('setup');
 
     // The tab bar's own options depend on which workspace is active (see below) — jump back
     // to Setup on a switch rather than leaving the panel on a tab that no longer has a button.
     useEffect(() => {
-        setActiveTab(designMode === 'construction' ? 'walls' : 'setup');
+        setActiveTab(designMode === 'construction' ? 'walls' : designMode === 'furniture' ? 'furniture' : 'setup');
     }, [designMode]);
 
     // Selecting a deflector on the canvas should bring its card on screen — which first
@@ -177,6 +179,14 @@ export default function SidePanel() {
     useEffect(() => {
         if (selectedRoomPoint && designMode === 'construction') setActiveTab((current) => (current === 'heatLoss' ? current : 'rooms'));
     }, [selectedRoomPoint, designMode]);
+
+    // Same reasoning, for a piece of furniture selected on the canvas.
+    const selectedFurnitureId = useStore((state) => state.selectedFurnitureId);
+    const furnitureFocusNonce = useStore((state) => state.furnitureFocusNonce);
+    const furnitureCount = useStore((state) => state.furniture.length);
+    useEffect(() => {
+        if (selectedFurnitureId) setActiveTab('furniture');
+    }, [furnitureFocusNonce, selectedFurnitureId]);
 
     // Same reasoning, for a ceiling zone selected on the canvas.
     useEffect(() => {
@@ -318,50 +328,7 @@ export default function SidePanel() {
                 <LanguageSelector />
             </div>
 
-            <div className="design-mode-switcher">
-                <button
-                    className={`design-mode-btn ${designMode === 'heating' ? 'active' : ''}`}
-                    onClick={() => setDesignMode('heating')}
-                >
-                    <Flame /> {t('designMode.heating')}
-                </button>
-                <button
-                    className={`design-mode-btn ${designMode === 'ventilation' ? 'active' : ''}`}
-                    onClick={() => setDesignMode('ventilation')}
-                >
-                    <Wind /> {t('designMode.ventilation')}
-                </button>
-                <button
-                    className={`design-mode-btn ${designMode === 'plumbing' ? 'active' : ''}`}
-                    onClick={() => setDesignMode('plumbing')}
-                >
-                    <Droplet /> {t('designMode.plumbing')}
-                </button>
-                <button
-                    className={`design-mode-btn ${designMode === 'electrical' ? 'active' : ''}`}
-                    onClick={() => setDesignMode('electrical')}
-                >
-                    <Zap /> {t('designMode.electrical')}
-                </button>
-                <button
-                    className={`design-mode-btn ${designMode === 'tiles' ? 'active' : ''}`}
-                    onClick={() => setDesignMode('tiles')}
-                >
-                    <Grid3x3 /> {t('designMode.tiles')}
-                </button>
-                <button
-                    className={`design-mode-btn ${designMode === 'ceiling' ? 'active' : ''}`}
-                    onClick={() => setDesignMode('ceiling')}
-                >
-                    <Layers /> {t('designMode.ceiling')}
-                </button>
-                <button
-                    className={`design-mode-btn ${designMode === 'construction' ? 'active' : ''}`}
-                    onClick={() => setDesignMode('construction')}
-                >
-                    <BrickWall /> {t('designMode.construction')}
-                </button>
-            </div>
+            <DesignModeSelect />
 
             <div className="side-panel-tabs">
                 <button
@@ -442,6 +409,14 @@ export default function SidePanel() {
                         </button>
                     </>
                 )}
+                {designMode === 'furniture' && (
+                    <button
+                        className={`side-panel-tab ${activeTab === 'furniture' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('furniture')}
+                    >
+                        <Sofa /> {t('tabs.furniture')} {furnitureCount > 0 && <><br/><span className="zone-count">{furnitureCount}</span></>}
+                    </button>
+                )}
                 {designMode === 'construction' && (
                     <>
                         <button
@@ -477,6 +452,8 @@ export default function SidePanel() {
                     </>
                 )}
             </div>
+
+            {activeTab === 'furniture' && designMode === 'furniture' && <FurnitureTab />}
 
             {activeTab === 'building' && designMode === 'construction' && <BuildingTab />}
 

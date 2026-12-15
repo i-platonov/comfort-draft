@@ -6,13 +6,15 @@
     "cs": "Čeština"
   },
   "designMode": {
+    "label": "Sekce",
     "heating": "Vytápění",
     "ventilation": "Větrání",
     "plumbing": "Sanitární",
     "electrical": "Elektro",
     "tiles": "Dlažba",
     "ceiling": "Podhled",
-    "construction": "Konstrukce"
+    "construction": "Konstrukce",
+    "furniture": "Nábytek"
   },
   "tabs": {
     "setup": "Nastavení",
@@ -28,7 +30,8 @@
     "building": "Budova",
     "openings": "Otvory",
     "heatLoss": "Ztráty",
-    "rooms": "Místnosti"
+    "rooms": "Místnosti",
+    "furniture": "Nábytek"
   },
   "toolbar": {
     "select": "Vybrat",
@@ -53,7 +56,8 @@
     "drawWall": "Kreslit zeď",
     "placeDoor": "Umístit dveře",
     "placeWindow": "Umístit okno",
-    "placeSkylight": "Umístit střešní okno"
+    "placeSkylight": "Umístit střešní okno",
+    "placeFurniture": "Umístit nábytek"
   },
   "toolHints": {
     "drawZone": "Klikáním přidávejte body. Dvojklikem nebo klávesou Enter zónu uzavřete.",
@@ -78,7 +82,8 @@
     "placeLight": "Klikněte pro umístění svítidla. Nástroj zůstává aktivní, takže lze umístit několik za sebou.",
     "placeSwitch": "Klikněte pro umístění vypínače. Nástroj zůstává aktivní, takže lze umístit několik za sebou.",
     "placeSocket": "Klikněte pro umístění zásuvky. Nástroj zůstává aktivní, takže lze umístit několik za sebou.",
-    "placeMainUnit": "Klikněte pro umístění hlavního elektrického přístroje (rozváděč)."
+    "placeMainUnit": "Klikněte pro umístění hlavního elektrického přístroje (rozváděč).",
+    "placeFurniture": "Klikněte do plánu a umístěte kus vybraný na kartě Nábytek. Nástroj zůstává aktivní, takže můžete umístit více kusů za sebou; Esc přepne zpět na Výběr, kde kus přesunete, úchyty změníte jeho velikost a otočíte jej."
   },
   "topToolbar": {
     "manifoldsPlaced_one": "{{count}} rozdělovač umístěn",
@@ -987,5 +992,56 @@
     "orphansTitle": "Nastavení bez místnosti",
     "orphansNote": "Tyto názvy a teploty patřily místnostem, které po úpravě zdí již neexistují.",
     "delete": "Smazat"
+  },
+  "furniture": {
+    "catalogTitle": "Katalog",
+    "catalogHint": "Vyberte kus a klikněte do plánu. Nábytek se kreslí průhledně pod stěnami, trubkami a potrubím.",
+    "showInOtherWorkspaces": "Zobrazit nábytek v ostatních režimech",
+    "placedTitle": "Umístěno ({{count}})",
+    "empty": "Zatím žádný nábytek.",
+    "name": "Název",
+    "width": "Šířka",
+    "depth": "Hloubka",
+    "rotation": "Otočení",
+    "rotate": "Otočit o 90°",
+    "duplicate": "Duplikovat",
+    "delete": "Smazat",
+    "kinds": {
+      "sofa": "Pohovka",
+      "sofaBed": "Rozkládací pohovka",
+      "cornerSofa": "Rohová sedačka (L)",
+      "armchair": "Křeslo",
+      "tv": "Televize",
+      "tvStand": "TV stolek",
+      "coffeeTable": "Konferenční stolek",
+      "diningTable": "Jídelní stůl",
+      "chair": "Židle",
+      "bed": "Manželská postel",
+      "singleBed": "Jednolůžko",
+      "nightstand": "Noční stolek",
+      "wardrobe": "Šatní skříň",
+      "desk": "Psací stůl",
+      "kitchenCounter": "Kuchyňská linka",
+      "kitchenSink": "Kuchyňský dřez",
+      "oven": "Sporák / trouba",
+      "fridge": "Lednice",
+      "dishwasher": "Myčka",
+      "washingMachine": "Pračka",
+      "bathtub": "Vana",
+      "shower": "Sprcha",
+      "toilet": "WC",
+      "urinal": "Pisoár",
+      "washbasin": "Umyvadlo",
+      "installationWall": "Předstěna (SDK)",
+      "heatPumpIndoor": "TČ – vnitřní jednotka",
+      "heatPumpOutdoor": "TČ – venkovní jednotka",
+      "mvhrUnit": "Rekuperační jednotka",
+      "chimney": "Komín (vestavěný)",
+      "pvBattery": "FV baterie",
+      "inverter": "Střídač",
+      "distributionBoard": "Hlavní rozvaděč",
+      "rug": "Koberec"
+    },
+    "mirror": "Zrcadlit"
   }
 }

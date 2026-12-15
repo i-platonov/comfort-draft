@@ -25,6 +25,9 @@ export default function App() {
   const finishPlumbingRoutingAtPoint = useStore((state) => state.finishPlumbingRoutingAtPoint);
   const clearMeasurement = useStore((state) => state.clearMeasurement);
   const endDrawWall = useStore((state) => state.endDrawWall);
+  const designMode = useStore((state) => state.designMode);
+  const selectedFurnitureId = useStore((state) => state.selectedFurnitureId);
+  const deleteFurniture = useStore((state) => state.deleteFurniture);
 
   const isRoutePlumbingPipeMode =
     toolMode === 'routeColdPipe' ||
@@ -73,6 +76,16 @@ export default function App() {
         finishPlumbingRoutingAtPoint();
       }
 
+      if ((event.key === 'Delete' || event.key === 'Backspace') && designMode === 'furniture' && selectedFurnitureId) {
+        // Not while typing: Backspace in a name or size field edits the field.
+        const target = event.target as HTMLElement | null;
+        const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable);
+        if (!typing) {
+          event.preventDefault();
+          deleteFurniture(selectedFurnitureId);
+        }
+      }
+
       if (event.key === 'Escape') {
         // A tape can be left on screen as a reference while working in another tool, so
         // Escape drops it whatever mode you're in, not only while measuring.
@@ -99,6 +112,8 @@ export default function App() {
       closeTileZone,
       closeCeilingZone,
       ductRouting,
+      deleteFurniture,
+      designMode,
       endDrawWall,
       finishDuctRoutingAtPoint,
       finishPlumbingRoutingAtPoint,
@@ -106,6 +121,7 @@ export default function App() {
       isRoutePlumbingPipeMode,
       plumbingRouting,
       routing,
+      selectedFurnitureId,
       toolMode,
     ],
   );

@@ -72,6 +72,8 @@ function useToolHint(): string | null {
       return t('toolHints.drawRect');
     case 'editCeilingZoneBoundary':
       return t('toolHints.editVentZoneBoundary');
+    case 'placeFurniture':
+      return t('toolHints.placeFurniture');
     default:
       return null;
   }

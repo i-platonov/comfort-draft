@@ -241,10 +241,70 @@ export type ToolMode =
   /** Draw a drywall ceiling zone's boundary as a rectangle — the ceiling counterpart of `drawRect`. */
   | 'drawCeilingRect'
   /** Drag a drywall ceiling zone's corners — the ceiling counterpart of `editBoundary`. */
-  | 'editCeilingZoneBoundary';
+  | 'editCeilingZoneBoundary'
+  /** Click the plan to put the furniture piece chosen in the Furniture tab there — stays active. */
+  | 'placeFurniture';
 
 /** Which workspace is active: which system's geometry is shown and can be edited. */
-export type DesignMode = 'heating' | 'ventilation' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling' | 'construction';
+export type DesignMode = 'heating' | 'ventilation' | 'plumbing' | 'electrical' | 'tiles' | 'ceiling' | 'construction' | 'furniture';
+
+export const FURNITURE_KINDS = [
+  'sofa',
+  'sofaBed',
+  'cornerSofa',
+  'armchair',
+  'tv',
+  'tvStand',
+  'coffeeTable',
+  'diningTable',
+  'chair',
+  'bed',
+  'singleBed',
+  'nightstand',
+  'wardrobe',
+  'desk',
+  'kitchenCounter',
+  'kitchenSink',
+  'oven',
+  'fridge',
+  'dishwasher',
+  'washingMachine',
+  'bathtub',
+  'shower',
+  'toilet',
+  'urinal',
+  'washbasin',
+  'installationWall',
+  'heatPumpIndoor',
+  'heatPumpOutdoor',
+  'mvhrUnit',
+  'chimney',
+  'pvBattery',
+  'inverter',
+  'distributionBoard',
+  'rug',
+] as const;
+export type FurnitureKind = (typeof FURNITURE_KINDS)[number];
+
+/**
+ * A piece of furniture on the plan — context only, for laying out pipes, ducts and sockets
+ * around it. Drawn semi-transparent underneath every system so it never hides them.
+ */
+export interface FurnitureItem {
+  id: string;
+  kind: FurnitureKind;
+  name: string;
+  /** Centre of the piece, mm. */
+  position: Point;
+  /** Size along the piece's own x axis (before rotation), mm. */
+  widthMm: number;
+  /** Size along the piece's own y axis (before rotation), mm: the front is at +y. */
+  depthMm: number;
+  /** Clockwise, degrees. */
+  rotationDeg: number;
+  /** Drawn mirrored left to right — which side a corner sofa's chaise or a sink's drainer is on. */
+  mirrored?: boolean;
+}
 
 /**
  * In-progress manual leader routing session for a single zone. The user draws
