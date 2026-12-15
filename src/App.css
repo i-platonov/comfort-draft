@@ -420,6 +420,31 @@ input {
   box-shadow: none;
 }
 
+/* Which floor is being worked on, top-left of the canvas. */
+.floor-indicator {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.floor-indicator svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent, currentColor);
+}
+
 /*
  * The top-level switch between the two independent design workspaces — deliberately
  * heavier than a .side-panel-tab (larger, bordered, its own row) since it decides which

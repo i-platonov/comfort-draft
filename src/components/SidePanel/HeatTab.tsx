@@ -10,9 +10,11 @@ import {
   PIPE_WALL_MM,
   pipeLitresPerMetre,
   requiredFlowLpmPer100m,
+  zoneFlowLpm,
 } from '../../geometry/heat';
 import { mm2ToSquareMeters } from '../../geometry/length';
-import { heatingTotals, zonePipeLengthM, zoneQuantities } from '../../geometry/quantities';
+import { heatingTotals, zoneFloor, zoneMaxPracticalOutputW, zonePipeLengthM, zoneQuantities } from '../../geometry/quantities';
+import { floorOutputAtFlowW } from '../../geometry/floorEmission';
 import EditableSelect from './EditableSelect';
 import { isPointInPolygon } from '../../geometry/ventZones';
 import { isShort } from '../../geometry/roomVentilation';
@@ -60,7 +62,7 @@ export default function HeatTab() {
   const deltaT = Math.max(0, supplyTempC - returnTempC);
   // What each zone has to deliver (from the heat loss of the room it is in when the walls enclose rooms,
   // else from the house figure), and per room what it needs against what its zones deliver at their current flow.
-  const { demand, rooms: roomOutputs, zonesOutsideRooms, leaderElsewhereW } = useRoomHeatOutputs();
+  const { demand, rooms: roomOutputs, zonesOutsideRooms, leaderElsewhereW, roomTempsC } = useRoomHeatOutputs();
   const requiredByZone = demand.requiredW;
   const roomLabel = (room: { name: string; named: boolean }) => (room.named ? room.name : t('heatLoss.roomNumber', { number: room.name }));
   const roomsNeedW = roomOutputs.reduce((sum, row) => sum + row.requiredW, 0);
@@ -69,14 +71,25 @@ export default function HeatTab() {
   // A zone's card: what it gives at its flow, what it has to give and the flow that would do it.
   const zoneCard = (index: number) => {
     const zone = zones[index];
-    const { flowLpm, heatW, wPerM2, pipeLengthM } = zoneQuantities(zone, { supplyTempC, returnTempC });
+    const floor = zoneFloor(zone, roomTempsC[index]);
+    const { flowLpm, heatW, wPerM2, pipeLengthM } = zoneQuantities(zone, { supplyTempC, returnTempC }, roomTempsC[index]);
     const areaM2 = mm2ToSquareMeters(zone.areaMm2);
     const requiredW = requiredByZone[index] ?? 0;
     const requiredWPerM2 = areaM2 > 0 ? requiredW / areaM2 : 0;
-    const rate = requiredW > 0 ? requiredFlowLpmPer100m(requiredW, zonePipeLengthM(zone), supplyTempC, returnTempC) : null;
-    const outOfRange = rate !== null && (rate < MIN_PRACTICAL_FLOW_LPM_PER_100M || rate > MAX_PRACTICAL_FLOW_LPM_PER_100M);
+    const rate = requiredW > 0 ? requiredFlowLpmPer100m(requiredW, zonePipeLengthM(zone), supplyTempC, returnTempC, floor) : null;
+    // What the zone can give at the highest practical flow, and what of that the floor lets through.
+    const pipeM = zonePipeLengthM(zone);
+    const practicalMaxW = zoneMaxPracticalOutputW(zone, { supplyTempC, returnTempC }, roomTempsC[index]);
+    const floorPracticalW = floorOutputAtFlowW(floor, zoneFlowLpm(pipeM, MAX_PRACTICAL_FLOW_LPM_PER_100M), supplyTempC);
+    // Short of its room even at that flow (with rooms, as the demand worked it out); then it runs at that flow.
+    const limited =
+      requiredW > 0 && deltaT > 0 && pipeM > 0 && (demand.mode === 'rooms' ? demand.limited[index] : requiredW > floorPracticalW + 0.5);
+    // Held by the floor (the water isn't warm enough for the room), or by how much heat the water can carry.
+    const floorBound = floorPracticalW <= practicalMaxW + 0.5;
+    const targetRate = limited ? MAX_PRACTICAL_FLOW_LPM_PER_100M : rate;
+    const outOfRange = !limited && rate !== null && (rate < MIN_PRACTICAL_FLOW_LPM_PER_100M || rate > MAX_PRACTICAL_FLOW_LPM_PER_100M);
     const tooHot = requiredWPerM2 > MAX_FLOOR_OUTPUT_W_PER_M2;
-    const inSync = rate !== null && Math.abs(rate - zone.flowLpmPer100m) < 0.01;
+    const inSync = targetRate !== null && Math.abs(targetRate - zone.flowLpmPer100m) < 0.01;
     const outsideRooms = demand.mode === 'rooms' && demand.roomOfZone[index] === null;
     return (
       <div key={zone.id} className="zone-card" style={{ borderLeftColor: zone.color, cursor: 'default' }}>
@@ -131,7 +144,13 @@ export default function HeatTab() {
         ) : (
           <>
             <p className="info">
-              {rate === null
+              {limited
+                ? t('heatTab.zoneLimited', {
+                    max: practicalMaxW.toFixed(0),
+                    rate: MAX_PRACTICAL_FLOW_LPM_PER_100M.toFixed(2),
+                    current: zone.flowLpmPer100m.toFixed(2),
+                  })
+                : rate === null
                 ? t(
                     // With rooms, nothing to give means its room is already covered (by passing leaders) or loses no heat.
                     demand.mode === 'rooms' && requiredW <= 0 && zonePipeLengthM(zone) > 0
@@ -145,10 +164,23 @@ export default function HeatTab() {
                     current: zone.flowLpmPer100m.toFixed(2),
                   })}
             </p>
+            {limited && (
+              <p className="warning">
+                <TriangleAlert />{' '}
+                {floorBound
+                  ? t('heatTab.supplyTooLowForRoom', {
+                      supply: supplyTempC.toFixed(1),
+                      room: roomTempsC[index].toFixed(1),
+                      rate: MAX_PRACTICAL_FLOW_LPM_PER_100M,
+                      max: floorPracticalW.toFixed(0),
+                    })
+                  : t('heatTab.limitedByFlow', { rate: MAX_PRACTICAL_FLOW_LPM_PER_100M, max: practicalMaxW.toFixed(0) })}
+              </p>
+            )}
             {tooHot && <p className="warning"><TriangleAlert /> {t('heatTab.requiredOutputTooHigh', { max: MAX_FLOOR_OUTPUT_W_PER_M2 })}</p>}
             {outOfRange && <p className="warning"><TriangleAlert /> {t('heatTab.requiredFlowOutOfRange', { min: MIN_PRACTICAL_FLOW_LPM_PER_100M, max: MAX_PRACTICAL_FLOW_LPM_PER_100M })}</p>}
             <div className="zone-card-actions">
-              <button className="btn btn-primary" disabled={rate === null || inSync} onClick={() => applyRequiredFlow([zone.id])}>
+              <button className="btn btn-primary" disabled={targetRate === null || inSync} onClick={() => applyRequiredFlow([zone.id])}>
                 {t('heatTab.applyFlow')}
               </button>
             </div>
@@ -161,6 +193,7 @@ export default function HeatTab() {
     zones,
     { supplyTempC, returnTempC },
     pipeOuterDiameterMm,
+    roomTempsC,
   );
 
   return (

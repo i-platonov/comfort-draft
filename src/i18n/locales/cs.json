@@ -304,7 +304,10 @@
     "roomHighlightTitle": "Zobrazit zóny této místnosti v plánu",
     "roomFromPassingLeaders": "z toho {{watts}} W z přípojek jiných místností, které jí procházejí",
     "zoneLeaderElsewhere": "{{watts}} W z toho vydá její přípojka v jiných místnostech",
-    "zoneNothingNeeded": "Její místnost od ní už nic nepotřebuje: pokrývají ji procházející přípojky, nebo neztrácí teplo."
+    "zoneNothingNeeded": "Její místnost od ní už nic nepotřebuje: pokrývají ji procházející přípojky, nebo neztrácí teplo.",
+    "supplyTooLowForRoom": "Přívodní voda o teplotě {{supply}} °C není pro místnost s {{room}} °C dost teplá: i při {{rate}} l/min na 100 m jí tato podlaha dá jen {{max}} W. Zvyšte teplotu přívodu, nebo položte smyčku hustěji.",
+    "zoneLimited": "Dodá nejvýš {{max}} W, i při {{rate}} l/min na 100 m (nyní {{current}})",
+    "limitedByFlow": "I při {{rate}} l/min na 100 m dodá tato zóna jen {{max}} W, méně, než její místnost potřebuje: zvětšete rozdíl mezi přívodem a zpátečkou, nebo zónu rozdělte do více smyček."
   },
   "ventTab": {
     "ventilationUnit": "Větrací jednotka",
@@ -1078,7 +1081,8 @@
     "gridOff": "Zobrazit mřížku",
     "gridOn": "Mřížka: čtverce {{spacing}} (kliknutím skryjete)",
     "roomsHeat": "Místnosti: potřebné a dodané teplo",
-    "roomsAir": "Místnosti: potřebný a dodaný vzduch"
+    "roomsAir": "Místnosti: potřebný a dodaný vzduch",
+    "currentFloor": "Pracujete na: {{floor}}"
   },
   "sampleProject": {
     "title": "Začít ukázkovým domem",

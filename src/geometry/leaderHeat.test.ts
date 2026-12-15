@@ -77,7 +77,7 @@ describe('requiredZoneOutputsW', () => {
 
   it('gives every room its need once the leaders are counted where they run', () => {
     const roomNeedW = [1500, 1000];
-    const outputs = requiredZoneOutputsW({ zones, shares, roomNeedW, roomOfZone });
+    const outputs = requiredZoneOutputsW({ zones, shares, roomNeedW, roomOfZone }).outputW;
     const delivered = pipeHeatByRoom({ zones, manifolds: [], rooms, roomOfZone, heatW: outputs }).rooms;
     expect(delivered[0].ownZonesW + delivered[0].passingLeadersW).toBeCloseTo(1500, 1);
     expect(delivered[1].ownZonesW + delivered[1].passingLeadersW).toBeCloseTo(1000, 1);
@@ -87,7 +87,16 @@ describe('requiredZoneOutputsW', () => {
   });
 
   it('asks nothing of a zone whose room the passing leaders already cover', () => {
-    const outputs = requiredZoneOutputsW({ zones, shares, roomNeedW: [3000, 100], roomOfZone });
+    const outputs = requiredZoneOutputsW({ zones, shares, roomNeedW: [3000, 100], roomOfZone }).outputW;
     expect(outputs[1]).toBe(0);
+  });
+
+  it('holds a zone to the most it can give, and asks the rooms its leader crosses to make up the rest', () => {
+    const roomNeedW = [1500, 1000];
+    const { outputW, limited } = requiredZoneOutputsW({ zones, shares, roomNeedW, roomOfZone, maxOutputW: [1200, Infinity] });
+    expect(outputW[0]).toBeCloseTo(1200, 1);
+    expect(limited).toEqual([true, false]);
+    // A now puts 1200 × 1/6 = 200 W into the right room, so B has to give 800 W.
+    expect(outputW[1]).toBeCloseTo(800, 1);
   });
 });

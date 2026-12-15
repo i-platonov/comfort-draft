@@ -1,3 +1,4 @@
+import { zoneRoomTempsC } from '../../../geometry/floorEmission';
 import type { Point, Zone } from '../../../types';
 import { PIPE_WALL_MM } from '../../../geometry/heat';
 import { getManifoldLayout } from '../../../geometry/manifoldRouting';
@@ -67,6 +68,8 @@ export function buildHeatingPlan(ctx: DrawContext, source: DrawingSource): PlanS
   const walls = planWalls(source, zones.flatMap((zone) => zone.polygon.points));
   const regions = walls.regions;
   const temps = { supplyTempC: source.supplyTempC, returnTempC: source.returnTempC };
+  // Outputs held to what each floor can pass on to its room, as on screen.
+  const roomTempsC = zoneRoomTempsC(source);
   const circuitPrefix = t('drawing.heating.circuitPrefix');
   const circuitLabel = (index: number) => `${circuitPrefix}${index + 1}`;
 
@@ -141,7 +144,7 @@ export function buildHeatingPlan(ctx: DrawContext, source: DrawingSource): PlanS
   const drawLabels = (labelCtx: DrawContext, avoid: Segment[]): string =>
     zones
       .map((zone, index) => {
-        const q = zoneQuantities(zone, temps);
+        const q = zoneQuantities(zone, temps, roomTempsC[index]);
         return roomTag(
           labelCtx,
           zone.polygon,
@@ -170,7 +173,7 @@ export function buildHeatingPlan(ctx: DrawContext, source: DrawingSource): PlanS
       ],
     });
     const cell = (content: string, align: TableCell['align'] = 'end'): TableCell => ({ align, lines: [{ text: content, size: 'small', kind: 'value' }] });
-    const totals = heatingTotals(zones, temps, source.pipeOuterDiameterMm);
+    const totals = heatingTotals(zones, temps, source.pipeOuterDiameterMm, roomTempsC);
     return [
       {
         columnsMm,
@@ -189,7 +192,7 @@ export function buildHeatingPlan(ctx: DrawContext, source: DrawingSource): PlanS
             ],
           },
           ...zones.map((zone, index) => {
-            const q = zoneQuantities(zone, temps);
+            const q = zoneQuantities(zone, temps, roomTempsC[index]);
             return {
               heightMm: 5,
               cells: [

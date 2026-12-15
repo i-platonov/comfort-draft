@@ -1,5 +1,6 @@
 import type { FloorContext } from '../../geometry/floorStack';
 import type {
+  RoomDefinition,
   Background,
   ConstructionSettings,
   Skylight,
@@ -58,6 +59,8 @@ export interface DrawingSource {
   construction: ConstructionSettings;
   /** Windows in the roof, for the openings schedule. */
   skylights: Skylight[];
+  /** Names and temperatures given to rooms: a room's temperature caps what its floor heating can give. */
+  roomDefinitions?: RoomDefinition[];
   /** Design temperatures, for the heat-loss table. */
   designIndoorTempC: number;
   outdoorDesignTempC: number;

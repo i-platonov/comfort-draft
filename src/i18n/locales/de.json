@@ -295,7 +295,10 @@
     "roomHighlightTitle": "Die Zonen dieses Raums im Plan zeigen",
     "roomFromPassingLeaders": "davon {{watts}} W von Anschlussleitungen anderer Räume, die hindurchführen",
     "zoneLeaderElsewhere": "{{watts}} W davon gibt ihre Anschlussleitung in anderen Räumen ab",
-    "zoneNothingNeeded": "Ihr Raum braucht nichts mehr von ihr: Die hindurchführenden Anschlussleitungen decken ihn, oder er verliert keine Wärme."
+    "zoneNothingNeeded": "Ihr Raum braucht nichts mehr von ihr: Die hindurchführenden Anschlussleitungen decken ihn, oder er verliert keine Wärme.",
+    "supplyTooLowForRoom": "Vorlaufwasser mit {{supply}} °C ist für einen Raum mit {{room}} °C nicht warm genug: Selbst bei {{rate}} L/min pro 100 m gibt dieser Boden ihm nur {{max}} W. Erhöhe die Vorlauftemperatur oder verlege die Schleife enger.",
+    "zoneLimited": "Gibt höchstens {{max}} W ab, selbst bei {{rate}} L/min pro 100 m (aktuell {{current}})",
+    "limitedByFlow": "Selbst bei {{rate}} L/min pro 100 m gibt diese Zone nur {{max}} W ab, weniger als ihr Raum braucht: Vergrößere die Spreizung zwischen Vor- und Rücklauf oder teile die Zone in mehr Schleifen."
   },
   "ventTab": {
     "ventilationUnit": "Lüftungsgerät",
@@ -1049,7 +1052,8 @@
     "gridOff": "Raster anzeigen",
     "gridOn": "Raster: {{spacing}} Kästchen (Klick zum Ausblenden)",
     "roomsHeat": "Räume: benötigte und gelieferte Wärme",
-    "roomsAir": "Räume: benötigte und gelieferte Luft"
+    "roomsAir": "Räume: benötigte und gelieferte Luft",
+    "currentFloor": "Aktuelles Geschoss: {{floor}}"
   },
   "sampleProject": {
     "title": "Mit einem Beispielhaus beginnen",
