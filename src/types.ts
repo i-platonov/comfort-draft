@@ -452,6 +452,10 @@ export interface Opening {
   exterior?: boolean;
 }
 
+/** What a room is used as, which decides its ventilation: see `geometry/roomVentilation`. */
+export const ROOM_KINDS = ['living', 'livingKitchen', 'bedroom', 'study', 'kitchen', 'bathroom', 'wc', 'utility', 'hall', 'storage', 'other'] as const;
+export type RoomKind = (typeof ROOM_KINDS)[number];
+
 /** A name and temperature given to a room, pinned to a point inside it (rooms themselves come from the walls). */
 export interface RoomDefinition {
   id: string;
@@ -459,6 +463,12 @@ export interface RoomDefinition {
   name: string;
   /** °C; null takes the heating zone's target, or the indoor design temperature. */
   temperatureC: number | null;
+  /** What the room is used as; null or left out, guessed from its name. */
+  kind?: RoomKind | null;
+  /** Fresh air the room needs, m³/h; null or left out, its type's default. */
+  requiredSupplyM3h?: number | null;
+  /** Stale air to take from the room, m³/h; null or left out, its type's default. */
+  requiredExtractM3h?: number | null;
   /** A point inside the room, mm: the room the setting belongs to is the one this falls in. */
   anchor: Point;
 }

@@ -42,11 +42,11 @@ describe('zone heat demand from the rooms', () => {
     expect(demand.uncoveredRooms).toEqual([]);
   });
 
-  it('splits a room between its zones by area × weight', () => {
-    const zones = [zone('a', rect(300, 300, 3800, 2800), 1), zone('b', rect(300, 3200, 3800, 5700), 3)];
+  it('splits a room between its zones by area, whatever their weights', () => {
+    const zones = [zone('a', rect(300, 300, 3800, 2000), 1), zone('b', rect(300, 3200, 3800, 5700), 3)];
     const demand = zoneHeatDemand({ ...base, zones });
-    // Equal areas, weights 1 : 3.
-    expect(demand.requiredW[1] / demand.requiredW[0]).toBeCloseTo(3, 9);
+    // Areas 1700 : 2500 (× 3500); the weights play no part.
+    expect(demand.requiredW[1] / demand.requiredW[0]).toBeCloseTo(2500 / 1700, 9);
     if (demand.mode !== 'rooms') throw new Error('rooms mode');
     expect(demand.requiredW[0] + demand.requiredW[1]).toBeCloseTo(demand.coveredW, 6);
   });

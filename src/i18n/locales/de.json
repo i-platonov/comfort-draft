@@ -258,7 +258,7 @@
     "deltaFormula": "ΔT {{deltaT}}°C · Q = Durchfluss × ΔT × 4186 J/(kg·K), Wasser bei 1 kg/L",
     "heatOutput": "Heizleistung",
     "noZones": "Noch keine Zonen.",
-    "flowPerZoneNote": "Die Durchflussrate wird pro Zone festgelegt — siehe die jeweilige Zonenkarte im Reiter „Zonen“.",
+    "flowPerZoneNote": "Jede Zonenkarte zeigt die Wärme, die die Zone bei ihrer Durchflussrate abgibt, die Wärme, die sie abgeben muss, und die Durchflussrate, die das leisten würde.",
     "zoneSummary": "{{flow}} L/min ({{rate}}/100m) · {{wPerM2}} W/m² · {{length}} m Kreis",
     "totalHeatOutput": "Gesamtheizleistung: {{value}} W",
     "totalFlowRequired": "Gesamt-Durchfluss erforderlich: {{value}} L/min",
@@ -269,7 +269,7 @@
     "requiredFlowNote": "Gib den Wärmeverlust des gesamten Hauses ein. Er wird nach Bodenfläche auf die Zonen verteilt (Gewichtung pro Zone für Bäder, große Fenster usw.); der Durchfluss für jeden Anteil wird aus Vor-/Rücklauftemperatur oben berechnet.",
     "outdoorDesignTemp": "Normaußentemperatur",
     "targetRoomTemp": "Raumsolltemperatur",
-    "requiredFlowSummary": "Benötigt {{wPerM2}} W/m² → {{rate}} L/min pro 100 m (aktuell {{current}})",
+    "requiredFlowSummary": "Benötigt {{watts}} W ({{wPerM2}} W/m²) → {{rate}} L/min pro 100 m (aktuell {{current}})",
     "requiredFlowUnavailable": "Nicht berechenbar – Wärmeverlust des Hauses eingeben; Zone braucht Rohr und Rücklauf muss unter Vorlauf liegen.",
     "requiredOutputTooHigh": "Benötigt mehr als {{max}} W/m² – der Boden kann das bei angenehmer Oberflächentemperatur nicht liefern. Zusätzliche Heizung oder Dämmung erwägen.",
     "requiredFlowOutOfRange": "Berechneter Durchfluss liegt außerhalb des praxisgerechten Bereichs {{min}}–{{max}} L/min pro 100 m. Vor-/Rücklauftemperatur oder Schleifenlänge anpassen.",
@@ -284,16 +284,15 @@
     "coverageDetail": "Die Räume mit Heizzone verlieren {{covered}} W der {{building}} W des Gebäudes; jede Zone liefert ihren Anteil am Verlust ihres Raums.",
     "uncoveredRooms": "Räume ohne Fußbodenheizung: {{rooms}}.",
     "roomsSourceNote": "Aus der Heizlast der Räume berechnet (Konstruktion → Räume und Verluste), bei ihren eigenen Temperaturen; der Prozentsatz wird nicht mehr eingegeben. Ohne Räume (von Wänden umschlossene Flächen) werden hier stattdessen die Heizlast des ganzen Hauses und der Prozentsatz eingegeben.",
-    "zoneInRoom": "Im Raum: {{room}}",
     "zoneInNoRoom": "Liegt in keinem Raum, daher kein Bedarf.",
-    "requiredFlowNoteRooms": "Jede Zone braucht die Heizlast des Raums, in dem sie liegt (zwischen den Zonen eines Raums nach Fläche aufgeteilt, angepasst um die Gewichtung der Zone), bei der Raumtemperatur; der Durchfluss dafür wird aus Vor- und Rücklauftemperatur oben berechnet.",
+    "requiredFlowNoteRooms": "Jede Zone braucht die Heizlast des Raums, in dem sie liegt (zwischen den Zonen eines Raums nach Fläche aufgeteilt), bei der Raumtemperatur; der Durchfluss dafür wird aus Vor- und Rücklauftemperatur oben berechnet.",
     "roomNeeds": "braucht {{watts}} W",
     "roomDelivered": "Fußbodenheizung liefert {{watts}} W — {{pct}} % des Bedarfs",
     "roomNoHeating": "Keine Fußbodenheizung in diesem Raum: sein Verlust ist nicht gedeckt.",
     "roomShort": "Es fehlen {{watts}} W: Durchfluss erhöhen oder Kreise ergänzen.",
     "roomsOutputTotal": "Räume brauchen {{need}} W · Fußbodenheizung liefert {{delivered}} W · deckt {{pct}} %",
     "zonesOutsideRooms": "Zonen außerhalb der Räume:",
-    "heatLossWeightRoomShare": "Anteil an der Heizlast des Raums (Gewichtung)"
+    "roomHighlightTitle": "Die Zonen dieses Raums im Plan zeigen"
   },
   "ventTab": {
     "ventilationUnit": "Lüftungsgerät",
@@ -1045,7 +1044,9 @@
   "viewport": {
     "grid": "Raster",
     "gridOff": "Raster anzeigen",
-    "gridOn": "Raster: {{spacing}} Kästchen (Klick zum Ausblenden)"
+    "gridOn": "Raster: {{spacing}} Kästchen (Klick zum Ausblenden)",
+    "roomsHeat": "Räume: benötigte und gelieferte Wärme",
+    "roomsAir": "Räume: benötigte und gelieferte Luft"
   },
   "sampleProject": {
     "title": "Mit einem Beispielhaus beginnen",
@@ -1072,5 +1073,48 @@
     "heated": "Beheizt",
     "unheated": "Unbeheizt",
     "heatedLabel": "{{name}} ist beheizt"
+  },
+  "roomKinds": {
+    "living": "Wohnzimmer",
+    "livingKitchen": "Wohnzimmer + Küche",
+    "bedroom": "Schlafzimmer",
+    "study": "Arbeitszimmer",
+    "kitchen": "Küche",
+    "bathroom": "Bad",
+    "wc": "WC",
+    "utility": "Hauswirtschaftsraum",
+    "hall": "Flur",
+    "storage": "Abstellraum",
+    "other": "Sonstiges"
+  },
+  "roomOverlay": {
+    "heatNeeded": "braucht {{watts}} W",
+    "heatGivenOnly": "erhält {{watts}} W",
+    "heatOf": "{{given}} von {{needed}} W",
+    "noFloorHeating": "keine Fußbodenheizung",
+    "supply": "Zuluft {{given}} / {{needed}} m³/h",
+    "extract": "Abluft {{given}} / {{needed}} m³/h",
+    "supplyOnly": "Zuluft {{given}} m³/h",
+    "extractOnly": "Abluft {{given}} m³/h",
+    "noAirNeeded": "keine Ventile nötig",
+    "setRoomType": "Raumart festlegen"
+  },
+  "roomVent": {
+    "title": "Luft je Raum",
+    "noRooms": "Noch keine Räume: Räume sind die Flächen, die die Wände vollständig umschließen, gezeichnet im Bereich Konstruktion. Mit Räumen zeigt jeder die benötigte Luft gegenüber der Luft seiner Ventile.",
+    "intro": "Die Raumart bestimmt die Luft. Wohnzimmer, Schlafzimmer und Arbeitszimmer erhalten Zuluft, {{perM2}} m³/h je m² Bodenfläche; Abluft wird aus Küche und Bad abgesaugt, je {{kitchen}} m³/h, und aus WC und Hauswirtschaftsraum, {{wc}} m³/h; ein offenes Wohnzimmer mit Küche erhält beides. Die Raumart wird aus dem Raumnamen geschätzt, bis Sie sie festlegen, und Sie können für einen Raum einen eigenen Wert eingeben.",
+    "kind": "Raumart",
+    "kindGuessed": "Automatisch: {{kind}}",
+    "kindNotSet": "Nicht festgelegt",
+    "supplyNeeded": "Benötigte Zuluft",
+    "extractNeeded": "Benötigte Abluft",
+    "given": "Ventile {{value}}",
+    "noAirNeeded": "Luft strömt durch diesen Raum nur hindurch: Er braucht keine eigenen Ventile.",
+    "setKind": "Legen Sie die Raumart fest, um die benötigte Luft zu ermitteln.",
+    "valvesAnyway": "Ventile hier: Zuluft {{supply}}, Abluft {{extract}} m³/h.",
+    "totalSupplyNeeded": "Benötigte Zuluft in diesem Geschoss: {{value}} m³/h",
+    "totalExtractNeeded": "Benötigte Abluft in diesem Geschoss: {{value}} m³/h",
+    "shortRooms": "Zu wenig Luft: {{rooms}}",
+    "untypedRooms": "Keine Raumart, daher keine Luft ermittelt: {{rooms}}"
   }
 }

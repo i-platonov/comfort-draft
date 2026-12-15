@@ -267,7 +267,7 @@
     "deltaFormula": "ΔT {{deltaT}} °C · Q = průtok × ΔT × 4186 J/(kg·K), voda při 1 kg/l",
     "heatOutput": "Tepelný výkon",
     "noZones": "Zatím žádné zóny.",
-    "flowPerZoneNote": "Průtok se nastavuje pro každou zónu — viz karta příslušné zóny na záložce Zóny.",
+    "flowPerZoneNote": "Karta každé zóny ukazuje teplo, které zóna při svém průtoku dodává, teplo, které dodat musí, a průtok, který by to zajistil.",
     "zoneSummary": "{{flow}} l/min ({{rate}}/100m) · {{wPerM2}} W/m² · okruh {{length}} m",
     "totalHeatOutput": "Celkový tepelný výkon: {{value}} W",
     "totalFlowRequired": "Celkový požadovaný průtok: {{value}} l/min",
@@ -278,7 +278,7 @@
     "requiredFlowNote": "Zadejte tepelnou ztrátu celého domu. Rozdělí se mezi zóny podle plochy podlahy (váhou zóny upravíte koupelny, velká okna apod.) a potřebný průtok se vypočítá z teploty přívodu/zpátečky výše.",
     "outdoorDesignTemp": "Venkovní návrhová teplota",
     "targetRoomTemp": "Cílová teplota místnosti",
-    "requiredFlowSummary": "Potřeba {{wPerM2}} W/m² → {{rate}} l/min na 100 m (nyní {{current}})",
+    "requiredFlowSummary": "Potřeba {{watts}} W ({{wPerM2}} W/m²) → {{rate}} l/min na 100 m (nyní {{current}})",
     "requiredFlowUnavailable": "Nelze vypočítat – zadejte tepelnou ztrátu domu; zóna musí mít potrubí a zpátečka být pod přívodem.",
     "requiredOutputTooHigh": "Potřeba více než {{max}} W/m² – podlaha to při komfortní povrchové teplotě nezvládne. Zvažte další vytápění nebo izolaci.",
     "requiredFlowOutOfRange": "Vypočtený průtok je mimo praktický rozsah {{min}}–{{max}} l/min na 100 m. Upravte teploty přívodu/zpátečky nebo délku smyčky.",
@@ -293,16 +293,15 @@
     "coverageDetail": "Místnosti s topnou zónou ztrácejí {{covered}} W z {{building}} W budovy; každá zóna dodává svůj podíl ztráty své místnosti.",
     "uncoveredRooms": "Místnosti bez podlahového topení: {{rooms}}.",
     "roomsSourceNote": "Vypočteno z tepelných ztrát místností (Konstrukce → Místnosti a Ztráty) při jejich teplotách; procento se už nezadává. Bez místností (prostorů ohraničených zdmi) se zde místo toho zadává tepelná ztráta celého domu a procento.",
-    "zoneInRoom": "V místnosti: {{room}}",
     "zoneInNoRoom": "Neleží v žádné místnosti, proto jí není přidělen žádný požadavek.",
-    "requiredFlowNoteRooms": "Každá zóna potřebuje tepelnou ztrátu místnosti, ve které leží (mezi zóny jedné místnosti se dělí podle plochy upravené vahou zóny), při teplotě místnosti; průtok, který ji pokryje, se počítá z teploty přívodu a zpátečky výše.",
+    "requiredFlowNoteRooms": "Každá zóna potřebuje tepelnou ztrátu místnosti, ve které leží (mezi zóny jedné místnosti se dělí podle plochy), při teplotě místnosti; průtok, který ji pokryje, se počítá z teploty přívodu a zpátečky výše.",
     "roomNeeds": "potřebuje {{watts}} W",
     "roomDelivered": "Podlahové topení dodává {{watts}} W — {{pct}} % potřeby",
     "roomNoHeating": "V místnosti není podlahové topení: její ztráta není pokryta.",
     "roomShort": "Chybí {{watts}} W: zvyšte průtok nebo přidejte okruhy.",
     "roomsOutputTotal": "Místnosti potřebují {{need}} W · podlahové topení dodává {{delivered}} W · pokrývá {{pct}} %",
     "zonesOutsideRooms": "Zóny mimo místnosti:",
-    "heatLossWeightRoomShare": "Podíl na tepelné ztrátě místnosti (váha)"
+    "roomHighlightTitle": "Zobrazit zóny této místnosti v plánu"
   },
   "ventTab": {
     "ventilationUnit": "Větrací jednotka",
@@ -1074,7 +1073,9 @@
   "viewport": {
     "grid": "Mřížka",
     "gridOff": "Zobrazit mřížku",
-    "gridOn": "Mřížka: čtverce {{spacing}} (kliknutím skryjete)"
+    "gridOn": "Mřížka: čtverce {{spacing}} (kliknutím skryjete)",
+    "roomsHeat": "Místnosti: potřebné a dodané teplo",
+    "roomsAir": "Místnosti: potřebný a dodaný vzduch"
   },
   "sampleProject": {
     "title": "Začít ukázkovým domem",
@@ -1103,5 +1104,48 @@
     "heated": "Vytápěné",
     "unheated": "Nevytápěné",
     "heatedLabel": "{{name}} je vytápěné"
+  },
+  "roomKinds": {
+    "living": "Obývací pokoj",
+    "livingKitchen": "Obývací pokoj + kuchyň",
+    "bedroom": "Ložnice",
+    "study": "Pracovna",
+    "kitchen": "Kuchyň",
+    "bathroom": "Koupelna",
+    "wc": "WC",
+    "utility": "Technická místnost",
+    "hall": "Chodba",
+    "storage": "Komora",
+    "other": "Jiné"
+  },
+  "roomOverlay": {
+    "heatNeeded": "potřebuje {{watts}} W",
+    "heatGivenOnly": "dostává {{watts}} W",
+    "heatOf": "{{given}} z {{needed}} W",
+    "noFloorHeating": "bez podlahového topení",
+    "supply": "Přívod {{given}} / {{needed}} m³/h",
+    "extract": "Odvod {{given}} / {{needed}} m³/h",
+    "supplyOnly": "Přívod {{given}} m³/h",
+    "extractOnly": "Odvod {{given}} m³/h",
+    "noAirNeeded": "ventily nejsou potřeba",
+    "setRoomType": "nastavte typ místnosti"
+  },
+  "roomVent": {
+    "title": "Vzduch po místnostech",
+    "noRooms": "Zatím žádné místnosti: místnosti jsou prostory zcela uzavřené stěnami, nakreslenými v sekci Konstrukce. S místnostmi ukazuje každá potřebný vzduch proti vzduchu z jejích ventilů.",
+    "intro": "Typ místnosti určuje její vzduch. Obývací pokoje, ložnice a pracovny dostávají čerstvý vzduch, {{perM2}} m³/h na m² podlahy; odpadní vzduch se odvádí z kuchyně a koupelny, každé {{kitchen}} m³/h, a z WC a technické místnosti, {{wc}} m³/h; otevřený obývací pokoj s kuchyní dostává obojí. Typ se odhaduje z názvu místnosti, dokud ho nenastavíte, a pro místnost můžete zadat vlastní hodnotu.",
+    "kind": "Typ místnosti",
+    "kindGuessed": "Automaticky: {{kind}}",
+    "kindNotSet": "Nenastaveno",
+    "supplyNeeded": "Potřebný přívod",
+    "extractNeeded": "Potřebný odvod",
+    "given": "ventily {{value}}",
+    "noAirNeeded": "Vzduch touto místností jen prochází: nepotřebuje vlastní ventily.",
+    "setKind": "Nastavte typ místnosti, aby se určil potřebný vzduch.",
+    "valvesAnyway": "Ventily zde: přívod {{supply}}, odvod {{extract}} m³/h.",
+    "totalSupplyNeeded": "Potřebný přívod v tomto podlaží: {{value}} m³/h",
+    "totalExtractNeeded": "Potřebný odvod v tomto podlaží: {{value}} m³/h",
+    "shortRooms": "Málo vzduchu: {{rooms}}",
+    "untypedRooms": "Bez typu, vzduch neurčen: {{rooms}}"
   }
 }

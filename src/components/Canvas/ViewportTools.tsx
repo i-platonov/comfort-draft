@@ -1,4 +1,4 @@
-import { Grid2x2, Maximize2, RulerDimensionLine } from 'lucide-react';
+import { Grid2x2, LayoutGrid, Maximize2, RulerDimensionLine } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from '../../state/store';
 import { formatGridSpacing, gridSpacingForZoom } from '../../geometry/grid';
@@ -16,6 +16,10 @@ export default function ViewportTools() {
   const showGrid = useStore((state) => state.showGrid);
   const setShowGrid = useStore((state) => state.setShowGrid);
   const pxPerMm = useStore((state) => state.pxPerMm);
+  const designMode = useStore((state) => state.designMode);
+  const showRoomOverlay = useStore((state) => state.showRoomOverlay);
+  const setShowRoomOverlay = useStore((state) => state.setShowRoomOverlay);
+  const roomsTitle = t(designMode === 'ventilation' ? 'viewport.roomsAir' : 'viewport.roomsHeat');
   const gridTitle = showGrid
     ? t('viewport.gridOn', { spacing: formatGridSpacing(gridSpacingForZoom(pxPerMm).minorMm) })
     : t('viewport.gridOff');
@@ -40,6 +44,17 @@ export default function ViewportTools() {
       >
         <Grid2x2 />
       </button>
+      {(designMode === 'heating' || designMode === 'ventilation') && (
+        <button
+          className={`btn icon-btn ${showRoomOverlay ? 'active' : ''}`}
+          onClick={() => setShowRoomOverlay(!showRoomOverlay)}
+          title={roomsTitle}
+          aria-label={roomsTitle}
+          aria-pressed={showRoomOverlay}
+        >
+          <LayoutGrid />
+        </button>
+      )}
       <button
         className="btn icon-btn"
         onClick={() => fitViewToContent(window.innerWidth - 320, window.innerHeight - 44)}

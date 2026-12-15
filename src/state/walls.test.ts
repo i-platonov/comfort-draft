@@ -453,4 +453,25 @@ describe('room settings', () => {
     await damaged.persist.rehydrate();
     expect(damaged.getState().roomDefinitions).toEqual([{ id: 'a', name: 'A', temperatureC: null, anchor: { x: 1, y: 1 } }]);
   });
+
+  it('keep a room type and airflows, refusing an unknown type or a nonsense airflow, and save them', async () => {
+    const store = createUfhStore();
+    store.getState().updateRoomDefinition({ x: 500, y: 500 }, { kind: 'kitchen', requiredExtractM3h: 60 });
+    const [created] = store.getState().roomDefinitions;
+    expect(created).toMatchObject({ name: '', temperatureC: null, kind: 'kitchen', requiredExtractM3h: 60 });
+    store.getState().updateRoomDefinition(created.anchor, { kind: 'garage' as never }, created.id);
+    store.getState().updateRoomDefinition(created.anchor, { requiredSupplyM3h: -5 }, created.id);
+    store.getState().updateRoomDefinition(created.anchor, { requiredSupplyM3h: 1e6 }, created.id);
+    expect(store.getState().roomDefinitions).toEqual([created]);
+    const reloaded = createUfhStore();
+    await reloaded.persist.rehydrate();
+    expect(reloaded.getState().roomDefinitions[0]).toMatchObject({ kind: 'kitchen', requiredExtractM3h: 60 });
+    window.localStorage.setItem(
+      'ufh-designer-store',
+      JSON.stringify({ state: { roomDefinitions: [{ id: 'a', name: 'A', temperatureC: null, kind: 'garage', requiredSupplyM3h: -1, requiredExtractM3h: 40, anchor: { x: 1, y: 1 } }] }, version: 0 }),
+    );
+    const damaged = createUfhStore();
+    await damaged.persist.rehydrate();
+    expect(damaged.getState().roomDefinitions).toEqual([{ id: 'a', name: 'A', temperatureC: null, requiredExtractM3h: 40, anchor: { x: 1, y: 1 } }]);
+  });
 });
