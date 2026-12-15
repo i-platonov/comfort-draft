@@ -12,9 +12,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "render:drawing": "vite-node scripts/render-drawing.ts"
+    "render:drawing": "vite-node scripts/render-drawing.ts",
+    "mcp": "vite-node src/mcp/server.ts --"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "clipper-lib": "^6.4.2",
     "dxf-parser": "^1.1.2",
     "i18next": "^26.4.2",
@@ -24,11 +26,13 @@
     "react-dom": "^18.2.0",
     "react-i18next": "^17.0.14",
     "react-konva": "^18.2.10",
+    "zod": "^4.6.7",
     "zustand": "^4.5.2"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.4.2",
     "@testing-library/react": "^15.0.7",
+    "@types/node": "^22.20.8",
     "@types/react": "^18.2.66",
     "@types/react-dom": "^18.2.22",
     "@typescript-eslint/eslint-plugin": "^7.2.0",
