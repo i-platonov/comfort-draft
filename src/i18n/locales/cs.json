@@ -1055,5 +1055,25 @@
     "title": "Začít ukázkovým domem",
     "text": "Plán je prázdný. Vygenerujte ukázkový přízemní dům se stěnami, dveřmi a okny, podlahovým topením, větráním, elektroinstalací a nábytkem a podívejte se, jak vše funguje dohromady.",
     "generate": "Vygenerovat ukázkový projekt"
+  },
+  "floors": {
+    "label": "Podlaží",
+    "title": "Podlaží",
+    "hint": "Každé podlaží má vlastní plán, stěny a systémy. Podlaží pod ním je zobrazeno slabě, aby se dalo obkreslit.",
+    "ground": "1. nadzemní podlaží",
+    "upper": "{{m}}. nadzemní podlaží",
+    "basement": "Suterén",
+    "lowerBasement": "{{k}}. podzemní podlaží",
+    "addAbove": "Přidat podlaží nad",
+    "addBelow": "Přidat podlaží pod",
+    "addBasement": "Přidat suterén",
+    "name": "Název podlaží",
+    "switchTo": "Pracovat na: {{name}}",
+    "delete": "Smazat podlaží",
+    "confirmDelete": "Smazat {{name}} a vše, co je v něm nakresleno?",
+    "count_one": "{{count}} podlaží",
+    "count_few": "{{count}} podlaží",
+    "count_many": "{{count}} podlaží",
+    "count_other": "{{count}} podlaží"
   }
 }

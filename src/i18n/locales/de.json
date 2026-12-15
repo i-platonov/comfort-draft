@@ -1026,5 +1026,23 @@
     "title": "Mit einem Beispielhaus beginnen",
     "text": "Der Plan ist leer. Erzeugen Sie ein eingeschossiges Beispielhaus mit Wänden, Türen und Fenstern, Fußbodenheizung, Lüftung, Elektrik und Möbeln, um zu sehen, wie alles zusammenspielt.",
     "generate": "Beispielprojekt erzeugen"
+  },
+  "floors": {
+    "label": "Geschoss",
+    "title": "Geschosse",
+    "hint": "Jedes Geschoss hat seinen eigenen Plan, Wände und Systeme. Das Geschoss darunter wird blass angezeigt, zum Nachzeichnen.",
+    "ground": "Erdgeschoss",
+    "upper": "{{n}}. Obergeschoss",
+    "basement": "Keller",
+    "lowerBasement": "{{k}}. Untergeschoss",
+    "addAbove": "Geschoss darüber hinzufügen",
+    "addBelow": "Geschoss darunter hinzufügen",
+    "addBasement": "Keller hinzufügen",
+    "name": "Name des Geschosses",
+    "switchTo": "{{name}} bearbeiten",
+    "delete": "Geschoss löschen",
+    "confirmDelete": "{{name}} und alles darauf Gezeichnete löschen?",
+    "count_one": "{{count}} Geschoss",
+    "count_other": "{{count}} Geschosse"
   }
 }

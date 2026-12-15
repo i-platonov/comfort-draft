@@ -20,6 +20,16 @@ export interface Polygon {
 
 export type PipePath = Point[];
 
+/**
+ * One floor of the building. `level` counts from the ground floor (0): 1 is the floor above
+ * it, -1 the basement. A floor without a `name` is called by its level.
+ */
+export interface Floor {
+  id: string;
+  level: number;
+  name?: string;
+}
+
 export type ZoneConnectionCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
 /**

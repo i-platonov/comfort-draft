@@ -52,6 +52,8 @@ import RoomsTab from './RoomsTab';
 import HeatLossTab from './HeatLossTab';
 import FurnitureTab from './FurnitureTab';
 import DesignModeSelect from './DesignModeSelect';
+import FloorSelect from './FloorSelect';
+import FloorsSection from './FloorsSection';
 import FloorPlanExtractionCard from './FloorPlanExtractionCard';
 import ManifoldCard from './ManifoldCard';
 import LanguageSelector from './LanguageSelector';
@@ -336,6 +338,7 @@ export default function SidePanel() {
                 <LanguageSelector />
             </div>
 
+            <FloorSelect />
             <DesignModeSelect />
 
             <div className="side-panel-tabs">
@@ -507,6 +510,8 @@ export default function SidePanel() {
                         </button>
                         {projectError && <p className="error">{projectError}</p>}
                     </section>
+
+                    <FloorsSection />
 
                     <section className="panel-section">
                         <h2><Map /> {t('sidePanel.floorPlan.title')}</h2>
