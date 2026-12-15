@@ -6,13 +6,15 @@
     "cs": "Tschechisch"
   },
   "designMode": {
+    "label": "Bereich",
     "heating": "Heizung",
     "ventilation": "Lüftung",
     "plumbing": "Sanitär",
     "electrical": "Elektro",
     "tiles": "Fliesen",
     "ceiling": "Decke",
-    "construction": "Konstruktion"
+    "construction": "Konstruktion",
+    "furniture": "Möbel"
   },
   "tabs": {
     "setup": "Einrichtung",
@@ -28,7 +30,8 @@
     "building": "Gebäude",
     "openings": "Öffnungen",
     "heatLoss": "Verluste",
-    "rooms": "Räume"
+    "rooms": "Räume",
+    "furniture": "Möbel"
   },
   "toolbar": {
     "select": "Auswählen",
@@ -53,7 +56,8 @@
     "drawWall": "Wand zeichnen",
     "placeDoor": "Tür platzieren",
     "placeWindow": "Fenster platzieren",
-    "placeSkylight": "Dachfenster platzieren"
+    "placeSkylight": "Dachfenster platzieren",
+    "placeFurniture": "Möbel platzieren"
   },
   "toolHints": {
     "drawZone": "Klicken, um Punkte hinzuzufügen. Doppelklick oder Enter zum Schließen.",
@@ -78,7 +82,8 @@
     "placeLight": "Klicken, um eine Leuchte zu platzieren. Bleibt aktiv, sodass mehrere hintereinander platziert werden können.",
     "placeSwitch": "Klicken, um einen Schalter zu platzieren. Bleibt aktiv, sodass mehrere hintereinander platziert werden können.",
     "placeSocket": "Klicken, um eine Steckdose zu platzieren. Bleibt aktiv, sodass mehrere hintereinander platziert werden können.",
-    "placeMainUnit": "Klicken, um das elektrische Hauptgerät (Sicherungskasten) zu platzieren."
+    "placeMainUnit": "Klicken, um das elektrische Hauptgerät (Sicherungskasten) zu platzieren.",
+    "placeFurniture": "Klicken Sie in den Plan, um das im Möbel-Tab gewählte Stück zu platzieren. Bleibt aktiv, sodass Sie mehrere nacheinander setzen können; Esc wechselt zurück zu Auswählen, wo Sie ein Stück verschieben, mit den Griffen skalieren und drehen können."
   },
   "topToolbar": {
     "manifoldsPlaced_one": "{{count}} Verteiler platziert",
@@ -958,5 +963,56 @@
     "orphansTitle": "Einstellungen ohne Raum",
     "orphansNote": "Diese Namen und Temperaturen gehörten zu Räumen, die es nach der Änderung der Wände nicht mehr gibt.",
     "delete": "Löschen"
+  },
+  "furniture": {
+    "catalogTitle": "Katalog",
+    "catalogHint": "Wählen Sie ein Stück und klicken Sie dann in den Plan. Möbel werden durchscheinend unter Wänden, Rohren und Kanälen gezeichnet.",
+    "showInOtherWorkspaces": "Möbel in anderen Bereichen anzeigen",
+    "placedTitle": "Platziert ({{count}})",
+    "empty": "Noch keine Möbel.",
+    "name": "Name",
+    "width": "Breite",
+    "depth": "Tiefe",
+    "rotation": "Drehung",
+    "rotate": "Um 90° drehen",
+    "duplicate": "Duplizieren",
+    "delete": "Löschen",
+    "kinds": {
+      "sofa": "Sofa",
+      "sofaBed": "Schlafsofa",
+      "cornerSofa": "Ecksofa (L-Form)",
+      "armchair": "Sessel",
+      "tv": "Fernseher",
+      "tvStand": "TV-Lowboard",
+      "coffeeTable": "Couchtisch",
+      "diningTable": "Esstisch",
+      "chair": "Stuhl",
+      "bed": "Doppelbett",
+      "singleBed": "Einzelbett",
+      "nightstand": "Nachttisch",
+      "wardrobe": "Kleiderschrank",
+      "desk": "Schreibtisch",
+      "kitchenCounter": "Küchenzeile",
+      "kitchenSink": "Küchenspüle",
+      "oven": "Herd / Backofen",
+      "fridge": "Kühlschrank",
+      "dishwasher": "Geschirrspüler",
+      "washingMachine": "Waschmaschine",
+      "bathtub": "Badewanne",
+      "shower": "Dusche",
+      "toilet": "WC",
+      "urinal": "Urinal",
+      "washbasin": "Waschbecken",
+      "installationWall": "Vorwand (Trockenbau)",
+      "heatPumpIndoor": "Wärmepumpe (Innenmodul)",
+      "heatPumpOutdoor": "Wärmepumpe (Außenmodul)",
+      "mvhrUnit": "Lüftungsgerät mit WRG",
+      "chimney": "Schornstein (eingebaut)",
+      "pvBattery": "PV-Batteriespeicher",
+      "inverter": "Wechselrichter",
+      "distributionBoard": "Hauptverteiler",
+      "rug": "Teppich"
+    },
+    "mirror": "Spiegeln"
   }
 }

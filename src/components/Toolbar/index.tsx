@@ -9,6 +9,7 @@ import {
     MousePointer2,
     Plug,
     RectangleHorizontal,
+    Sofa,
     Repeat,
     Snowflake,
     Sun,
@@ -76,6 +77,11 @@ const CEILING_TOOL_OPTIONS: ToolOption[] = [
   { mode: 'drawCeilingRect', labelKey: 'toolbar.rectZone', Icon: RectangleHorizontal },
 ];
 
+const FURNITURE_TOOL_OPTIONS: ToolOption[] = [
+  { mode: 'select', labelKey: 'toolbar.select', Icon: MousePointer2 },
+  { mode: 'placeFurniture', labelKey: 'toolbar.placeFurniture', Icon: Sofa },
+];
+
 export default function Toolbar() {
   const { t } = useTranslation();
   const toolMode = useStore((state) => state.toolMode);
@@ -94,7 +100,9 @@ export default function Toolbar() {
               ? CEILING_TOOL_OPTIONS
               : designMode === 'construction'
                 ? CONSTRUCTION_TOOL_OPTIONS
-                : TILE_TOOL_OPTIONS;
+                : designMode === 'furniture'
+                  ? FURNITURE_TOOL_OPTIONS
+                  : TILE_TOOL_OPTIONS;
 
   return (
     <div className="top-toolbar-tools" role="toolbar">

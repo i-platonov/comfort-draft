@@ -427,39 +427,118 @@ input {
  */
 .design-mode-switcher {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--border);
   background: var(--surface-sunken);
 }
 
-.design-mode-btn {
+
+.design-mode-dropdown {
+  position: relative;
   flex: 1;
+  min-width: 0;
+}
+
+.design-mode-trigger {
+  width: 100%;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px;
+  gap: 8px;
+  padding: 7px 10px;
+  background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: 6px;
-  background: var(--surface);
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-
-.design-mode-btn:hover {
   color: var(--text);
-  border-color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
 }
 
-.design-mode-btn.active {
-  background: var(--accent);
+.design-mode-trigger:hover {
+  border-color: var(--text-muted);
+}
+
+.design-mode-trigger:focus-visible,
+.design-mode-trigger.open {
+  outline: none;
   border-color: var(--accent);
-  color: var(--text-inverse);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.design-mode-trigger-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.design-mode-option-icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.design-mode-chevron {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.design-mode-trigger.open .design-mode-chevron {
+  transform: rotate(180deg);
+}
+
+.design-mode-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  list-style: none;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+}
+
+.design-mode-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 5px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.design-mode-option.active {
+  background: var(--hover-tint);
+}
+
+.design-mode-option.selected {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.design-mode-option span {
+  flex: 1;
+}
+
+.design-mode-check {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
 }
 
 .tool-btn {
@@ -1195,4 +1274,26 @@ input {
   border-left: 2px solid var(--accent);
   background: var(--accent-soft);
   border-radius: 0 6px 6px 0;
+}
+
+/* Furniture catalog: a compact grid of pieces to pick and place. */
+.furniture-catalog {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.furniture-catalog-item {
+  justify-content: center;
+  min-width: 0;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+/* A long name ends in an ellipsis instead of being cut off at both ends; the full name is in the tooltip. */
+.furniture-catalog-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

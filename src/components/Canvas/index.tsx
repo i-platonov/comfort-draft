@@ -30,6 +30,8 @@ import ElectricalLayer from './ElectricalLayer';
 import TileLayer from './TileLayer';
 import CeilingLayer from './CeilingLayer';
 import WallLayer from './WallLayer';
+import FurnitureLayer, { FurnitureHandlesLayer } from './FurnitureLayer';
+import { FURNITURE_KINDS, type FurnitureKind } from '../../types';
 import { canvas } from '../../theme';
 import { getDuctIncomingDirection, snapFirstDuctPoint } from '../../geometry/ductRouting';
 import { WALL_SNAP_RADIUS_PX, wallEndPoint } from '../../geometry/wallSnap';
@@ -166,7 +168,18 @@ export default function Canvas() {
     showRoomHeatLoss,
     showRooms,
     selectRoomAt,
+    furniture,
+    selectedFurnitureId,
+    furnitureKindToPlace,
+    showFurniture,
+    placeFurnitureAt,
+    selectFurniture,
   } = useStore();
+
+  const furnitureLabels = useMemo(
+    () => Object.fromEntries(FURNITURE_KINDS.map((kind) => [kind, t(`furniture.kinds.${kind}`)])) as Record<FurnitureKind, string>,
+    [t],
+  );
 
   useEffect(() => {
     const handleResize = () => {
@@ -341,6 +354,11 @@ export default function Canvas() {
       return;
     }
 
+    if (toolMode === 'placeFurniture') {
+      placeFurnitureAt(position);
+      return;
+    }
+
     // In the construction workspace a click on a room's floor selects the room (a click on a wall selects the wall instead).
     if (designMode === 'construction' && toolMode === 'select') {
       const room = roomAt(rooms, position);
@@ -456,6 +474,7 @@ export default function Canvas() {
       selectWaterSource(null);
       selectSewerConnection(null);
       selectFixture(null);
+      selectFurniture(null);
       if (
         toolMode === 'editBoundary' ||
         toolMode === 'editSpiral' ||
@@ -510,6 +529,8 @@ export default function Canvas() {
     selectWaterSource,
     selectSewerConnection,
     selectFixture,
+    selectFurniture,
+    placeFurnitureAt,
     setToolMode,
     startDrawRect,
     toolMode,
@@ -568,7 +589,7 @@ export default function Canvas() {
       if (pos) setMousePos(pos);
       return;
     }
-    if (toolMode === 'placeDoor' || toolMode === 'placeWindow' || toolMode === 'placeSkylight') {
+    if (toolMode === 'placeDoor' || toolMode === 'placeWindow' || toolMode === 'placeSkylight' || toolMode === 'placeFurniture') {
       const pos = getPointerPos();
       if (pos) setMousePos(pos);
       return;
@@ -671,7 +692,8 @@ export default function Canvas() {
     toolMode === 'drawTileRect' ||
     toolMode === 'drawCeilingZone' ||
     toolMode === 'drawCeilingRect' ||
-    toolMode === 'drawWall'
+    toolMode === 'drawWall' ||
+    toolMode === 'placeFurniture'
       ? 'crosshair'
       : toolMode === 'panBackground'
         ? 'grab'
@@ -830,7 +852,11 @@ export default function Canvas() {
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={endBackgroundPan}
-      onMouseLeave={endBackgroundPan}
+      onMouseLeave={() => {
+        endBackgroundPan();
+        // No ghost left behind where the pointer last was once it is off the plan.
+        if (toolMode === 'placeFurniture') setMousePos(null);
+      }}
       onWheel={handleWheel}
       draggable={toolMode === 'select' && !calibration.active}
       x={stageX}
@@ -858,6 +884,17 @@ export default function Canvas() {
           mmPerPixel={background.mmPerPixel}
           naturalWidth={background.naturalWidth}
           naturalHeight={background.naturalHeight}
+        />
+      )}
+
+      {/* Under every system, so a piece never hides a wall, pipe or duct drawn over it. */}
+      {furniture.length > 0 && (designMode === 'furniture' || showFurniture) && (
+        <FurnitureLayer
+          furniture={furniture}
+          selectedId={selectedFurnitureId}
+          interactive={designMode === 'furniture'}
+          pxPerMm={pxPerMm}
+          kindLabels={furnitureLabels}
         />
       )}
 
@@ -944,6 +981,17 @@ export default function Canvas() {
 
       {designMode === 'construction' && (
         <SkylightLayer skylights={skylights} highlightedIds={checkedOpeningIds} interactive={toolMode === 'select'} pxPerMm={pxPerMm} />
+      )}
+
+      {/* Above the walls, so the handles of a piece standing against one can still be grabbed. */}
+      {designMode === 'furniture' && (
+        <FurnitureHandlesLayer
+          selectedId={selectedFurnitureId}
+          enabled={toolMode === 'select'}
+          pxPerMm={pxPerMm}
+          furniture={furniture}
+          ghost={toolMode === 'placeFurniture' && mousePos ? { kind: furnitureKindToPlace, position: mousePos } : null}
+        />
       )}
 
       <MeasureLayer measurement={measurement} pointer={mousePos} pxPerMm={pxPerMm} />

@@ -1,4 +1,5 @@
 import { DOOR_TYPES } from '../types';
+import { DEFAULT_FURNITURE_SIZE_MM, clampFurnitureSize, hydrateFurniture, normalizeRotationDeg } from '../geometry/furniture';
 import type { DoorType } from '../types';
 import { create, type StateCreator } from 'zustand';
 import { createJSONStorage, persist, type PersistOptions } from 'zustand/middleware';
@@ -10,6 +11,8 @@ import {
   CeilingZone,
   CwProfileSize,
   DesignMode,
+  FurnitureItem,
+  FurnitureKind,
   ConstructionSettings,
   DrawingSheetSettings,
   InsulationLayer,
@@ -775,6 +778,24 @@ interface StoreState {
   updateSkylight: (id: string, patch: Partial<Pick<Skylight, 'name' | 'widthMm' | 'heightMm' | 'position'>>) => void;
   deleteSkylights: (ids: string[]) => void;
   updateSkylightsUw: (ids: string[], uw: number | undefined) => void;
+
+  /** Furniture on the plan — context for laying out the systems around it. */
+  furniture: FurnitureItem[];
+  selectedFurnitureId: string | null;
+  /** Bumped on every canvas selection, so the Furniture tab scrolls the card into view even on a re-click. */
+  furnitureFocusNonce: number;
+  /** The piece the "place furniture" tool puts down: chosen in the Furniture tab's catalog. */
+  furnitureKindToPlace: FurnitureKind;
+  /** Whether furniture is drawn in the other workspaces too (faintly, under their systems). Saved with the project. */
+  showFurniture: boolean;
+  setShowFurniture: (show: boolean) => void;
+  /** Pick a piece from the catalog and arm the place tool with it. */
+  startPlacingFurniture: (kind: FurnitureKind) => void;
+  placeFurnitureAt: (position: Point) => void;
+  selectFurniture: (id: string | null) => void;
+  updateFurniture: (id: string, patch: Partial<Pick<FurnitureItem, 'name' | 'position' | 'widthMm' | 'depthMm' | 'rotationDeg' | 'mirrored'>>) => void;
+  deleteFurniture: (id: string) => void;
+  duplicateFurniture: (id: string) => void;
 }
 
 export type PersistedZone = Pick<
@@ -873,6 +894,9 @@ export interface PersistedStoreState {
   skylights?: Skylight[];
   roomDefinitions?: RoomDefinition[];
   wallOrthoSnap?: boolean;
+  /** Optional: projects saved before furniture have none. */
+  furniture?: FurnitureItem[];
+  showFurniture?: boolean;
 }
 
 export type CeilingZonePatch = Partial<Omit<CeilingZone, 'id' | 'polygon'>>;
@@ -894,6 +918,7 @@ let ceilingZoneCounter = 1;
 let manualWallCounter = 1;
 let insulationLayerCounter = 1;
 let skylightCounter = 1;
+let furnitureCounter = 1;
 let roomCounter = 1;
 const ROOM_NAME_MAX = 60;
 
@@ -925,6 +950,9 @@ function createTransientState(): Pick<
   | 'tileZoneFocusNonce'
   | 'selectedCeilingZoneId'
   | 'ceilingZoneFocusNonce'
+  | 'selectedFurnitureId'
+  | 'furnitureFocusNonce'
+  | 'furnitureKindToPlace'
   | 'selectedWallIds'
   | 'selectedOpeningId'
   | 'checkedOpeningIds'
@@ -961,6 +989,9 @@ function createTransientState(): Pick<
     tileZoneFocusNonce: 0,
     selectedCeilingZoneId: null,
     ceilingZoneFocusNonce: 0,
+    selectedFurnitureId: null,
+    furnitureFocusNonce: 0,
+    furnitureKindToPlace: 'sofa',
     selectedWallIds: [],
     selectedOpeningId: null,
     checkedOpeningIds: [],
@@ -2335,6 +2366,8 @@ export function partializeStoreState(state: StoreState): PersistedStoreState {
     skylights: state.skylights,
     roomDefinitions: state.roomDefinitions,
     wallOrthoSnap: state.wallOrthoSnap,
+    furniture: state.furniture,
+    showFurniture: state.showFurniture,
   };
 }
 
@@ -2453,6 +2486,8 @@ export function mergePersistedStoreState(
     skylights: hydrateSkylights(persisted.skylights),
     roomDefinitions: hydrateRoomDefinitions(persisted.roomDefinitions),
     wallOrthoSnap: typeof persisted.wallOrthoSnap === 'boolean' ? persisted.wallOrthoSnap : true,
+    furniture: hydrateFurniture(persisted.furniture),
+    showFurniture: typeof persisted.showFurniture === 'boolean' ? persisted.showFurniture : true,
   };
   const zones = recomputeZones(merged.zones, merged.manifolds);
   const deflectors = recomputeDeflectors(merged.deflectors, merged.distributionBoxes);
@@ -2622,6 +2657,8 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   skylights: [],
   roomDefinitions: [],
   wallOrthoSnap: true,
+  furniture: [],
+  showFurniture: true,
   defaultColdDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotReturnDiameterMm: DEFAULT_HOT_RETURN_DIAMETER_MM,
@@ -2685,6 +2722,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
       selectedElectricalCircuitId: null,
       selectedTileZoneId: null,
       selectedCeilingZoneId: null,
+      selectedFurnitureId: null,
     }),
 
   placeManifoldAt: (pt) => {
@@ -4973,6 +5011,68 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
     if (uw !== undefined && !isValidUw(uw)) return;
     const chosen = new Set(ids);
     set({ skylights: get().skylights.map((skylight) => (chosen.has(skylight.id) ? { ...skylight, uw } : skylight)) });
+  },
+
+  setShowFurniture: (show) => set({ showFurniture: show }),
+
+  startPlacingFurniture: (kind) =>
+    set({
+      furnitureKindToPlace: kind,
+      toolMode: 'placeFurniture',
+      drawingPoints: [],
+      drawRectStart: null,
+      drawWallStart: null,
+      routing: null,
+      ductRouting: null,
+      plumbingRouting: null,
+    }),
+
+  placeFurnitureAt: (position) => {
+    if (!Number.isFinite(position.x) || !Number.isFinite(position.y)) return;
+    const { furniture, furnitureKindToPlace: kind, furnitureFocusNonce } = get();
+    const id = `furniture-${Date.now()}-${furnitureCounter++}`;
+    const item: FurnitureItem = {
+      id,
+      kind,
+      name: '',
+      position: { x: position.x, y: position.y },
+      ...DEFAULT_FURNITURE_SIZE_MM[kind],
+      rotationDeg: 0,
+    };
+    set({ furniture: [...furniture, item], selectedFurnitureId: id, furnitureFocusNonce: furnitureFocusNonce + 1 });
+  },
+
+  selectFurniture: (id) => set({ selectedFurnitureId: id, furnitureFocusNonce: get().furnitureFocusNonce + 1 }),
+
+  updateFurniture: (id, patch) => {
+    if (patch.position !== undefined && !(Number.isFinite(patch.position.x) && Number.isFinite(patch.position.y))) return;
+    if (patch.widthMm !== undefined && !Number.isFinite(patch.widthMm)) return;
+    if (patch.depthMm !== undefined && !Number.isFinite(patch.depthMm)) return;
+    if (patch.rotationDeg !== undefined && !Number.isFinite(patch.rotationDeg)) return;
+    const clean: Partial<FurnitureItem> = { ...patch };
+    if (patch.widthMm !== undefined) clean.widthMm = clampFurnitureSize(patch.widthMm);
+    if (patch.depthMm !== undefined) clean.depthMm = clampFurnitureSize(patch.depthMm);
+    if (patch.rotationDeg !== undefined) clean.rotationDeg = normalizeRotationDeg(patch.rotationDeg);
+    set({ furniture: get().furniture.map((item) => (item.id === id ? { ...item, ...clean } : item)) });
+  },
+
+  deleteFurniture: (id) => {
+    const { furniture, selectedFurnitureId } = get();
+    set({
+      furniture: furniture.filter((item) => item.id !== id),
+      selectedFurnitureId: selectedFurnitureId === id ? null : selectedFurnitureId,
+    });
+  },
+
+  duplicateFurniture: (id) => {
+    const { furniture, furnitureFocusNonce } = get();
+    const source = furniture.find((item) => item.id === id);
+    if (!source) return;
+    const copyId = `furniture-${Date.now()}-${furnitureCounter++}`;
+    // Offset diagonally so the copy is visibly separate and can be grabbed.
+    const offset = Math.min(source.widthMm, source.depthMm) / 2 + 100;
+    const copy: FurnitureItem = { ...source, id: copyId, position: { x: source.position.x + offset, y: source.position.y + offset } };
+    set({ furniture: [...furniture, copy], selectedFurnitureId: copyId, furnitureFocusNonce: furnitureFocusNonce + 1 });
   },
 
   updateOpeningSwing: (id, patch) => {
