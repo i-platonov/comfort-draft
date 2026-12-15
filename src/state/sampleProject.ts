@@ -70,9 +70,10 @@ const MANIFOLD_PORT_PADDING_MM = 120;
 
 const centre = (rect: Rect): Point => ({ x: (rect.x0 + rect.x1) / 2, y: (rect.y0 + rect.y1) / 2 });
 
-/** True when the project has nothing in it yet — no plan, walls or anything drawn in any workspace. */
+/** True when the project has nothing in it yet — a single floor, with no plan, walls or anything drawn in any workspace. */
 export function isProjectEmpty(state: StoreState): boolean {
   return (
+    state.floors.length === 1 &&
     state.background === null &&
     state.walls.length === 0 &&
     state.zones.length === 0 &&

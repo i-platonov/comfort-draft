@@ -1,6 +1,15 @@
 import { DOOR_TYPES } from '../types';
 import { DEFAULT_FURNITURE_SIZE_MM, clampFurnitureSize, hydrateFurniture, normalizeRotationDeg } from '../geometry/furniture';
-import type { DoorType } from '../types';
+import type { DoorType, Floor } from '../types';
+import {
+  DEFAULT_FLOORS,
+  emptyFloorData,
+  GROUND_FLOOR_ID,
+  hydrateFloors,
+  hydrateOtherFloorData,
+  pickFloorData,
+  type FloorData,
+} from './floors';
 import { create, type StateCreator } from 'zustand';
 import { createJSONStorage, persist, type PersistOptions } from 'zustand/middleware';
 import {
@@ -798,6 +807,21 @@ export interface StoreState {
   /** Whether the millimetre grid is drawn under the plan. Saved with the project. */
   showGrid: boolean;
   setShowGrid: (show: boolean) => void;
+
+  /** The building's floors, bottom to top. One to start with: no basement, a single storey. */
+  floors: Floor[];
+  /** The floor being worked on: its drawing is the one in the fields above. */
+  activeFloorId: string;
+  /** Every other floor's drawing, as saved, by floor id. */
+  otherFloorData: Record<string, FloorData>;
+  /** Put the current floor's drawing away and bring up another's. */
+  switchFloor: (floorId: string) => void;
+  /** Add a floor on top of the building, or one under it (a basement), and switch to it. */
+  addFloor: (where: 'above' | 'below') => void;
+  /** Name a floor; an empty name goes back to calling it by its level. */
+  renameFloor: (floorId: string, name: string) => void;
+  /** Delete a floor and everything drawn on it; the last floor can't be. The ones above or below close up. */
+  deleteFloor: (floorId: string) => void;
   /** Pick a piece from the catalog and arm the place tool with it. */
   startPlacingFurniture: (kind: FurnitureKind) => void;
   placeFurnitureAt: (position: Point) => void;
@@ -907,6 +931,10 @@ export interface PersistedStoreState {
   furniture?: FurnitureItem[];
   showFurniture?: boolean;
   showGrid?: boolean;
+  /** Optional: projects saved before floors are a single floor. */
+  floors?: Floor[];
+  activeFloorId?: string;
+  otherFloorData?: Record<string, FloorData>;
 }
 
 export type CeilingZonePatch = Partial<Omit<CeilingZone, 'id' | 'polygon'>>;
@@ -929,6 +957,7 @@ let manualWallCounter = 1;
 let insulationLayerCounter = 1;
 let skylightCounter = 1;
 let furnitureCounter = 1;
+let floorCounter = 1;
 let roomCounter = 1;
 const ROOM_NAME_MAX = 60;
 
@@ -2459,7 +2488,18 @@ export function partializeStoreState(state: StoreState): PersistedStoreState {
     furniture: state.furniture,
     showFurniture: state.showFurniture,
     showGrid: state.showGrid,
+    floors: state.floors,
+    activeFloorId: state.activeFloorId,
+    otherFloorData: state.otherFloorData,
   };
+}
+
+function hydrateFloorState(persisted: Partial<PersistedStoreState>): Pick<StoreState, 'floors' | 'activeFloorId' | 'otherFloorData'> {
+  const floors = hydrateFloors(persisted.floors);
+  const activeFloorId = floors.some((floor) => floor.id === persisted.activeFloorId)
+    ? (persisted.activeFloorId as string)
+    : (floors.find((floor) => floor.level === 0) ?? floors[0]).id;
+  return { floors, activeFloorId, otherFloorData: hydrateOtherFloorData(persisted.otherFloorData, floors, activeFloorId) };
 }
 
 export function mergePersistedStoreState(
@@ -2580,6 +2620,7 @@ export function mergePersistedStoreState(
     furniture: hydrateFurniture(persisted.furniture),
     showFurniture: typeof persisted.showFurniture === 'boolean' ? persisted.showFurniture : true,
     showGrid: typeof persisted.showGrid === 'boolean' ? persisted.showGrid : false,
+    ...hydrateFloorState(persisted),
   };
   const zones = recomputeZones(merged.zones, merged.manifolds);
   const deflectors = recomputeDeflectors(merged.deflectors, merged.distributionBoxes);
@@ -2753,6 +2794,9 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   furniture: [],
   showFurniture: true,
   showGrid: false,
+  floors: DEFAULT_FLOORS,
+  activeFloorId: GROUND_FLOOR_ID,
+  otherFloorData: {},
   defaultColdDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotDiameterMm: DEFAULT_SUPPLY_DIAMETER_MM,
   defaultHotReturnDiameterMm: DEFAULT_HOT_RETURN_DIAMETER_MM,
@@ -5112,6 +5156,63 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
 
   setShowFurniture: (show) => set({ showFurniture: show }),
   setShowGrid: (show) => set({ showGrid: show }),
+
+  switchFloor: (floorId) => {
+    const state = get();
+    if (floorId === state.activeFloorId || !state.floors.some((floor) => floor.id === floorId)) return;
+    const saved = partializeStoreState(state);
+    const { [floorId]: incoming, ...others } = state.otherFloorData;
+    // Load the other floor exactly as a saved project is loaded, so everything derived from
+    // its drawing — spirals, lengths, routes — is rebuilt the same way.
+    const loaded = mergePersistedStoreState(
+      { ...saved, ...(incoming ?? emptyFloorData()), activeFloorId: floorId, otherFloorData: { ...others, [state.activeFloorId]: pickFloorData(saved as unknown as Record<string, unknown>) } },
+      state,
+    );
+    set({ ...loaded, designMode: state.designMode, toolMode: 'select' });
+  },
+
+  addFloor: (where) => {
+    const { floors } = get();
+    const levels = floors.map((floor) => floor.level);
+    const level = where === 'above' ? Math.max(...levels) + 1 : Math.min(...levels) - 1;
+    const floor: Floor = { id: `floor-${Date.now()}-${floorCounter++}`, level };
+    set({ floors: [...floors, floor].sort((a, b) => a.level - b.level) });
+    get().switchFloor(floor.id);
+  },
+
+  renameFloor: (floorId, name) =>
+    set({
+      floors: get().floors.map((floor) => {
+        if (floor.id !== floorId) return floor;
+        const { name: _previous, ...rest } = floor;
+        void _previous;
+        return name.trim() ? { ...rest, name } : rest;
+      }),
+    }),
+
+  deleteFloor: (floorId) => {
+    const { floors, activeFloorId } = get();
+    const doomed = floors.find((floor) => floor.id === floorId);
+    if (!doomed || floors.length <= 1) return;
+    if (floorId === activeFloorId) {
+      // Step onto the nearest floor first, so there's always one being worked on.
+      const nearest = floors
+        .filter((floor) => floor.id !== floorId)
+        .sort((a, b) => Math.abs(a.level - doomed.level) - Math.abs(b.level - doomed.level) || b.level - a.level)[0];
+      get().switchFloor(nearest.id);
+    }
+    // Close the gap: the floors above it come down a level (or those below come up, for a basement).
+    const remaining = get()
+      .floors.filter((floor) => floor.id !== floorId)
+      .map((floor) => {
+        if (doomed.level >= 0 && floor.level > doomed.level) return { ...floor, level: floor.level - 1 };
+        if (doomed.level < 0 && floor.level < doomed.level) return { ...floor, level: floor.level + 1 };
+        return floor;
+      });
+    const { [floorId]: _gone, ...otherFloorData } = get().otherFloorData;
+    void _gone;
+    set({ floors: remaining, otherFloorData });
+  },
 
   startPlacingFurniture: (kind) =>
     set({

@@ -1026,5 +1026,23 @@
     "title": "Start from a sample house",
     "text": "The plan is empty. Generate a sample single-storey house with walls, doors and windows, underfloor heating, ventilation, electrics and furniture to see how everything fits together.",
     "generate": "Generate sample project"
+  },
+  "floors": {
+    "label": "Floor",
+    "title": "Floors",
+    "hint": "Each floor has its own plan, walls and systems. The floor below is shown faintly, to draw over.",
+    "ground": "1st floor",
+    "upper": "{{ordinal}} floor",
+    "basement": "Basement",
+    "lowerBasement": "Basement {{k}}",
+    "addAbove": "Add floor above",
+    "addBelow": "Add floor below",
+    "addBasement": "Add basement",
+    "name": "Floor name",
+    "switchTo": "Work on {{name}}",
+    "delete": "Delete floor",
+    "confirmDelete": "Delete {{name}} and everything drawn on it?",
+    "count_one": "{{count}} floor",
+    "count_other": "{{count}} floors"
   }
 }

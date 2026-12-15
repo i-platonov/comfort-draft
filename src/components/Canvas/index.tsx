@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Opening } from '../../types';
+import type { Opening, Wall } from '../../types';
 import Konva from 'konva';
 import { Arrow, Circle, Layer, Line, Rect, Stage, Text } from 'react-konva';
 import { useTranslation } from 'react-i18next';
@@ -32,6 +32,7 @@ import CeilingLayer from './CeilingLayer';
 import WallLayer from './WallLayer';
 import FurnitureLayer, { FurnitureHandlesLayer } from './FurnitureLayer';
 import GridLayer from './GridLayer';
+import FloorBelowLayer from './FloorBelowLayer';
 import { FURNITURE_KINDS, type FurnitureKind } from '../../types';
 import { canvas } from '../../theme';
 import { getDuctIncomingDirection, snapFirstDuctPoint } from '../../geometry/ductRouting';
@@ -176,7 +177,18 @@ export default function Canvas() {
     showFurniture,
     placeFurnitureAt,
     selectFurniture,
+    floors,
+    activeFloorId,
+    otherFloorData,
   } = useStore();
+
+  // The walls of the floor directly below this one, shown faintly to draw over.
+  const floorBelowWalls = useMemo(() => {
+    const active = floors.find((floor) => floor.id === activeFloorId);
+    const below = active ? floors.find((floor) => floor.level === active.level - 1) : undefined;
+    const walls = below ? otherFloorData[below.id]?.walls : undefined;
+    return Array.isArray(walls) ? (walls as Wall[]) : [];
+  }, [floors, activeFloorId, otherFloorData]);
 
   const furnitureLabels = useMemo(
     () => Object.fromEntries(FURNITURE_KINDS.map((kind) => [kind, t(`furniture.kinds.${kind}`)])) as Record<FurnitureKind, string>,
@@ -888,6 +900,8 @@ export default function Canvas() {
           naturalHeight={background.naturalHeight}
         />
       )}
+
+      {floorBelowWalls.length > 0 && <FloorBelowLayer walls={floorBelowWalls} />}
 
       {showGrid && (
         <GridLayer pxPerMm={pxPerMm} stageX={stageX} stageY={stageY} width={viewport.width} height={viewport.height} />

@@ -1336,3 +1336,84 @@ input {
   line-height: 1.5;
   color: var(--text-muted);
 }
+
+/* The floor being worked on: above the workspace dropdown, in the same band. */
+.floor-switcher {
+  padding: 10px 16px 0;
+  background: var(--surface-sunken);
+}
+
+.floor-count {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--hover-tint);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.floor-option-add {
+  color: var(--text-muted);
+}
+
+.floor-option:not(.floor-option-add) + .floor-option-add {
+  margin-top: 4px;
+  border-top: 1px solid var(--border);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.floor-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.floor-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.floor-row-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.floor-row-pick svg {
+  width: 15px;
+  height: 15px;
+}
+
+.floor-row.active .floor-row-pick {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.floor-row-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.floor-row.active .floor-row-name {
+  font-weight: 600;
+}
+
+.floor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
