@@ -5,13 +5,19 @@ import { otherFloorsZoneWeightM2 } from './floors';
 import { zoneHeatDemand, type ZoneHeatDemand } from '../geometry/zoneHeatDemand';
 import type { RoomHeatLoss } from '../geometry/roomHeatLoss';
 import { zoneQuantities } from '../geometry/quantities';
+import { pipeHeatByRoom } from '../geometry/leaderHeat';
 
 export interface RoomHeatOutput {
   room: RoomHeatLoss;
   /** The heating zones in the room, as indices into the store's `zones`. */
   zoneIndices: number[];
-  /** What the room's zones give at their current flow, W. */
+  /**
+   * What floor heating gives the room at the current flows, W: the loops of its zones, and every
+   * leader while it runs through the room — its own zones' and other rooms'.
+   */
   deliveredW: number;
+  /** The part of `deliveredW` from other rooms' leaders running through, W. */
+  passingLeadersW: number;
   /** What the room needs: its heat loss, W (a room gaining heat needs none). */
   requiredW: number;
   /** `deliveredW` as a share of `requiredW`, %, or null when the room needs nothing. */
@@ -24,6 +30,8 @@ export interface RoomHeatOutputs {
   rooms: RoomHeatOutput[];
   /** Zones that lie in no room, as indices into `zones`. */
   zonesOutsideRooms: number[];
+  /** Per zone (as `zones`): what its leader gives off outside the zone's own room, W. */
+  leaderElsewhereW: number[];
 }
 
 /**
@@ -32,6 +40,7 @@ export interface RoomHeatOutputs {
  */
 export function useRoomHeatOutputs(): RoomHeatOutputs {
   const zones = useStore((state) => state.zones);
+  const manifolds = useStore((state) => state.manifolds);
   const walls = useStore((state) => state.walls);
   const openings = useStore((state) => state.openings);
   const skylights = useStore((state) => state.skylights);
@@ -57,6 +66,7 @@ export function useRoomHeatOutputs(): RoomHeatOutputs {
     () =>
       zoneHeatDemand({
         zones,
+        manifolds,
         walls,
         openings,
         skylights,
@@ -71,17 +81,26 @@ export function useRoomHeatOutputs(): RoomHeatOutputs {
         floorContext,
         otherFloorsZoneWeightM2: otherZonesWeight,
       }),
-    [zones, walls, openings, skylights, deflectors, ventZones, roomDefinitions, construction, designIndoorTempC, outdoorDesignTempC, houseHeatLossW, floorHeatingSharePct, floorContext, otherZonesWeight],
+    [zones, manifolds, walls, openings, skylights, deflectors, ventZones, roomDefinitions, construction, designIndoorTempC, outdoorDesignTempC, houseHeatLossW, floorHeatingSharePct, floorContext, otherZonesWeight],
   );
   return useMemo(() => {
-    if (demand.mode !== 'rooms') return { demand, rooms: [], zonesOutsideRooms: [] };
-    const rooms = demand.rooms.map((room) => {
+    if (demand.mode !== 'rooms') return { demand, rooms: [], zonesOutsideRooms: [], leaderElsewhereW: zones.map(() => 0) };
+    // Each zone's output goes where its tube runs: the loop in its own room, the leader in the rooms it crosses.
+    const pipeHeat = pipeHeatByRoom({
+      zones,
+      manifolds,
+      rooms: demand.rooms,
+      roomOfZone: demand.roomOfZone.map((room) => (room ? demand.rooms.indexOf(room) : null)),
+      heatW: zones.map((zone) => zoneQuantities(zone, { supplyTempC, returnTempC }).heatW),
+    });
+    const rooms = demand.rooms.map((room, roomIndex) => {
       const zoneIndices = zones.flatMap((_, index) => (demand.roomOfZone[index] === room ? [index] : []));
-      const deliveredW = zoneIndices.reduce((sum, index) => sum + zoneQuantities(zones[index], { supplyTempC, returnTempC }).heatW, 0);
+      const { ownZonesW, passingLeadersW } = pipeHeat.rooms[roomIndex];
+      const deliveredW = ownZonesW + passingLeadersW;
       const requiredW = Math.max(0, room.totalW);
-      return { room, zoneIndices, deliveredW, requiredW, coveragePct: requiredW > 0 ? (deliveredW / requiredW) * 100 : null };
+      return { room, zoneIndices, deliveredW, passingLeadersW, requiredW, coveragePct: requiredW > 0 ? (deliveredW / requiredW) * 100 : null };
     });
     const zonesOutsideRooms = zones.flatMap((_, index) => (demand.roomOfZone[index] === null ? [index] : []));
-    return { demand, rooms, zonesOutsideRooms };
-  }, [demand, zones, supplyTempC, returnTempC]);
+    return { demand, rooms, zonesOutsideRooms, leaderElsewhereW: pipeHeat.leaderElsewhereW };
+  }, [demand, zones, manifolds, supplyTempC, returnTempC]);
 }
