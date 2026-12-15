@@ -122,7 +122,8 @@ function HeatRoomLabelsLayerImpl({ pxPerMm, showCallouts = true }: Props) {
     : null;
   const callouts = heat.rooms.map(({ room, zoneIndices, deliveredW, requiredW, coveragePct }): RoomCallout => {
     const base = { key: room.id, at: room.labelPoint, title: roomName(room) };
-    if (zoneIndices.length === 0) {
+    // A room with no zone of its own may still be warmed by leaders running through it.
+    if (zoneIndices.length === 0 && deliveredW < 0.5) {
       return {
         ...base,
         lines: [{ text: `${t('roomOverlay.heatNeeded', { watts: fmt(requiredW) })} · ${t('roomOverlay.noFloorHeating')}`, tone: requiredW > 0 ? 'missing' : 'muted' }],

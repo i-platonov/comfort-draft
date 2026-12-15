@@ -60,7 +60,7 @@ export default function HeatTab() {
   const deltaT = Math.max(0, supplyTempC - returnTempC);
   // What each zone has to deliver (from the heat loss of the room it is in when the walls enclose rooms,
   // else from the house figure), and per room what it needs against what its zones deliver at their current flow.
-  const { demand, rooms: roomOutputs, zonesOutsideRooms } = useRoomHeatOutputs();
+  const { demand, rooms: roomOutputs, zonesOutsideRooms, leaderElsewhereW } = useRoomHeatOutputs();
   const requiredByZone = demand.requiredW;
   const roomLabel = (room: { name: string; named: boolean }) => (room.named ? room.name : t('heatLoss.roomNumber', { number: room.name }));
   const roomsNeedW = roomOutputs.reduce((sum, row) => sum + row.requiredW, 0);
@@ -92,6 +92,9 @@ export default function HeatTab() {
             length: pipeLengthM.toFixed(1),
           })}
         </p>
+        {leaderElsewhereW[index] >= 0.5 && (
+          <p className="info">{t('heatTab.zoneLeaderElsewhere', { watts: leaderElsewhereW[index].toFixed(0) })}</p>
+        )}
         {/* Without rooms the house figure is shared out by zone, at each zone's own temperature and weight. */}
         {demand.mode === 'house' && (
           <>
@@ -129,7 +132,12 @@ export default function HeatTab() {
           <>
             <p className="info">
               {rate === null
-                ? t('heatTab.requiredFlowUnavailable')
+                ? t(
+                    // With rooms, nothing to give means its room is already covered (by passing leaders) or loses no heat.
+                    demand.mode === 'rooms' && requiredW <= 0 && zonePipeLengthM(zone) > 0
+                      ? 'heatTab.zoneNothingNeeded'
+                      : 'heatTab.requiredFlowUnavailable',
+                  )
                 : t('heatTab.requiredFlowSummary', {
                     watts: requiredW.toFixed(0),
                     wPerM2: requiredWPerM2.toFixed(0),
@@ -258,7 +266,7 @@ export default function HeatTab() {
         <p className="info">{t('heatTab.flowPerZoneNote')}</p>
         {demand.mode === 'rooms' ? (
           <div className="zone-list">
-            {roomOutputs.map(({ room, zoneIndices, deliveredW, requiredW, coveragePct }) => {
+            {roomOutputs.map(({ room, zoneIndices, deliveredW, passingLeadersW, requiredW, coveragePct }) => {
               const definition = roomDefinitions.find((candidate) => isPointInPolygon(candidate.anchor, { points: room.polygon }));
               const picked = highlightedRoomId === room.id;
               return (
@@ -298,21 +306,24 @@ export default function HeatTab() {
                       <span>°C</span>
                     </div>
                   </div>
-                  {zoneIndices.length === 0 ? (
+                  {zoneIndices.length === 0 && deliveredW < 0.5 ? (
                     <p className="warning">
                       <TriangleAlert /> {t('heatTab.roomNoHeating')}
                     </p>
                   ) : (
                     <>
-                      <span className="info">
+                      <p className="info">
                         {t('heatTab.roomDelivered', { watts: deliveredW.toFixed(0), pct: coveragePct === null ? '–' : coveragePct.toFixed(0) })}
-                      </span>
+                      </p>
+                      {passingLeadersW >= 0.5 && (
+                        <p className="info">{t('heatTab.roomFromPassingLeaders', { watts: passingLeadersW.toFixed(0) })}</p>
+                      )}
                       {isShort(deliveredW, requiredW) && (
                         <p className="warning">
                           <TriangleAlert /> {t('heatTab.roomShort', { watts: (requiredW - deliveredW).toFixed(0) })}
                         </p>
                       )}
-                      <div className="zone-list">{zoneIndices.map((index) => zoneCard(index))}</div>
+                      {zoneIndices.length > 0 && <div className="zone-list">{zoneIndices.map((index) => zoneCard(index))}</div>}
                     </>
                   )}
                 </div>

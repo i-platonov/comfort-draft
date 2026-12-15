@@ -258,7 +258,7 @@
     "deltaFormula": "ΔT {{deltaT}}°C · Q = flow × ΔT × 4186 J/(kg·K), water at 1 kg/L",
     "heatOutput": "Heat Output",
     "noZones": "No zones yet.",
-    "flowPerZoneNote": "Each zone's card shows the heat it gives at its flow rate, the heat it has to give and the flow rate that would give it.",
+    "flowPerZoneNote": "Each zone's card shows the heat it gives at its flow rate, the heat it has to give and the flow rate that would give it. A leader warms the rooms it runs through, so its share of a zone's output counts there.",
     "zoneSummary": "{{flow}} L/min ({{rate}}/100m) · {{wPerM2}} W/m² · {{length}}m loop",
     "totalHeatOutput": "Total Heat Output: {{value}} W",
     "totalFlowRequired": "Total Flow Required: {{value}} L/min",
@@ -285,14 +285,17 @@
     "uncoveredRooms": "Rooms without floor heating: {{rooms}}.",
     "roomsSourceNote": "Worked out from the rooms' heat loss (Construction → Rooms and Heat loss) at their own temperatures; the percentage is no longer typed in. Without rooms (walls enclosing spaces) the whole-house heat loss and percentage are entered here instead.",
     "zoneInNoRoom": "Not inside any room, so no demand is given to it.",
-    "requiredFlowNoteRooms": "Each zone needs the heat loss of the room it is in (shared between the zones of a room by floor area), at the room's temperature; the flow to deliver it is calculated from the supply/return temperatures above.",
+    "requiredFlowNoteRooms": "Each room's heat loss, at the room's temperature, is covered by its zones (shared between them by floor area), less what other rooms' leaders running through it already give. A zone whose leader runs through other rooms has to give more, as part of its output is given off there. The flow to deliver it is calculated from the supply/return temperatures above.",
     "roomNeeds": "needs {{watts}} W",
     "roomDelivered": "Floor heating delivers {{watts}} W — {{pct}} % of the need",
     "roomNoHeating": "No floor heating in this room: its loss is not covered.",
     "roomShort": "Short by {{watts}} W: raise the flow or add loops.",
     "roomsOutputTotal": "Rooms need {{need}} W · floor heating delivers {{delivered}} W · covers {{pct}} %",
     "zonesOutsideRooms": "Zones outside any room:",
-    "roomHighlightTitle": "Show this room's zones in the plan"
+    "roomHighlightTitle": "Show this room's zones in the plan",
+    "roomFromPassingLeaders": "incl. {{watts}} W from other rooms' leaders running through",
+    "zoneLeaderElsewhere": "{{watts}} W of it is given off by its leader in other rooms",
+    "zoneNothingNeeded": "Its room needs nothing more from it: the leaders running through cover it, or it loses no heat."
   },
   "ventTab": {
     "ventilationUnit": "Ventilation Unit",

@@ -258,7 +258,7 @@
     "deltaFormula": "ΔT {{deltaT}}°C · Q = Durchfluss × ΔT × 4186 J/(kg·K), Wasser bei 1 kg/L",
     "heatOutput": "Heizleistung",
     "noZones": "Noch keine Zonen.",
-    "flowPerZoneNote": "Jede Zonenkarte zeigt die Wärme, die die Zone bei ihrer Durchflussrate abgibt, die Wärme, die sie abgeben muss, und die Durchflussrate, die das leisten würde.",
+    "flowPerZoneNote": "Jede Zonenkarte zeigt die Wärme, die die Zone bei ihrer Durchflussrate abgibt, die Wärme, die sie abgeben muss, und die Durchflussrate, die das leisten würde. Eine Anschlussleitung wärmt die Räume, durch die sie führt; ihr Anteil an der Leistung einer Zone zählt dort.",
     "zoneSummary": "{{flow}} L/min ({{rate}}/100m) · {{wPerM2}} W/m² · {{length}} m Kreis",
     "totalHeatOutput": "Gesamtheizleistung: {{value}} W",
     "totalFlowRequired": "Gesamt-Durchfluss erforderlich: {{value}} L/min",
@@ -285,14 +285,17 @@
     "uncoveredRooms": "Räume ohne Fußbodenheizung: {{rooms}}.",
     "roomsSourceNote": "Aus der Heizlast der Räume berechnet (Konstruktion → Räume und Verluste), bei ihren eigenen Temperaturen; der Prozentsatz wird nicht mehr eingegeben. Ohne Räume (von Wänden umschlossene Flächen) werden hier stattdessen die Heizlast des ganzen Hauses und der Prozentsatz eingegeben.",
     "zoneInNoRoom": "Liegt in keinem Raum, daher kein Bedarf.",
-    "requiredFlowNoteRooms": "Jede Zone braucht die Heizlast des Raums, in dem sie liegt (zwischen den Zonen eines Raums nach Fläche aufgeteilt), bei der Raumtemperatur; der Durchfluss dafür wird aus Vor- und Rücklauftemperatur oben berechnet.",
+    "requiredFlowNoteRooms": "Die Heizlast jedes Raums bei seiner Raumtemperatur decken seine Zonen (nach Fläche aufgeteilt), abzüglich dessen, was hindurchführende Anschlussleitungen anderer Räume schon abgeben. Eine Zone, deren Anschlussleitung durch andere Räume führt, muss mehr leisten, da ein Teil ihrer Leistung dort abgegeben wird. Der Durchfluss dafür wird aus Vor- und Rücklauftemperatur oben berechnet.",
     "roomNeeds": "braucht {{watts}} W",
     "roomDelivered": "Fußbodenheizung liefert {{watts}} W — {{pct}} % des Bedarfs",
     "roomNoHeating": "Keine Fußbodenheizung in diesem Raum: sein Verlust ist nicht gedeckt.",
     "roomShort": "Es fehlen {{watts}} W: Durchfluss erhöhen oder Kreise ergänzen.",
     "roomsOutputTotal": "Räume brauchen {{need}} W · Fußbodenheizung liefert {{delivered}} W · deckt {{pct}} %",
     "zonesOutsideRooms": "Zonen außerhalb der Räume:",
-    "roomHighlightTitle": "Die Zonen dieses Raums im Plan zeigen"
+    "roomHighlightTitle": "Die Zonen dieses Raums im Plan zeigen",
+    "roomFromPassingLeaders": "davon {{watts}} W von Anschlussleitungen anderer Räume, die hindurchführen",
+    "zoneLeaderElsewhere": "{{watts}} W davon gibt ihre Anschlussleitung in anderen Räumen ab",
+    "zoneNothingNeeded": "Ihr Raum braucht nichts mehr von ihr: Die hindurchführenden Anschlussleitungen decken ihn, oder er verliert keine Wärme."
   },
   "ventTab": {
     "ventilationUnit": "Lüftungsgerät",

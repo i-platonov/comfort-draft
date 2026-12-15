@@ -2,6 +2,7 @@ import type { FloorContext } from './floorStack';
 import { labelCandidates } from '../export/drawing/sheets/common';
 import type {
   ConstructionSettings,
+  Manifold,
   Opening,
   RoomDefinition,
   Skylight,
@@ -14,17 +15,21 @@ import { allocateRequiredHeatW } from './heat';
 import { calculateRoomHeatLoss } from './roomHeatLoss';
 import type { RoomHeatLoss } from './roomHeatLoss';
 import { isPointInPolygon } from './ventZones';
+import { requiredZoneOutputsW, tubeSharesByRoom } from './leaderHeat';
 
 /**
  * How much heat each heating zone has to deliver. With rooms (walls that enclose spaces), each
- * zone takes its share of the heat loss of the room it lies in — split by area among the zones
- * of that room — and the share of the building the floor heating covers follows from
+ * room's heat loss is met by its zones — split by area among them — less what the leaders of
+ * other rooms running through it already give; each zone's output covers its part through the
+ * tube in its own room, the rest going where its leader runs (see `requiredZoneOutputsW`). And the share of the building the floor heating covers follows from
  * which rooms have zones. Without rooms it falls back to the whole-house figure typed in,
  * scaled by the percentage typed in, as before.
  */
 
 export interface ZoneHeatDemandInput {
   zones: readonly Zone[];
+  /** Where the leaders end, to follow them through the rooms; left out, leaders count in their own room. */
+  manifolds?: readonly Manifold[];
   walls: readonly Wall[];
   openings: readonly Opening[];
   skylights: readonly Skylight[];
@@ -95,12 +100,17 @@ export function zoneHeatDemand(input: ZoneHeatDemandInput): ZoneHeatDemand {
     const point = labelCandidates(zone.polygon)[0] ?? zone.polygon.points[0];
     return point ? (rooms.find((room) => isPointInPolygon(point, { points: room.polygon })) ?? null) : null;
   });
-  const requiredW = input.zones.map((zone, index) => {
-    const room = roomOfZone[index];
-    if (!room) return 0;
-    const siblingsAreaMm2 = input.zones.reduce((sum, sibling, other) => sum + (roomOfZone[other] === room ? Math.max(0, sibling.areaMm2) : 0), 0);
-    const fraction = siblingsAreaMm2 > 0 ? Math.max(0, zone.areaMm2) / siblingsAreaMm2 : 0;
-    return Math.max(0, room.totalW) * fraction;
+  const roomIndexOfZone = roomOfZone.map((room) => (room ? rooms.indexOf(room) : null));
+  const requiredW = requiredZoneOutputsW({
+    zones: input.zones,
+    shares: input.manifolds
+      ? tubeSharesByRoom({ zones: input.zones, manifolds: input.manifolds, rooms, roomOfZone: roomIndexOfZone })
+      : input.zones.map((_, index) => {
+          const own = roomIndexOfZone[index];
+          return { byRoom: new Map(own === null ? [] : [[own, 1]]), leaderShare: 0, leaderInOwnRoomShare: 0 };
+        }),
+    roomNeedW: rooms.map((room) => Math.max(0, room.totalW)),
+    roomOfZone: roomIndexOfZone,
   });
   const heated = new Set(roomOfZone.filter((room): room is RoomHeatLoss => room !== null));
   const buildingW = rooms.reduce((sum, room) => sum + Math.max(0, room.totalW), 0);
