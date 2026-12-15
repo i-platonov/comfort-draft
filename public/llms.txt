@@ -1,0 +1,38 @@
+# Comfort Draft
+
+> Comfort Draft (https://co-draft.eu, the app itself at https://co-draft.eu/app/) is a free, open-source web app for designing a house's building services in the browser: underfloor heating loops and manifolds, ventilation (MVHR) ducts, plumbing, electrical circuits, floor tiles and Knauf drywall ceilings, over several floors, with a design heat-loss calculation simplified after EN 12831. No install and no account; projects stay in the user's browser. Available in English, German and Czech. Licensed under Apache 2.0.
+
+Who it's for: self-builders, renovators and installers planning underfloor heating and the other services of a house, who want real pipe lengths, flow rates, heat output, heat loss and material quantities rather than rules of thumb.
+
+## What it does
+
+- Underfloor heating: zones drawn per room; counter-flow spirals that follow the room's outline (L-shapes and notches included, contour spirals for diagonal walls) with the pipe's minimum bend radius; several manifolds; leaders from each loop to a manifold port that route around walls (through doors) and keep clear of other leaders; two rooms can share one loop. Per loop: length (with an over-length warning), flow, heat output in W and W/m², water volume; pipe sizes 16, 17, 18 and 20 mm. Required flow per loop is worked out from the heat loss of the room it heats.
+- Heat loss: per room and for the whole building, from the walls' masonry (Porotherm, Heluz, Ytong, brick, sand-lime, concrete) and insulation layers, plinth, ring beam, windows and doors with their Uw, roof windows, floor and ceiling insulation, a sloped ceiling, thermal bridges, infiltration (n50) and natural or mechanical ventilation with heat recovery. Over several floors it counts the ground only under the lowest floor, the roof only over the top one, heat passing to unheated floors such as a cellar, and basement walls against the ground. Design outdoor temperatures can be looked up by place.
+- Ventilation: supply and extract valves with their airflow, distribution boxes, duct routing, and balancing against the unit's rated airflow; duct diameter 75 or 90 mm.
+- Plumbing: water sources, sewer connections and fixtures, with cold, hot, hot-water circulation and drain pipes routed from each fixture.
+- Electrical: lights, switches (including master/slave), sockets and distribution boards grouped into circuits, automatic wiring, and a CSV circuits table.
+- Tiles: grid or brick layouts with tile size and grout.
+- Drywall ceilings: Knauf systems (CD/UD on direct hangers, single CD grid, self-supporting CW/UW) with spacing checks, board layout and a shopping list of profiles, hangers, connectors, screws and boards.
+- Building: walls drawn by hand or traced from an uploaded floor-plan image with a vision AI model (the user's own API key), doors and windows, rooms detected from the walls, several floors and basements, furniture (34 pieces) to plan around.
+- Output: printable drawings on A3 or A4 to scale (heating, ventilation and electrical plans, an axonometric view, a construction schedule with the heat-loss table) as SVG or PDF; projects saved as JSON files.
+
+## How to use it
+
+1. Open https://co-draft.eu/app/. On an empty project, "Generate sample project" builds a complete example house.
+2. Draw the walls, doors and windows in the Construction workspace, or import a floor-plan image (PNG, JPG, WEBP, GIF) or DXF and calibrate its scale.
+3. Pick a workspace (Heating, Ventilation, Plumbing, Electrical, Tiles, Ceiling, Construction, Furniture) and draw zones, place equipment and route pipes, ducts or wires.
+4. Check the heat loss under Construction → Heat loss and apply the required flows to the heating loops.
+5. Export drawings, or save the project as a file.
+
+## Limits
+
+- The heat loss is a simplified EN 12831 estimate, not a certified calculation.
+- Floors are designed one at a time; nothing yet carries pipes, ducts or cables between floors.
+- It needs a desktop browser with JavaScript; it isn't designed for phones.
+
+## Links
+
+- [The app](https://co-draft.eu/app/): runs in the browser, free
+- [About it](https://co-draft.eu/): the landing page
+- [Source code and full feature list](https://github.com/i-platonov/comfort-draft): README on GitHub
+- [Licence](https://www.apache.org/licenses/LICENSE-2.0): Apache 2.0

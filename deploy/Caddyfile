@@ -1,7 +1,12 @@
 :80 {
     root * /srv
     encode gzip
-    try_files {path} /index.html
+
+    # Two static pages: the landing page at / and the design app at /app/ (which has no
+    # routes of its own; /app redirects to /app/ by itself). Only real files are served:
+    # anything else is a genuine 404 (below), not a page with a 200. That keeps crawlers
+    # from indexing made-up addresses as copies of the home page, and makes robots.txt,
+    # sitemap.xml and llms.txt either exist or plainly not.
     file_server
 
     # Vite fingerprints everything in assets/, so those files can be cached forever.
@@ -12,4 +17,19 @@
     # pointing at asset hashes from the previous deploy.
     @other not path /assets/*
     header @other Cache-Control "no-cache"
+
+    # llms.txt is Markdown; say so, in UTF-8.
+    @llms path /llms.txt
+    header @llms Content-Type "text/markdown; charset=utf-8"
+
+    handle_errors {
+        @notFound expression {err.status_code} == 404
+        handle @notFound {
+            rewrite * /404.html
+            file_server
+        }
+        handle {
+            respond "{err.status_code} {err.status_text}" {err.status_code}
+        }
+    }
 }

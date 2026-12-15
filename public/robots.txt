@@ -1,0 +1,21 @@
+# Everything here is public. Search engines and AI assistants are welcome.
+User-agent: *
+Allow: /
+
+# Named explicitly so a later blanket rule elsewhere can't shut them out by accident.
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: Google-Extended
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Applebot
+User-agent: Applebot-Extended
+Allow: /
+
+Sitemap: https://co-draft.eu/sitemap.xml
