@@ -1078,7 +1078,8 @@
     "gridOff": "Zobrazit mřížku",
     "gridOn": "Mřížka: čtverce {{spacing}} (kliknutím skryjete)",
     "roomsHeat": "Místnosti: potřebné a dodané teplo",
-    "roomsAir": "Místnosti: potřebný a dodaný vzduch"
+    "roomsAir": "Místnosti: potřebný a dodaný vzduch",
+    "currentFloor": "Pracujete na: {{floor}}"
   },
   "sampleProject": {
     "title": "Začít ukázkovým domem",

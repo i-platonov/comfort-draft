@@ -1049,7 +1049,8 @@
     "gridOff": "Show the grid",
     "gridOn": "Grid: {{spacing}} squares (click to hide)",
     "roomsHeat": "Rooms: heat needed and given",
-    "roomsAir": "Rooms: air needed and given"
+    "roomsAir": "Rooms: air needed and given",
+    "currentFloor": "Working on: {{floor}}"
   },
   "sampleProject": {
     "title": "Start from a sample house",

@@ -1049,7 +1049,8 @@
     "gridOff": "Raster anzeigen",
     "gridOn": "Raster: {{spacing}} Kästchen (Klick zum Ausblenden)",
     "roomsHeat": "Räume: benötigte und gelieferte Wärme",
-    "roomsAir": "Räume: benötigte und gelieferte Luft"
+    "roomsAir": "Räume: benötigte und gelieferte Luft",
+    "currentFloor": "Aktuelles Geschoss: {{floor}}"
   },
   "sampleProject": {
     "title": "Mit einem Beispielhaus beginnen",
