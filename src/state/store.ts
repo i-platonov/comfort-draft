@@ -15,6 +15,8 @@ import {
 } from './floors';
 import { create, type StateCreator } from 'zustand';
 import { isRoomKind, isValidRoomAirflow } from '../geometry/roomVentilation';
+import { floorOutputAtFlowW, zoneRoomTempsC } from '../geometry/floorEmission';
+import { zoneFloor, zoneMaxPracticalOutputW } from '../geometry/quantities';
 import { createJSONStorage, persist, type PersistOptions } from 'zustand/middleware';
 import {
   AirflowLabelPosition,
@@ -99,6 +101,8 @@ import {
   DEFAULT_PIPE_OUTER_DIAMETER_MM,
   DEFAULT_TARGET_ROOM_TEMP_C,
   requiredFlowLpmPer100m,
+  MAX_PRACTICAL_FLOW_LPM_PER_100M,
+  zoneFlowLpm,
 } from '../geometry/heat';
 import { dxfBoundingBox } from '../geometry/dxfHelpers';
 import { ZONE_COLORS } from '../theme';
@@ -3360,11 +3364,16 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
     set((state) => {
       // The demand is worked out for *all* zones (from the rooms' heat loss, or the house figure shared out), not just the ones being applied.
       const drawings = floorDrawings(state);
-      const required = zoneHeatDemand({
+      // The floor can only pass the heat on to a room cooler than the water; the flow is sized for that too.
+      const roomTempsC = zoneRoomTempsC(state);
+      const temps = { supplyTempC: state.supplyTempC, returnTempC: state.returnTempC };
+      const demand = zoneHeatDemand({
         ...state,
+        zoneMaxOutputW: state.zones.map((zone, index) => zoneMaxPracticalOutputW(zone, temps, roomTempsC[index])),
         floorContext: floorContextFor(drawings, state.activeFloorId, state.designIndoorTempC),
         otherFloorsZoneWeightM2: otherFloorsZoneWeightM2(state),
-      }).requiredW;
+      });
+      const required = demand.requiredW;
       return {
       zones: state.zones.map((zone, index) => {
         if (ids && !ids.includes(zone.id)) return zone;
@@ -3375,7 +3384,19 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
           (zone.spiralLengthMm + zone.leaderLengthMm) / 1000,
           state.supplyTempC,
           state.returnTempC,
+          zoneFloor(zone, roomTempsC[index]),
         );
+        // A zone that can't cover its room at any practical flow runs at the highest practical flow: with
+        // rooms as the demand worked it out, without them when the floor can't pass on what it's asked.
+        const pipeM = (zone.spiralLengthMm + zone.leaderLengthMm) / 1000;
+        const limited =
+          state.supplyTempC > state.returnTempC &&
+          pipeM > 0 &&
+          (demand.mode === 'rooms'
+            ? demand.limited[index]
+            : requiredW >
+              floorOutputAtFlowW(zoneFloor(zone, roomTempsC[index]), zoneFlowLpm(pipeM, MAX_PRACTICAL_FLOW_LPM_PER_100M), state.supplyTempC) + 0.5);
+        if (limited) return { ...zone, flowLpmPer100m: MAX_PRACTICAL_FLOW_LPM_PER_100M };
         if (rate === null) return zone;
         return { ...zone, flowLpmPer100m: Math.max(0.1, Math.round(rate * 100) / 100) };
       }),

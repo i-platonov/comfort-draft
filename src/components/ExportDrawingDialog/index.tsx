@@ -66,6 +66,7 @@ export default function ExportDrawingDialog({ onClose }: { onClose: () => void }
       skylights: state.skylights,
       designIndoorTempC: state.designIndoorTempC,
       outdoorDesignTempC: state.outdoorDesignTempC,
+      roomDefinitions: state.roomDefinitions,
     })),
   );
   const floorContext = useFloorContext();

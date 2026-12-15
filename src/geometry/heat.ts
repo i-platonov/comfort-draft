@@ -1,3 +1,5 @@
+import { floorOutputAtFlowW, flowForFloorOutputLpm, type FloorEmission } from './floorEmission';
+
 /**
  * Heat carried away from the flow water as it cools from supply to return
  * temperature: Q = mass flow x specific heat x delta-T. Water is treated as
@@ -11,16 +13,22 @@ export function zoneFlowLpm(pipeLengthM: number, flowLpmPer100m: number): number
   return (pipeLengthM / 100) * flowLpmPer100m;
 }
 
-/** Heat output (W) of a single zone's loop, given its own flow rate and the shared supply/return delta-T. */
+/**
+ * Heat output (W) of a single zone's loop, given its own flow rate and the shared supply/return
+ * delta-T. Given the floor (`floor`), never more than the floor can pass on to its room at that flow
+ * (see `floorOutputAtFlowW`): nothing once the supply is no warmer than the room.
+ */
 export function zoneHeatOutputW(
   pipeLengthM: number,
   flowLpmPer100m: number,
   supplyTempC: number,
   returnTempC: number,
+  floor?: FloorEmission,
 ): number {
   const deltaT = Math.max(0, supplyTempC - returnTempC);
   const flowLpm = zoneFlowLpm(pipeLengthM, flowLpmPer100m);
-  return flowLpm * deltaT * WATER_HEAT_CONSTANT;
+  const waterW = flowLpm * deltaT * WATER_HEAT_CONSTANT;
+  return floor ? Math.min(waterW, floorOutputAtFlowW(floor, flowLpm, supplyTempC)) : waterW;
 }
 
 /**
@@ -101,9 +109,16 @@ export function requiredFlowLpmPer100m(
   pipeLengthM: number,
   supplyTempC: number,
   returnTempC: number,
+  floor?: FloorEmission,
 ): number | null {
   const deltaT = supplyTempC - returnTempC;
   if (pipeLengthM <= 0 || deltaT <= 0) return null;
-  const flowLpm = requiredW / (deltaT * WATER_HEAT_CONSTANT);
+  let flowLpm = requiredW / (deltaT * WATER_HEAT_CONSTANT);
+  // The floor must also be able to pass the heat on: more flow keeps the loop warmer, up to a limit.
+  if (floor) {
+    const floorFlowLpm = flowForFloorOutputLpm(floor, requiredW, supplyTempC);
+    if (floorFlowLpm === null) return null;
+    flowLpm = Math.max(flowLpm, floorFlowLpm);
+  }
   return flowLpm / (pipeLengthM / 100);
 }

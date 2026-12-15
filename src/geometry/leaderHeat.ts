@@ -149,6 +149,8 @@ export function pipeHeatByRoom(input: {
  * output going where its leader runs. That in turn changes what the other rooms get from
  * passing leaders, so it is worked out again until it settles. A room already covered by passing
  * leaders asks nothing of its zones. Zones outside every room are given nothing to do.
+ * A zone is held to the most it can give (`maxOutputW`), so the rooms its leader crosses don't
+ * count on heat it can't deliver; such a zone is `limited`.
  */
 export function requiredZoneOutputsW(input: {
   zones: readonly Zone[];
@@ -156,8 +158,10 @@ export function requiredZoneOutputsW(input: {
   /** Each room's need, W. */
   roomNeedW: readonly number[];
   roomOfZone: ReadonlyArray<number | null>;
-}): number[] {
-  const { zones, shares, roomNeedW, roomOfZone } = input;
+  /** The most each zone can give, W; left out, no limit. */
+  maxOutputW?: readonly number[];
+}): { outputW: number[]; limited: boolean[] } {
+  const { zones, shares, roomNeedW, roomOfZone, maxOutputW } = input;
   // Each zone's part of its room's own-zone heat, by area.
   const roomAreaMm2 = roomNeedW.map(() => 0);
   zones.forEach((zone, index) => {
@@ -176,6 +180,7 @@ export function requiredZoneOutputsW(input: {
   });
 
   let outputW = zones.map(() => 0);
+  let limited = zones.map(() => false);
   for (let round = 0; round < 100; round++) {
     const passingW = roomNeedW.map(() => 0);
     outputW.forEach((watts, index) => {
@@ -183,14 +188,17 @@ export function requiredZoneOutputsW(input: {
         if (room !== roomOfZone[index]) passingW[room] += watts * share;
       });
     });
-    const next = zones.map((_, index) => {
+    const wanted = zones.map((_, index) => {
       const own = roomOfZone[index];
       if (own === null || ownShare[index] <= 0) return 0;
       return (Math.max(0, roomNeedW[own] - passingW[own]) * areaShare[index]) / ownShare[index];
     });
+    const max = (index: number) => maxOutputW?.[index] ?? Infinity;
+    const next = wanted.map((watts, index) => Math.min(watts, max(index)));
+    limited = wanted.map((watts, index) => watts > max(index) + 0.01);
     const change = Math.max(0, ...next.map((watts, index) => Math.abs(watts - outputW[index])));
     outputW = next;
     if (change < 0.01) break;
   }
-  return outputW;
+  return { outputW, limited };
 }

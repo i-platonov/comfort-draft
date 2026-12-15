@@ -295,7 +295,10 @@
     "roomHighlightTitle": "Show this room's zones in the plan",
     "roomFromPassingLeaders": "incl. {{watts}} W from other rooms' leaders running through",
     "zoneLeaderElsewhere": "{{watts}} W of it is given off by its leader in other rooms",
-    "zoneNothingNeeded": "Its room needs nothing more from it: the leaders running through cover it, or it loses no heat."
+    "zoneNothingNeeded": "Its room needs nothing more from it: the leaders running through cover it, or it loses no heat.",
+    "supplyTooLowForRoom": "Supply water at {{supply}} °C isn't warm enough for a {{room}} °C room: even at {{rate}} L/min per 100m this floor gives it only {{max}} W. Raise the supply temperature, or lay the loop tighter.",
+    "zoneLimited": "Gives at most {{max}} W, even at {{rate}} L/min per 100m (now {{current}})",
+    "limitedByFlow": "Even at {{rate}} L/min per 100m this zone gives only {{max}} W, less than its room needs: widen the supply/return spread, or split the zone into more loops."
   },
   "ventTab": {
     "ventilationUnit": "Ventilation Unit",

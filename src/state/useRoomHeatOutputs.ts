@@ -4,8 +4,9 @@ import { useFloorContext } from './useFloorContext';
 import { otherFloorsZoneWeightM2 } from './floors';
 import { zoneHeatDemand, type ZoneHeatDemand } from '../geometry/zoneHeatDemand';
 import type { RoomHeatLoss } from '../geometry/roomHeatLoss';
-import { zoneQuantities } from '../geometry/quantities';
+import { zoneMaxPracticalOutputW, zoneQuantities } from '../geometry/quantities';
 import { pipeHeatByRoom } from '../geometry/leaderHeat';
+import { zoneRoomTempsC } from '../geometry/floorEmission';
 
 export interface RoomHeatOutput {
   room: RoomHeatLoss;
@@ -32,6 +33,8 @@ export interface RoomHeatOutputs {
   zonesOutsideRooms: number[];
   /** Per zone (as `zones`): what its leader gives off outside the zone's own room, W. */
   leaderElsewhereW: number[];
+  /** Per zone (as `zones`): the temperature of the room it heats, °C, which caps what its floor can give. */
+  roomTempsC: number[];
 }
 
 /**
@@ -62,11 +65,21 @@ export function useRoomHeatOutputs(): RoomHeatOutputs {
     () => otherFloorsZoneWeightM2({ floors, activeFloorId, otherFloorData }),
     [floors, activeFloorId, otherFloorData],
   );
+  const roomTempsC = useMemo(
+    () => zoneRoomTempsC({ zones, walls, roomDefinitions, ventZones, designIndoorTempC }),
+    [zones, walls, roomDefinitions, ventZones, designIndoorTempC],
+  );
+  // No room counts on more than a zone can give at the highest practical flow.
+  const zoneMaxOutputW = useMemo(
+    () => zones.map((zone, index) => zoneMaxPracticalOutputW(zone, { supplyTempC, returnTempC }, roomTempsC[index])),
+    [zones, supplyTempC, returnTempC, roomTempsC],
+  );
   const demand = useMemo(
     () =>
       zoneHeatDemand({
         zones,
         manifolds,
+        zoneMaxOutputW,
         walls,
         openings,
         skylights,
@@ -81,17 +94,17 @@ export function useRoomHeatOutputs(): RoomHeatOutputs {
         floorContext,
         otherFloorsZoneWeightM2: otherZonesWeight,
       }),
-    [zones, manifolds, walls, openings, skylights, deflectors, ventZones, roomDefinitions, construction, designIndoorTempC, outdoorDesignTempC, houseHeatLossW, floorHeatingSharePct, floorContext, otherZonesWeight],
+    [zones, manifolds, zoneMaxOutputW, walls, openings, skylights, deflectors, ventZones, roomDefinitions, construction, designIndoorTempC, outdoorDesignTempC, houseHeatLossW, floorHeatingSharePct, floorContext, otherZonesWeight],
   );
   return useMemo(() => {
-    if (demand.mode !== 'rooms') return { demand, rooms: [], zonesOutsideRooms: [], leaderElsewhereW: zones.map(() => 0) };
+    if (demand.mode !== 'rooms') return { demand, rooms: [], zonesOutsideRooms: [], leaderElsewhereW: zones.map(() => 0), roomTempsC };
     // Each zone's output goes where its tube runs: the loop in its own room, the leader in the rooms it crosses.
     const pipeHeat = pipeHeatByRoom({
       zones,
       manifolds,
       rooms: demand.rooms,
       roomOfZone: demand.roomOfZone.map((room) => (room ? demand.rooms.indexOf(room) : null)),
-      heatW: zones.map((zone) => zoneQuantities(zone, { supplyTempC, returnTempC }).heatW),
+      heatW: zones.map((zone, index) => zoneQuantities(zone, { supplyTempC, returnTempC }, roomTempsC[index]).heatW),
     });
     const rooms = demand.rooms.map((room, roomIndex) => {
       const zoneIndices = zones.flatMap((_, index) => (demand.roomOfZone[index] === room ? [index] : []));
@@ -101,6 +114,6 @@ export function useRoomHeatOutputs(): RoomHeatOutputs {
       return { room, zoneIndices, deliveredW, passingLeadersW, requiredW, coveragePct: requiredW > 0 ? (deliveredW / requiredW) * 100 : null };
     });
     const zonesOutsideRooms = zones.flatMap((_, index) => (demand.roomOfZone[index] === null ? [index] : []));
-    return { demand, rooms, zonesOutsideRooms, leaderElsewhereW: pipeHeat.leaderElsewhereW };
-  }, [demand, zones, manifolds, supplyTempC, returnTempC]);
+    return { demand, rooms, zonesOutsideRooms, leaderElsewhereW: pipeHeat.leaderElsewhereW, roomTempsC };
+  }, [demand, zones, manifolds, supplyTempC, returnTempC, roomTempsC]);
 }

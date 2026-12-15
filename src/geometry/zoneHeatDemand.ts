@@ -30,6 +30,8 @@ export interface ZoneHeatDemandInput {
   zones: readonly Zone[];
   /** Where the leaders end, to follow them through the rooms; left out, leaders count in their own room. */
   manifolds?: readonly Manifold[];
+  /** The most each zone can give (as `zones`), W, so no room counts on more; left out, no limit. */
+  zoneMaxOutputW?: readonly number[];
   walls: readonly Wall[];
   openings: readonly Opening[];
   skylights: readonly Skylight[];
@@ -66,6 +68,8 @@ export type ZoneHeatDemand =
       coveragePct: number;
       /** Rooms with no heating zone, whose loss floor heating doesn't cover. */
       uncoveredRooms: RoomHeatLoss[];
+      /** Per zone: whether it would have to give more than its `zoneMaxOutputW` to cover its room. */
+      limited: boolean[];
     }
   | { mode: 'house'; requiredW: number[] };
 
@@ -101,7 +105,7 @@ export function zoneHeatDemand(input: ZoneHeatDemandInput): ZoneHeatDemand {
     return point ? (rooms.find((room) => isPointInPolygon(point, { points: room.polygon })) ?? null) : null;
   });
   const roomIndexOfZone = roomOfZone.map((room) => (room ? rooms.indexOf(room) : null));
-  const requiredW = requiredZoneOutputsW({
+  const { outputW: requiredW, limited } = requiredZoneOutputsW({
     zones: input.zones,
     shares: input.manifolds
       ? tubeSharesByRoom({ zones: input.zones, manifolds: input.manifolds, rooms, roomOfZone: roomIndexOfZone })
@@ -111,6 +115,7 @@ export function zoneHeatDemand(input: ZoneHeatDemandInput): ZoneHeatDemand {
         }),
     roomNeedW: rooms.map((room) => Math.max(0, room.totalW)),
     roomOfZone: roomIndexOfZone,
+    maxOutputW: input.zoneMaxOutputW,
   });
   const heated = new Set(roomOfZone.filter((room): room is RoomHeatLoss => room !== null));
   const buildingW = rooms.reduce((sum, room) => sum + Math.max(0, room.totalW), 0);
@@ -124,5 +129,6 @@ export function zoneHeatDemand(input: ZoneHeatDemandInput): ZoneHeatDemand {
     coveredW,
     coveragePct: buildingW > 0 ? (coveredW / buildingW) * 100 : 0,
     uncoveredRooms: rooms.filter((room) => !heated.has(room)),
+    limited,
   };
 }
