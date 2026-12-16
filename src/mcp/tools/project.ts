@@ -17,7 +17,7 @@ export const projectTools = [
     input: {},
     mutates: false,
     perFloor: false,
-    run: (_args, { session }) => {
+    run: (_args, { session, hosted }) => {
       const s = session.state;
       const counts = (state: Record<string, unknown>) => ({
         walls: (state.walls as unknown[])?.length ?? 0,
@@ -46,7 +46,8 @@ export const projectTools = [
       }));
       const heat = buildingHeatLoss(s, s.construction, s.designIndoorTempC, s.outdoorDesignTempC);
       return {
-        file: session.path,
+        // A hosted server's files are its own business: the link is how a project is named.
+        file: hosted ? null : session.path,
         units: 'millimetres; +x right, +y down; angles in degrees clockwise',
         floors,
         designConditions: { indoorC: s.designIndoorTempC, outdoorC: s.outdoorDesignTempC },

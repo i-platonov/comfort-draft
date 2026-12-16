@@ -2,8 +2,24 @@ import { z } from 'zod';
 import { ProjectSession, ToolError } from '../session';
 import type { Point } from '../../types';
 
+/**
+ * What a hosted server adds to a session: the project lives on the server under an unguessable
+ * id, and a link to it opens it in the web app. Absent when the server works on a local file.
+ */
+export interface HostedContext {
+  /** The id of the project this session works on. */
+  readonly projectId: string;
+  /** Saves the project and returns the link that opens it in the web app. */
+  link(): string;
+  /** Switches the session to an existing project, named by its link or id. */
+  resume(ref: string): void;
+  /** Starts an empty project under a new id, leaving the one before as it was. */
+  startNew(): void;
+}
+
 export interface ToolContext {
   session: ProjectSession;
+  hosted?: HostedContext;
 }
 
 export interface ToolDef<Shape extends z.ZodRawShape = z.ZodRawShape> {

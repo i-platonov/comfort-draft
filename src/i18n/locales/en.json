@@ -1123,5 +1123,15 @@
     "totalExtractNeeded": "Extract needed on this floor: {{value}} m³/h",
     "shortRooms": "Short of air: {{rooms}}",
     "untypedRooms": "No type, so no air worked out: {{rooms}}"
+  },
+  "sharedProject": {
+    "opening": "Opening the project…",
+    "confirmReplace": "The link opens a project from the server. It replaces the project in this browser. Continue?",
+    "failedTitle": "Couldn't open the project",
+    "notFound": "That link doesn't lead to a project. It may have been deleted, or the link is incomplete.",
+    "invalid": "The project behind this link is damaged and couldn't be opened.",
+    "unavailable": "The server didn't answer. Check your connection and try again.",
+    "retry": "Try again",
+    "continue": "Open the designer"
   }
 }

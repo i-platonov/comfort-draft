@@ -1123,5 +1123,15 @@
     "totalExtractNeeded": "Benötigte Abluft in diesem Geschoss: {{value}} m³/h",
     "shortRooms": "Zu wenig Luft: {{rooms}}",
     "untypedRooms": "Keine Raumart, daher keine Luft ermittelt: {{rooms}}"
+  },
+  "sharedProject": {
+    "opening": "Projekt wird geöffnet…",
+    "confirmReplace": "Der Link öffnet ein Projekt vom Server. Es ersetzt das Projekt in diesem Browser. Fortfahren?",
+    "failedTitle": "Das Projekt konnte nicht geöffnet werden",
+    "notFound": "Dieser Link führt zu keinem Projekt. Es wurde möglicherweise gelöscht, oder der Link ist unvollständig.",
+    "invalid": "Das Projekt hinter diesem Link ist beschädigt und konnte nicht geöffnet werden.",
+    "unavailable": "Der Server antwortet nicht. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "retry": "Erneut versuchen",
+    "continue": "Planer öffnen"
   }
 }

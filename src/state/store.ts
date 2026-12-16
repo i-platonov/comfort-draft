@@ -13,6 +13,7 @@ import {
   pickFloorData,
   type FloorData,
 } from './floors';
+import { UFH_STORE_STORAGE_KEY } from './projectStorage';
 import { create, type StateCreator } from 'zustand';
 import { isRoomKind, isValidRoomAirflow } from '../geometry/roomVentilation';
 import { floorOutputAtFlowW, zoneRoomTempsC } from '../geometry/floorEmission';
@@ -963,7 +964,7 @@ export interface PersistedStoreState {
 
 export type CeilingZonePatch = Partial<Omit<CeilingZone, 'id' | 'polygon'>>;
 
-export const UFH_STORE_STORAGE_KEY = 'ufh-designer-store';
+export { UFH_STORE_STORAGE_KEY };
 
 let zoneCounter = 1;
 let manifoldCounter = 1;

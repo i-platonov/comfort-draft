@@ -1154,5 +1154,15 @@
     "totalExtractNeeded": "Potřebný odvod v tomto podlaží: {{value}} m³/h",
     "shortRooms": "Málo vzduchu: {{rooms}}",
     "untypedRooms": "Bez typu, vzduch neurčen: {{rooms}}"
+  },
+  "sharedProject": {
+    "opening": "Otevírání projektu…",
+    "confirmReplace": "Odkaz otevře projekt ze serveru. Nahradí projekt v tomto prohlížeči. Pokračovat?",
+    "failedTitle": "Projekt se nepodařilo otevřít",
+    "notFound": "Tento odkaz nevede k žádnému projektu. Možná byl smazán, nebo je odkaz neúplný.",
+    "invalid": "Projekt za tímto odkazem je poškozený a nepodařilo se ho otevřít.",
+    "unavailable": "Server neodpovídá. Zkontrolujte připojení a zkuste to znovu.",
+    "retry": "Zkusit znovu",
+    "continue": "Otevřít návrhář"
   }
 }

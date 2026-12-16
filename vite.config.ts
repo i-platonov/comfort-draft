@@ -10,6 +10,11 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   base: '/',
   plugins: [react()],
+  server: {
+    // Projects opened from a link are fetched from /api/projects/<id>: in development, from the
+    // hosted MCP server (npm run mcp:http).
+    proxy: { '/api': process.env.COMFORT_DRAFT_API ?? 'http://localhost:3000' },
+  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,

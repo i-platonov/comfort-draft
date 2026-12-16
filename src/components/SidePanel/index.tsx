@@ -33,7 +33,8 @@ import {
 } from 'lucide-react';
 import { parseDxfEntities, placeDxfInDrawing } from '../../geometry/dxfHelpers';
 import { zonePipeLengthM } from '../../geometry/quantities';
-import { UFH_STORE_STORAGE_KEY, partializeStoreState, useStore } from '../../state/store';
+import { PROJECT_STORAGE_VERSION, UFH_STORE_STORAGE_KEY } from '../../state/projectStorage';
+import { partializeStoreState, useStore } from '../../state/store';
 import HeatTab from './HeatTab';
 import VentTab from './VentTab';
 import VentZonesTab from './VentZonesTab';
@@ -57,8 +58,6 @@ import FloorsSection from './FloorsSection';
 import FloorPlanExtractionCard from './FloorPlanExtractionCard';
 import ManifoldCard from './ManifoldCard';
 import LanguageSelector from './LanguageSelector';
-
-const PROJECT_STORAGE_VERSION = 0;
 
 const IMAGE_ACCEPT = '.png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif';
 

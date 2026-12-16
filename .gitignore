@@ -33,3 +33,6 @@ coverage/
 
 # PNG/SVG output of scripts/render-drawing.ts
 drawing-renders/
+
+# Projects the hosted MCP server saves (npm run mcp:http)
+/data/

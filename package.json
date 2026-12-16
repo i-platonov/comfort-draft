@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "render:drawing": "vite-node scripts/render-drawing.ts",
-    "mcp": "vite-node src/mcp/server.ts --"
+    "mcp": "vite-node src/mcp/server.ts --",
+    "mcp:http": "vite-node src/mcp/http.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
