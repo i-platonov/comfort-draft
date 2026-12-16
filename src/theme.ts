@@ -52,12 +52,14 @@ export const palette = {
 /** Colours for everything drawn on the Konva stage. */
 export const canvas = {
   /** A shade off white, so an imported white plan still reads as a sheet laid on it. */
-  background: palette.slate100,
+  background: palette.white,
   /** Imported DXF geometry — dark enough to carry thin 1 px lines on the pale stage. */
   planLine: palette.slate600,
   /** Cut walls, drawn as on the exported sheets: paper-white ground under a masonry hatch. */
   wallFill: palette.white,
   wallHatch: palette.slate500,
+  /** Cut-wall outline and opening symbols: near-black, as on a drawn construction sheet. */
+  wallLine: palette.slate900,
 
   /** The two-tone marching ants around a selected zone; alternating, so one always shows. */
   selectionDash: palette.slate900,

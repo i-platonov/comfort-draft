@@ -43,18 +43,17 @@ type HatchKind = 'masonry' | InsulationMaterial;
 
 /** One tile of each material's hatch on its ground, in screen pixels, with a function that draws it. */
 const HATCH_TILES: Record<HatchKind, { w: number; h: number; ground: string; draw: (g: CanvasRenderingContext2D) => void }> = {
-  // A row of chevrons, as on the sheet.
+  // Dense 45° diagonal lines, as on a drawn construction sheet.
   masonry: {
-    w: 8,
+    w: 4,
     h: 4,
     ground: canvas.wallFill,
     draw: (g) => {
-      // The chevron is drawn one tile up and down as well, so its clipped ends meet across tile edges.
-      for (const dy of [-4, 0, 4]) {
+      // Corner segments are drawn too, so the clipped ends meet across tile edges.
+      for (const [x0, y0, x1, y1] of [[0, 4, 4, 0], [-2, 2, 2, -2], [2, 6, 6, 2]]) {
         g.beginPath();
-        g.moveTo(0, 4 + dy);
-        g.lineTo(4, dy);
-        g.lineTo(8, 4 + dy);
+        g.moveTo(x0, y0);
+        g.lineTo(x1, y1);
         g.stroke();
       }
     },
@@ -237,7 +236,7 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highli
         fillPatternImage={hatch as unknown as HTMLImageElement}
         fillPatternRepeat="repeat"
         fillPatternScale={{ x: hatchScale, y: hatchScale }}
-        stroke={canvas.planLine}
+        stroke={canvas.wallLine}
         strokeWidth={CUT_LINE_PX}
         strokeScaleEnabled={false}
         lineJoin="round"
@@ -247,7 +246,7 @@ function WallLayer({ walls, openings, selectedWallIds, selectedOpeningId, highli
           key={index}
           listening={false}
           points={symbolPoints(part)}
-          stroke={canvas.planLine}
+          stroke={canvas.wallLine}
           strokeWidth={part.role === 'outline' ? OUTLINE_LINE_PX : THIN_LINE_PX}
           strokeScaleEnabled={false}
         />

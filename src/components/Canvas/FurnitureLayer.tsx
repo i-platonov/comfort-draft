@@ -27,7 +27,7 @@ const OPACITY_PASSIVE = 0.35;
 const ROTATION_SNAPS = [0, 45, 90, 135, 180, 225, 270, 315];
 
 /** Neutral greys, so furniture reads as background context and never competes with the systems' colours. */
-const FURNITURE_COLOR = { stroke: palette.slate500, fill: 'rgba(148, 163, 184, 0.25)' };
+const FURNITURE_COLOR = { stroke: palette.slate500, fill: 'rgba(255, 255, 255, 0.6)' };
 /** The selected piece: a darker grey, to stand out from the rest. */
 const FURNITURE_SELECTED_COLOR = { stroke: palette.slate800, fill: 'rgba(71, 85, 105, 0.3)' };
 
