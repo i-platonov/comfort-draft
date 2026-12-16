@@ -735,7 +735,9 @@
         "slab": "Floor slab {{thickness}} mm",
         "plinth": "Plinth {{height}} mm",
         "floorInsulation": "Floor insulation: {{material}} {{thickness}} mm",
-        "plinthInsulation": "Plinth insulation: {{material}} {{thickness}} mm"
+        "plinthInsulation": "Plinth insulation: {{material}} {{thickness}} mm",
+        "ringBeam": "Concrete ring beam {{height}} mm",
+        "ringBeamInsulation": "Ring beam insulation: {{material}} {{thickness}} mm"
       }
     },
     "openings": {
@@ -1053,7 +1055,24 @@
     "gridOn": "Grid: {{spacing}} squares (click to hide)",
     "roomsHeat": "Rooms: heat needed and given",
     "roomsAir": "Rooms: air needed and given",
-    "currentFloor": "Working on: {{floor}}"
+    "currentFloor": "Working on: {{floor}}",
+    "axo": {
+      "switch": "Viewport",
+      "plan": "Plan",
+      "building": "Building",
+      "title": "The whole building, every floor, in axonometric",
+      "alt": "Axonometric view of the building",
+      "empty": "Draw walls on a floor to see the building here.",
+      "skipped_one": "{{count}} wall isn't drawn: only walls along the plan's axes are shown.",
+      "skipped_other": "{{count}} walls aren't drawn: only walls along the plan's axes are shown.",
+      "upToCurrent": "Only up to the current floor",
+      "cutaway": "Cut away the top floor",
+      "perspective": "Perspective",
+      "rotateLeft": "Turn the building left",
+      "rotateRight": "Turn the building right",
+      "reset": "Back to the isometric view, all in sight",
+      "hint": "Drag to move · Shift-drag or right-drag to turn and tilt · Wheel to zoom · Double-click to reset"
+    }
   },
   "sampleProject": {
     "title": "Start from a sample house",

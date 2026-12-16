@@ -800,6 +800,9 @@ export interface StoreState {
   /** Whether the plan shows the rooms with their names: while the Rooms tab is open. */
   showRooms: boolean;
   setShowRooms: (show: boolean) => void;
+  /** Whether the Construction viewport shows the whole building, every floor, in axonometric instead of the plan. Not saved. */
+  showAxonometric: boolean;
+  setShowAxonometric: (show: boolean) => void;
   /** Whether a wall being drawn is kept horizontal or vertical (Shift draws one at any angle meanwhile). Saved with the project. */
   wallOrthoSnap: boolean;
   setWallOrthoSnap: (on: boolean) => void;
@@ -1023,6 +1026,7 @@ function createTransientState(): Pick<
   | 'showRoomHeatLoss'
   | 'selectedRoomPoint'
   | 'showRooms'
+  | 'showAxonometric'
   | 'toolMode'
   | 'drawingPoints'
   | 'drawRectStart'
@@ -1063,6 +1067,7 @@ function createTransientState(): Pick<
     showRoomHeatLoss: false,
     selectedRoomPoint: null,
     showRooms: false,
+    showAxonometric: false,
     toolMode: 'select',
     drawingPoints: [],
     drawRectStart: null,
@@ -5149,6 +5154,7 @@ const createStoreState: StateCreator<StoreState, [], []> = (rawSet, get) => {
   selectRoomAt: (point) => set({ selectedRoomPoint: point ? { x: point.x, y: point.y } : null }),
 
   setShowRooms: (show) => set({ showRooms: show }),
+  setShowAxonometric: (show) => set({ showAxonometric: show }),
   setWallOrthoSnap: (on) => set({ wallOrthoSnap: on }),
 
   updateOpeningPosition: (id, positionFraction) => {

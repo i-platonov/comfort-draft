@@ -420,6 +420,78 @@ input {
   box-shadow: none;
 }
 
+/* Construction viewport: the plan of one floor, or the whole building in axonometric. */
+.construction-viewport-controls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+}
+
+.construction-viewport-controls .btn {
+  box-shadow: none;
+}
+
+.construction-viewport-controls .btn .lucide {
+  width: 16px;
+  height: 16px;
+}
+
+.axo-view {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+}
+
+.axo-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.axo-stage:active {
+  cursor: grabbing;
+}
+
+.axo-image {
+  position: absolute;
+  inset: 56px 24px 64px;
+  width: calc(100% - 48px);
+  height: calc(100% - 120px);
+  object-fit: contain;
+  transform-origin: center;
+  user-select: none;
+  pointer-events: none;
+}
+
+.axo-empty,
+.axo-note {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  color: var(--text-muted, #64748b);
+  font-size: 13px;
+  text-align: center;
+}
+
+.axo-empty {
+  top: 50%;
+}
+
+.axo-note {
+  bottom: 18px;
+}
+
 /* Which floor is being worked on, top-left of the canvas. */
 .floor-indicator {
   position: absolute;

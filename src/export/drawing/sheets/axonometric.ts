@@ -1,6 +1,7 @@
 import type { DrawContext } from '../context';
 import type { AxoBox, Projection, Vec3 } from '../axo';
-import { cutaway, dropBelow, floorInsulationBox, floorSlab, insulationBoxes, isometric, plinthInsulationBoxes, projectedBounds, renderBoxes, splitAtHeight, wallBoxes } from '../axo';
+import { cutaway, isometric, projectedBounds, renderBoxes } from '../axo';
+import { floorSolids, SLAB_THICKNESS_MM } from '../buildingAxo';
 import type { Material } from '../hatches';
 import type { PlanSheet } from '../layout';
 import { hatchSwatch } from '../legend';
@@ -9,11 +10,9 @@ import { rect } from '../primitives';
 import type { InsulationMaterial } from '../../../types';
 import type { Box, DrawingSource, Point, SheetOptions } from '../types';
 import { boundsOf, wallFootprint } from '../walls';
-import { plinthInsulatedWalls } from '../../../geometry/plinthInsulation';
 import { INSULATION_HATCH } from '../../../geometry/wallInsulation';
 import { LegendBuilder } from './common';
 
-const SLAB_THICKNESS_MM = 200;
 /** Where a perspective camera stands relative to the building, in building diagonals, and its lens. */
 const CAMERA_DIRECTION: Vec3 = { x: 1, y: 0.95, z: 0.55 };
 const CAMERA_DISTANCE_DIAGONALS = 1.9;
@@ -46,25 +45,8 @@ export function buildAxonometricPlan(ctx: DrawContext, source: DrawingSource, op
   const cut = options.cutaway === true;
   const wallHeight = source.construction.wallHeightMm;
   const { soklHeightMm, floorInsulation } = source.construction;
-  const { boxes: wholeWalls } = wallBoxes(source.walls, source.openings, { wallHeightMm: wallHeight });
-  // The foot of the walls is the plinth, in its own material.
-  const walls = soklHeightMm > 0 ? splitAtHeight(wholeWalls, soklHeightMm, 'concrete') : wholeWalls;
-  // Insulation on the plinth of the outside walls replaces the wall insulation up to the plinth top.
-  const plinthWalls = plinthInsulatedWalls(source.walls, source.construction);
-  const plinthIds = new Set(plinthWalls.map((wall) => wall.id));
   const plinthBoard = source.construction.plinthInsulation;
-  const plinthInsulation = plinthBoard && plinthIds.size > 0
-    ? plinthInsulationBoxes(source.walls, source.openings, { soklMm: soklHeightMm, thicknessMm: plinthBoard.thicknessMm, hatch: plinthBoard.material, wallIds: plinthIds })
-    : [];
-  const insulation = [
-    ...dropBelow(insulationBoxes(source.walls, source.openings, { wallHeightMm: wallHeight }), soklHeightMm, plinthIds),
-    ...plinthInsulation,
-  ];
-  // The floor insulation and the slab run under the cladding too, as it stands on them.
-  const floorBoxes = [...walls, ...insulation];
-  const floorInsulationSolid = floorInsulation ? floorInsulationBox(floorBoxes, floorInsulation.thicknessMm, INSULATION_HATCH[floorInsulation.material]) : null;
-  const slab = floorSlab(floorBoxes, SLAB_THICKNESS_MM, 'concrete', floorInsulation?.thicknessMm ?? 0);
-  const solids: AxoBox[] = [...(slab ? [slab] : []), ...(floorInsulationSolid ? [floorInsulationSolid] : []), ...walls, ...insulation];
+  const { slab, floorInsulation: floorInsulationSolid, all: solids } = floorSolids(source.walls, source.openings, source.construction);
 
   const footprint: Box = boundsOf(source.walls.flatMap(wallFootprint)) ?? { x: 0, y: 0, w: 1000, h: 1000 };
   const middle: Point = { x: footprint.x + footprint.w / 2, y: footprint.y + footprint.h / 2 };
@@ -95,7 +77,11 @@ export function buildAxonometricPlan(ctx: DrawContext, source: DrawingSource, op
   const isPlinth = (box: AxoBox) => box.id.endsWith(':plinth');
   const plinthShown = shown.filter(isPlinth);
   const isPlinthInsulation = (box: AxoBox) => box.id.includes(':plint:');
-  const wallsShown = shown.filter((box) => box.id !== 'slab' && box.id !== 'floor-insulation' && !isInsulation(box) && !isPlinth(box) && !isPlinthInsulation(box));
+  const isRingBeam = (box: AxoBox) => box.id.endsWith(':ring');
+  const isRingBeamInsulation = (box: AxoBox) => box.id.includes(':ringins:');
+  const wallsShown = shown.filter(
+    (box) => box.id !== 'slab' && box.id !== 'floor-insulation' && !isInsulation(box) && !isPlinth(box) && !isPlinthInsulation(box) && !isRingBeam(box) && !isRingBeamInsulation(box),
+  );
   const sections = wallsShown.filter((box) => box.cut);
   const sectionTops = (boxes: AxoBox[]) => targets(boxes, view, (box) => [topCentre(box)]);
   if (wallsShown.length > 0) {
@@ -111,6 +97,24 @@ export function buildAxonometricPlan(ctx: DrawContext, source: DrawingSource, op
     legend.add(
       { description: t('drawing.axonometric.legend.plinth', { height: ctx.fmt(soklHeightMm, 0) }), swatch: hatchSwatch('concrete', 'outline') },
       [sectionTops(plinthShown.filter((box) => !box.cut))],
+    );
+  }
+  const ringBeam = source.construction.ringBeam;
+  const ringBeamShown = shown.filter(isRingBeam);
+  if (ringBeamShown.length > 0 && ringBeam) {
+    legend.add(
+      { description: t('drawing.axonometric.legend.ringBeam', { height: ctx.fmt(ringBeam.heightMm, 0) }), swatch: hatchSwatch('concrete', 'outline') },
+      [sectionTops(ringBeamShown)],
+    );
+  }
+  const ringBeamInsulationShown = shown.filter(isRingBeamInsulation);
+  if (ringBeamInsulationShown.length > 0 && ringBeam?.insulation) {
+    legend.add(
+      {
+        description: t('drawing.axonometric.legend.ringBeamInsulation', { material: t(`insulationMaterial.${ringBeam.insulation.material}`), thickness: ctx.fmt(ringBeam.insulation.thicknessMm, 0) }),
+        swatch: hatchSwatch(ringBeam.insulation.material, 'outline'),
+      },
+      [sectionTops(ringBeamInsulationShown)],
     );
   }
   const plinthInsulationShown = shown.filter(isPlinthInsulation);

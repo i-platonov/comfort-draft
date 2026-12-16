@@ -735,7 +735,9 @@
         "slab": "Bodenplatte {{thickness}} mm",
         "plinth": "Sockel {{height}} mm",
         "floorInsulation": "Bodendämmung: {{material}} {{thickness}} mm",
-        "plinthInsulation": "Sockeldämmung: {{material}} {{thickness}} mm"
+        "plinthInsulation": "Sockeldämmung: {{material}} {{thickness}} mm",
+        "ringBeam": "Betonringanker {{height}} mm",
+        "ringBeamInsulation": "Ringankerdämmung: {{material}} {{thickness}} mm"
       }
     },
     "openings": {
@@ -1053,7 +1055,24 @@
     "gridOn": "Raster: {{spacing}} Kästchen (Klick zum Ausblenden)",
     "roomsHeat": "Räume: benötigte und gelieferte Wärme",
     "roomsAir": "Räume: benötigte und gelieferte Luft",
-    "currentFloor": "Aktuelles Geschoss: {{floor}}"
+    "currentFloor": "Aktuelles Geschoss: {{floor}}",
+    "axo": {
+      "switch": "Ansicht",
+      "plan": "Grundriss",
+      "building": "Gebäude",
+      "title": "Das ganze Gebäude, alle Geschosse, axonometrisch",
+      "alt": "Axonometrische Ansicht des Gebäudes",
+      "empty": "Zeichnen Sie Wände in einem Geschoss, um das Gebäude hier zu sehen.",
+      "skipped_one": "{{count}} Wand wird nicht gezeichnet: Nur Wände entlang der Achsen des Grundrisses werden gezeigt.",
+      "skipped_other": "{{count}} Wände werden nicht gezeichnet: Nur Wände entlang der Achsen des Grundrisses werden gezeigt.",
+      "upToCurrent": "Nur bis zum aktuellen Geschoss",
+      "cutaway": "Oberstes Geschoss aufschneiden",
+      "perspective": "Perspektive",
+      "rotateLeft": "Gebäude nach links drehen",
+      "rotateRight": "Gebäude nach rechts drehen",
+      "reset": "Zurück zur isometrischen Ansicht, alles im Blick",
+      "hint": "Ziehen zum Verschieben · Umschalt- oder Rechtsziehen zum Drehen und Neigen · Mausrad zum Zoomen · Doppelklick zum Zurücksetzen"
+    }
   },
   "sampleProject": {
     "title": "Mit einem Beispielhaus beginnen",

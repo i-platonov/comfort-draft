@@ -3,6 +3,8 @@ import Canvas from './components/Canvas';
 import ElectricalViewportControls from './components/Canvas/ElectricalViewportControls';
 import ViewportTools from './components/Canvas/ViewportTools';
 import FloorIndicator from './components/Canvas/FloorIndicator';
+import AxonometricView from './components/Canvas/AxonometricView';
+import ConstructionViewportControls from './components/Canvas/ConstructionViewportControls';
 import SampleProjectPrompt from './components/Canvas/SampleProjectPrompt';
 import SidePanel from './components/SidePanel';
 import TopToolbar from './components/TopToolbar';
@@ -11,6 +13,7 @@ import './App.css';
 
 export default function App() {
   const toolMode = useStore((state) => state.toolMode);
+  const axonometric = useStore((state) => state.designMode === 'construction' && state.showAxonometric);
   const routing = useStore((state) => state.routing);
   const ductRouting = useStore((state) => state.ductRouting);
   const plumbingRouting = useStore((state) => state.plumbingRouting);
@@ -139,10 +142,11 @@ export default function App() {
       <main className="canvas-area">
         <TopToolbar />
         <div className="canvas-viewport">
-          <Canvas />
+          {axonometric ? <AxonometricView /> : <Canvas />}
           <ElectricalViewportControls />
+          <ConstructionViewportControls />
           <FloorIndicator />
-          <ViewportTools />
+          {!axonometric && <ViewportTools />}
           <SampleProjectPrompt />
         </div>
       </main>

@@ -57,6 +57,34 @@ export const isometric: Projection = {
   visible: () => true,
 };
 
+/** The isometric view's direction: halfway between +x and +y, and up at atan(1/√2) ≈ 35.26°. */
+export const ISOMETRIC_AZIMUTH_DEG = 45;
+export const ISOMETRIC_ELEVATION_DEG = (Math.atan(Math.SQRT1_2) * 180) / Math.PI;
+
+/**
+ * A parallel view from any direction: the viewer stands toward azimuth `azimuthDeg` in plan
+ * (0 is +x, 90 is +y, the plan's south) and `elevationDeg` above the horizon. At 45° and
+ * ISOMETRIC_ELEVATION_DEG it is the isometric view. The image keeps building mm along the
+ * horizontal, as the isometric view does along each axis.
+ */
+export function axonometric(azimuthDeg: number, elevationDeg: number): Projection {
+  const az = (azimuthDeg * Math.PI) / 180;
+  const el = (elevationDeg * Math.PI) / 180;
+  // Toward the viewer; a component that is exactly 0 is nudged so every axis has a viewer side.
+  const nudge = (v: number) => (Math.abs(v) < 1e-9 ? 1e-9 : v);
+  const toward: Vec3 = { x: nudge(Math.cos(el) * Math.cos(az)), y: nudge(Math.cos(el) * Math.sin(az)), z: nudge(Math.sin(el)) };
+  // Right and down on the page.
+  const right: Vec3 = { x: Math.sin(az), y: -Math.cos(az), z: 0 };
+  const down: Vec3 = { x: Math.sin(el) * Math.cos(az), y: Math.sin(el) * Math.sin(az), z: -Math.cos(el) };
+  const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
+  return {
+    project: (p) => ({ x: dot(p, right), y: dot(p, down) }),
+    viewerSide: (axis) => (toward[axis] > 0 ? 1 : -1),
+    depth: (p) => dot(p, toward),
+    visible: () => true,
+  };
+}
+
 /** An axis-aligned box: `x`, `y`, `z` is its low corner, `w`, `d`, `h` its extent along x, y and z. */
 export interface AxoBox {
   id: string;
@@ -123,19 +151,77 @@ function paintOrder(a: AxoBox, b: AxoBox, view: Projection): 1 | -1 | 0 {
   return verdict;
 }
 
+/** The convex outline of a box's image: the hull of its eight corners' projections; null when a corner can't be drawn. */
+export function imageHull(box: AxoBox, view: Projection): Point[] | null {
+  const cs = corners(box);
+  if (!cs.every((corner) => view.visible(corner))) return null;
+  const points = cs.map((corner) => view.project(corner)).sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o: Point, a: Point, b: Point) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const half = (list: Point[]) => {
+    const out: Point[] = [];
+    for (const p of list) {
+      while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
+      out.push(p);
+    }
+    out.pop();
+    return out;
+  };
+  return [...half(points), ...half([...points].reverse())];
+}
+
+/** Whether two convex outlines overlap by more than `slack` (touching edges don't count): no edge of either separates them. */
+export function hullsOverlap(a: readonly Point[], b: readonly Point[], slack: number): boolean {
+  for (const poly of [a, b]) {
+    for (let i = 0; i < poly.length; i += 1) {
+      const p = poly[i];
+      const q = poly[(i + 1) % poly.length];
+      const nx = q.y - p.y;
+      const ny = p.x - q.x;
+      const length = Math.hypot(nx, ny);
+      if (length === 0) continue;
+      const project = (point: Point) => (point.x * nx + point.y * ny) / length;
+      let aMin = Infinity;
+      let aMax = -Infinity;
+      let bMin = Infinity;
+      let bMax = -Infinity;
+      for (const point of a) {
+        const v = project(point);
+        aMin = Math.min(aMin, v);
+        aMax = Math.max(aMax, v);
+      }
+      for (const point of b) {
+        const v = project(point);
+        bMin = Math.min(bMin, v);
+        bMax = Math.max(bMax, v);
+      }
+      if (aMax - bMin <= slack || bMax - aMin <= slack) return false;
+    }
+  }
+  return true;
+}
+
 /**
- * Boxes in drawing order, farthest first. Each pair the geometry orders is respected;
- * pairs it leaves open (overlapping boxes, or boxes whose images can't overlap) fall back
- * to the centres' depth, and a cycle — rare, three boxes wrapped around one another — is
- * broken at the farthest box left. The result doesn't depend on the order of `boxes`.
+ * Boxes in drawing order, farthest first. Only boxes whose images overlap need an order: for
+ * those, each pair the geometry orders is respected; pairs it leaves open (overlapping boxes)
+ * fall back to the centres' depth, and a cycle — rare, three boxes wrapped around one another —
+ * is broken at the farthest box left. Pairs whose images don't overlap are left unordered, as
+ * ordering them anyway (by a plane that separates them but says nothing about the picture)
+ * builds cycles across the drawing — a floor's slab ending up under the walls beneath it —
+ * once the view is turned off the isometric corner. The result doesn't depend on the order of `boxes`.
  */
 export function sortBoxes(boxes: readonly AxoBox[], view: Projection): AxoBox[] {
   const n = boxes.length;
   const depth = boxes.map((box) => view.depth(centre(box)));
+  const hulls = boxes.map((box) => imageHull(box, view));
+  // Images closer than this (image units, building mm at the target) only touch.
+  const slack = 0.5;
   const after: number[][] = boxes.map(() => []);
   const blockers = new Array<number>(n).fill(0);
   for (let i = 0; i < n; i += 1) {
     for (let j = i + 1; j < n; j += 1) {
+      const hi = hulls[i];
+      const hj = hulls[j];
+      if (hi && hj && !hullsOverlap(hi, hj, slack)) continue;
       const order = paintOrder(boxes[i], boxes[j], view);
       if (order === 1) {
         after[i].push(j);
@@ -389,6 +475,101 @@ export function plinthInsulationBoxes(walls: readonly Wall[], openings: readonly
     carveAlongWall(wall, dir, openingSpans(wall, openings), { from: -half, to: length + half }, cross, options.soklMm, options.hatch, `${wall.id}:plint`, boxes);
   }
   return boxes.map((box) => ({ ...box, hatched: true }));
+}
+
+export interface RingBeamBoardOptions {
+  /** Where the ring beam starts, above the floor: the wall height less the ring beam's. */
+  fromZ: number;
+  wallHeightMm: number;
+  thicknessMm: number;
+  hatch: Material;
+  /** The walls it is on: the outside walls. */
+  wallIds: ReadonlySet<string>;
+}
+
+/**
+ * The ring beam's insulation: a board set into the outer side of each of the walls, taking
+ * `thicknessMm` of the wall's thickness (never more than all of it), from `fromZ` up to the top,
+ * cut at the openings that reach into it. Ids read `wallId:ringins:piece`.
+ */
+export function ringBeamBoardBoxes(walls: readonly Wall[], openings: readonly Opening[], options: RingBeamBoardOptions): AxoBox[] {
+  const carved: AxoBox[] = [];
+  for (const wall of walls) {
+    const dir = axisDirection(wall);
+    if (!dir || !options.wallIds.has(wall.id)) continue;
+    const half = wall.thicknessMm / 2;
+    const thickness = Math.min(options.thicknessMm, wall.thicknessMm);
+    const length = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y);
+    const centre = dir.x === 0 ? wall.a.x : wall.a.y;
+    const normalSign = dir.y === 0 ? dir.x : -dir.y;
+    const outward = (wall.insulation?.side ?? outwardSide(wall, walls)) * normalSign;
+    const cross = outward > 0 ? { lo: centre + half - thickness, hi: centre + half } : { lo: centre - half, hi: centre - half + thickness };
+    carveAlongWall(wall, dir, openingSpans(wall, openings), { from: -half, to: length + half }, cross, options.wallHeightMm, options.hatch, `${wall.id}:ringins`, carved);
+  }
+  // Carved the full height like the wall, then cut down to the band.
+  const out: AxoBox[] = [];
+  for (const box of carved) {
+    const top = box.z + box.h;
+    if (top - options.fromZ < 1) continue;
+    const z = Math.max(box.z, options.fromZ);
+    out.push({ ...box, z, h: top - z, hatched: true });
+  }
+  return out;
+}
+
+/**
+ * The walls listed (ids start with the wall's id) with their part above `z` in concrete — the
+ * ring beam — hatched, its id ending `:ring`. Boxes of other walls, and parts below, are left alone.
+ */
+export function ringBeamAbove(boxes: readonly AxoBox[], z: number, wallIds: ReadonlySet<string>): AxoBox[] {
+  const out: AxoBox[] = [];
+  for (const box of boxes) {
+    const top = box.z + box.h;
+    if (!wallIds.has(box.id.split(':')[0]) || top - z < 1) {
+      out.push(box);
+      continue;
+    }
+    if (z - box.z >= 1) out.push({ ...box, h: z - box.z });
+    const from = Math.max(z, box.z);
+    out.push({ ...box, id: `${box.id}:ring`, z: from, h: top - from, material: 'concrete', hatched: true });
+  }
+  return out;
+}
+
+/**
+ * `box` less the plan area of `cutter`, where the cutter spans all of the box's height: up to four
+ * boxes around the hole, keeping the box's id with `-k` before any `:tag` at its end. Otherwise
+ * (no overlap, or the cutter only part of the way up) the box itself.
+ */
+export function subtractInPlan(box: AxoBox, cutter: AxoBox): AxoBox[] {
+  const x0 = box.x;
+  const x1 = box.x + box.w;
+  const y0 = box.y;
+  const y1 = box.y + box.d;
+  const cx0 = Math.max(x0, cutter.x);
+  const cx1 = Math.min(x1, cutter.x + cutter.w);
+  const cy0 = Math.max(y0, cutter.y);
+  const cy1 = Math.min(y1, cutter.y + cutter.d);
+  const spansHeight = cutter.z <= box.z + 0.5 && cutter.z + cutter.h >= box.z + box.h - 0.5;
+  if (cx1 - cx0 < 1 || cy1 - cy0 < 1 || !spansHeight) return [box];
+  const tagAt = box.id.lastIndexOf(':');
+  const id = (k: number) => (tagAt >= 0 ? `${box.id.slice(0, tagAt)}-${k}${box.id.slice(tagAt)}` : `${box.id}-${k}`);
+  const pieces: Array<[number, number, number, number]> = [
+    [x0, cx0, y0, y1],
+    [cx1, x1, y0, y1],
+    [cx0, cx1, y0, cy0],
+    [cx0, cx1, cy1, y1],
+  ];
+  return pieces
+    .filter(([px0, px1, py0, py1]) => px1 - px0 >= 1 && py1 - py0 >= 1)
+    .map(([px0, px1, py0, py1], k) => ({ ...box, id: id(k), x: px0, y: py0, w: px1 - px0, d: py1 - py0 }));
+}
+
+/** The boxes listed in plan difference with every cutter, in turn. */
+export function subtractAllInPlan(boxes: readonly AxoBox[], cutters: readonly AxoBox[]): AxoBox[] {
+  let out = [...boxes];
+  for (const cutter of cutters) out = out.flatMap((box) => subtractInPlan(box, cutter));
+  return out;
 }
 
 /** The boxes with the part below height `z` taken away from those of the walls listed (ids start with the wall's id). */

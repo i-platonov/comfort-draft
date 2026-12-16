@@ -760,7 +760,9 @@
         "slab": "Podlahová deska {{thickness}} mm",
         "plinth": "Sokl {{height}} mm",
         "floorInsulation": "Izolace podlahy: {{material}} {{thickness}} mm",
-        "plinthInsulation": "Izolace soklu: {{material}} {{thickness}} mm"
+        "plinthInsulation": "Izolace soklu: {{material}} {{thickness}} mm",
+        "ringBeam": "Betonový věnec {{height}} mm",
+        "ringBeamInsulation": "Izolace věnce: {{material}} {{thickness}} mm"
       }
     },
     "openings": {
@@ -1082,7 +1084,26 @@
     "gridOn": "Mřížka: čtverce {{spacing}} (kliknutím skryjete)",
     "roomsHeat": "Místnosti: potřebné a dodané teplo",
     "roomsAir": "Místnosti: potřebný a dodaný vzduch",
-    "currentFloor": "Pracujete na: {{floor}}"
+    "currentFloor": "Pracujete na: {{floor}}",
+    "axo": {
+      "switch": "Zobrazení",
+      "plan": "Půdorys",
+      "building": "Budova",
+      "title": "Celá budova, všechna podlaží, v axonometrii",
+      "alt": "Axonometrický pohled na budovu",
+      "empty": "Nakreslete stěny na některém podlaží a budova se zobrazí zde.",
+      "skipped_one": "{{count}} stěna není vykreslena: zobrazují se jen stěny podél os půdorysu.",
+      "skipped_few": "{{count}} stěny nejsou vykresleny: zobrazují se jen stěny podél os půdorysu.",
+      "skipped_many": "{{count}} stěny není vykresleno: zobrazují se jen stěny podél os půdorysu.",
+      "skipped_other": "{{count}} stěn není vykresleno: zobrazují se jen stěny podél os půdorysu.",
+      "upToCurrent": "Jen po aktuální podlaží",
+      "cutaway": "Odříznout nejvyšší podlaží",
+      "perspective": "Perspektiva",
+      "rotateLeft": "Otočit budovu doleva",
+      "rotateRight": "Otočit budovu doprava",
+      "reset": "Zpět na izometrický pohled, vše v záběru",
+      "hint": "Tažením posunete · Shift+tažení nebo tažení pravým tlačítkem otáčí a naklání · Kolečkem přiblížíte · Dvojklikem obnovíte"
+    }
   },
   "sampleProject": {
     "title": "Začít ukázkovým domem",
